@@ -32,35 +32,13 @@ The namespace RRglue (limit argument, transport, assembly) is new.
 section
 
 namespace QseriesFormalization
-
-def IsPartition (l : List Nat) : Prop :=
-  l.Pairwise (fun a b => b ≤ a)
-
 def partitionWeight : List Nat → Nat
   | [] => 0
   | n :: l => n + partitionWeight l
-
-@[simp] theorem partitionWeight_nil : partitionWeight [] = 0 := rfl
-
-@[simp] theorem partitionWeight_cons (n : Nat) (l : List Nat) :
-    partitionWeight (n :: l) = n + partitionWeight l := rfl
-
 def triangular (n : Nat) : Nat :=
   n * (n + 1) / 2
-
-@[simp] theorem triangular_zero : triangular 0 = 0 := rfl
-
-@[simp] theorem triangular_one : triangular 1 = 1 := by
-  simp [triangular]
-
 def pentagonalNumber (k : Nat) : Nat :=
   k * (3 * k - 1) / 2
-
-@[simp] theorem pentagonalNumber_zero : pentagonalNumber 0 = 0 := rfl
-
-@[simp] theorem pentagonalNumber_one : pentagonalNumber 1 = 1 := by
-  simp [pentagonalNumber]
-
 section CommRing
 
 variable {R : Type*} [CommRing R]
@@ -94,11 +72,6 @@ def qPoch (a q : R) : Nat → R
 @[simp] theorem qPochhammer_one_succ (n : Nat) :
     qPochhammer (R := R) 1 (Nat.succ n) = 0 := by
   simp [qPochhammer]
-
-theorem qPochhammer_five (q : R) :
-    qPochhammer q 5 = (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) := by
-  simp [qPochhammer]
-
 end CommRing
 
 section CommSemiring
@@ -152,10 +125,6 @@ def gaussianBinom (q : R) : Nat → Nat → R
 
 @[simp] theorem gaussianBinom_zero_right (q : R) (n : Nat) : gaussianBinom q n 0 = 1 := by
   cases n <;> rfl
-
-@[simp] theorem gaussianBinom_zero_left_succ (q : R) (k : Nat) :
-    gaussianBinom q 0 (Nat.succ k) = 0 := rfl
-
 end CommSemiring
 
 end QseriesFormalization
@@ -174,63 +143,8 @@ variable {R : Type*} [Field R]
 
 noncomputable def D_partialSum (q : R) (a : Nat) (N : Nat) : R :=
   natSum (fun n => q ^ (n * n + a * n) / qPochhammer q n) N
-
-@[simp] theorem D_partialSum_succ (q : R) (a : Nat) (N : Nat) :
-    D_partialSum q a (N + 1) =
-      D_partialSum q a N +
-      q ^ ((N + 1) * (N + 1) + a * (N + 1)) / qPochhammer q (N + 1) := by
-  simp [D_partialSum]
-
 noncomputable def D_trunc (q : R) (a : Nat) (N : Nat) : R :=
   D_partialSum q a N
-
-@[simp] theorem D_trunc_zero (q : R) (a : Nat) : D_trunc q a 0 = 1 := by
-  simp [D_trunc, D_partialSum, natSum]
-
-theorem D_trunc_four (q : R) (a : Nat) :
-    D_trunc q a 4 = D_partialSum q a 4 := rfl
-
-theorem D_trunc_five (q : R) (a : Nat) :
-    D_trunc q a 5 = D_partialSum q a 5 := rfl
-
-theorem D_trunc_six (q : R) (a : Nat) :
-    D_trunc q a 6 = D_partialSum q a 6 := rfl
-
-theorem D_trunc_seven (q : R) (a : Nat) :
-    D_trunc q a 7 = D_partialSum q a 7 := rfl
-
-theorem D_trunc_eight (q : R) (a : Nat) :
-    D_trunc q a 8 = D_partialSum q a 8 := rfl
-
-theorem D_trunc_nine (q : R) (a : Nat) :
-    D_trunc q a 9 = D_partialSum q a 9 := rfl
-
-theorem D_trunc_ten (q : R) (a : Nat) :
-    D_trunc q a 10 = D_partialSum q a 10 := rfl
-
-theorem D_trunc_eleven (q : R) (a : Nat) :
-    D_trunc q a 11 = D_partialSum q a 11 := rfl
-
-theorem D_trunc_twelve (q : R) (a : Nat) :
-    D_trunc q a 12 = D_partialSum q a 12 := rfl
-
-theorem D_trunc_thirteen (q : R) (a : Nat) :
-    D_trunc q a 13 = D_partialSum q a 13 := rfl
-
-theorem D_trunc_fourteen (q : R) (a : Nat) :
-    D_trunc q a 14 = D_partialSum q a 14 := rfl
-
-theorem D_trunc_fifteen (q : R) (a : Nat) :
-    D_trunc q a 15 = D_partialSum q a 15 := rfl
-
-theorem D_trunc_sixteen (q : R) (a : Nat) :
-    D_trunc q a 16 = D_partialSum q a 16 := rfl
-
-theorem D_trunc_seventeen (q : R) (a : Nat) :
-    D_trunc q a 17 = D_partialSum q a 17 := rfl
-
-theorem D_trunc_eighteen (q : R) (a : Nat) :
-    D_trunc q a 18 = D_partialSum q a 18 := rfl
 end Field
 
 end Ch08
@@ -280,10 +194,6 @@ def jacobiSeriesTrunc (q z : R) : Nat → R
       jacobiSeriesTrunc q z n +
         z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
         (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) := rfl
-
-def SatisfiesFunctionalEquation (F : R → R) (q : R) : Prop :=
-  ∀ z : R, F (q * z) = (1 + z) * F z
-
 end Field
 
 section InfiniteForms
@@ -308,11 +218,6 @@ noncomputable def jacobiProductNatFactor (q z : ℂ) (n : ℕ) : ℂ :=
 
 noncomputable def jacobiProductPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∏ n ∈ Finset.range N, jacobiProductNatFactor q z n
-
-@[simp] theorem jacobiProductPartial_zero (q z : ℂ) :
-    jacobiProductPartial q z 0 = 1 := by
-  simp [jacobiProductPartial]
-
 noncomputable def jacobiInfiniteSeries (q z : ℂ) : ℂ :=
   ∑' n : ℤ, z ^ n * q ^ (n ^ 2)
 
@@ -322,28 +227,8 @@ noncomputable def jacobiSeriesSymmetricPartial (q z : ℂ) (N : ℕ) : ℂ :=
 noncomputable def jacobiSeriesSymmetricPairTerm (q z : ℂ) (n : ℕ) : ℂ :=
   z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2) +
     z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPairNormMajorant (q z : ℂ) (n : ℕ) : ℝ :=
-  ‖z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2)‖ +
-    ‖z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)‖
-
 noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∑ n ∈ Finset.range N, jacobiSeriesSymmetricPairTerm q z n
-
-@[simp] theorem jacobiSeriesSymmetricPairPartial_zero (q z : ℂ) :
-    jacobiSeriesSymmetricPairPartial q z 0 = 0 := by
-  simp [jacobiSeriesSymmetricPairPartial]
-
-noncomputable def jacobiSeriesSymmetricPairTail (q z : ℂ) (M K : ℕ) : ℂ :=
-  ∑ n ∈ Finset.Ico M K, jacobiSeriesSymmetricPairTerm q z n
-
-@[simp] theorem jacobiSeriesSymmetricPartial_zero (q z : ℂ) :
-    jacobiSeriesSymmetricPartial q z 0 = 1 := by
-  simp [jacobiSeriesSymmetricPartial]
-
-noncomputable def jacobiDifference (q z : ℂ) : ℂ :=
-  jacobiInfiniteProduct q z - jacobiInfiniteSeries q z
-
 end InfiniteForms
 
 end Ch02
@@ -361,13 +246,6 @@ namespace Ch03
 section CommRing
 
 variable {R : Type*} [CommRing R]
-
-theorem qPochhammer_six (q : R) :
-    qPochhammer q 6 =
-      (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) *
-        (1 - q ^ 6) := by
-  simp [qPochhammer]
-
 end CommRing
 
 section CommSemiring
@@ -388,13 +266,6 @@ def qBinomialRHS (q x : R) (n : Nat) : R :=
 
 @[simp] theorem qBinomialRHS_zero (q x : R) : qBinomialRHS q x 0 = 1 := by
   simp [qBinomialRHS, qBinomialTerm]
-
-@[simp] theorem qBinomialLHS_one (q x : R) : qBinomialLHS q x 1 = 1 + x := by
-  simp [qBinomialLHS]
-
-@[simp] theorem qBinomialRHS_one (q x : R) : qBinomialRHS q x 1 = 1 + x := by
-  simp [qBinomialRHS, qBinomialTerm, gaussianBinom, natSum]
-
 lemma natSum_congr_le {f g : Nat → R} :
     ∀ n, (∀ k, k ≤ n → f k = g k) → natSum f n = natSum g n
   | 0, h => by simp [h 0 (by omega)]
@@ -719,27 +590,6 @@ noncomputable def gaussianWeightedPairTerm (q z : ℂ) (N r : ℕ) : ℂ :=
 
 noncomputable def gaussianWeightedPairPartial (q z : ℂ) (N M : ℕ) : ℂ :=
   ∑ r ∈ Finset.range M, gaussianWeightedPairTerm q z N r
-
-@[simp] theorem gaussianWeightedPairPartial_zero (q z : ℂ) (N : ℕ) :
-    gaussianWeightedPairPartial q z N 0 = 0 := by
-  simp [gaussianWeightedPairPartial]
-
-noncomputable def gaussianWeightedPairTail (q z : ℂ) (N M K : ℕ) : ℂ :=
-  ∑ r ∈ Finset.Ico M K, gaussianWeightedPairTerm q z N r
-
-noncomputable def gaussianWeightedTailSummand (q z : ℂ) (N M k : ℕ) : ℂ :=
-  if M + k < N then
-    qPoch (q ^ 2) (q ^ 2) N * gaussianWeightedPairTerm q z N (M + k)
-  else
-    0
-
-noncomputable def gaussianWeightedSymmetricPartial (q z : ℂ) (N M : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) N + gaussianWeightedPairPartial q z N M
-
-noncomputable def gaussianWeightedLaurentSummand (q z : ℂ) (N k : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) k * z ^ ((k : Int) - (N : Int)) *
-    q ^ (((k : Int) - (N : Int)) ^ 2)
-
 end ComplexLimits
 
 section FiniteJTP
@@ -1129,18 +979,6 @@ noncomputable def DFinite (q : R) (a N : Nat) : R :=
     DFinite q 1 1 = 1 := by
   simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
     gaussianBinomIntLower, bilateralSum]
-
-@[simp] theorem DFinite_zero_two (q : R) :
-    DFinite q 0 2 = 1 + q := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
-
-@[simp] theorem DFinite_one_two (q : R) :
-    DFinite q 1 2 = 1 + q ^ 2 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
-  ring
-
 @[simp] private theorem gaussianBinomIntLower_neg (q : R) (top : Nat) (k : Int)
     (hk : k < 0) : gaussianBinomIntLower q top k = 0 := by
   simp [gaussianBinomIntLower, not_le.mpr hk]
@@ -1723,8 +1561,6 @@ end PartII
 end QseriesFormalization
 
 end
-
-
 
 namespace RRglue
 

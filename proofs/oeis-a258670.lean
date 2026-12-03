@@ -1,509 +1,345 @@
 import OMAStatements.S_oeis_a258670
 
+namespace OMA.A258670P
 open OMA.S_oeis_a258670
-open scoped BigOperators
 
-namespace OMA_Proof_a258670
+lemma pam_eq_card (n m : ℕ) : partitionsAtMost n m =
+    (Finset.univ.filter (fun p : m.Partition => ∀ x ∈ p.parts, x ≤ n)).card := by
+  unfold partitionsAtMost
+  rw [Fintype.card_subtype]
 
-private lemma partitionsAtMost_one (m : ℕ) : partitionsAtMost 1 m = 1 := by
+lemma pam_rec (n m : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ m) :
+    partitionsAtMost n m = partitionsAtMost (n - 1) m + partitionsAtMost n (m - n) := by
+  rw [pam_eq_card, pam_eq_card, pam_eq_card]
+  rw [← Finset.card_filter_add_card_filter_not (fun p : m.Partition => n ∈ p.parts)]
+  rw [add_comm]
+  congr 1
+  · congr 1
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨h, hn⟩ x hx
+      have := h x hx
+      have : x ≠ n := fun e => hn (e ▸ hx)
+      omega
+    · intro h
+      refine ⟨fun x hx => by have := h x hx; omega, fun hn => ?_⟩
+      have := h n hn
+      omega
+  · let e := Nat.Partition.partitionWithPartEquiv h1 h2
+    refine Finset.card_bij' (fun p hp => e ⟨p, (Finset.mem_filter.mp hp).2⟩)
+      (fun q _ => (e.symm q).1) ?_ ?_ ?_ ?_
+    · intro p hp
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+      intro x hx
+      rw [Nat.Partition.partitionWithPartEquiv_apply_parts] at hx
+      exact hp.1 x (Multiset.mem_of_mem_erase hx)
+    · intro q hq
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+      refine ⟨?_, (e.symm q).2⟩
+      intro x hx
+      rw [Nat.Partition.partitionWithPartEquiv_symm_apply_parts] at hx
+      rcases Multiset.mem_cons.mp hx with hx | hx
+      · omega
+      · exact hq x hx
+    · intro p hp
+      simp
+    · intro q hq
+      simp
+
+lemma pam_big (n m : ℕ) (h : m < n) :
+    partitionsAtMost n m = partitionsAtMost (n - 1) m := by
+  unfold partitionsAtMost
+  apply Fintype.card_congr
+  apply Equiv.subtypeEquivRight
+  intro p
+  constructor
+  · intro _ x hx
+    have := Nat.Partition.le_of_mem_parts hx
+    omega
+  · intro hp x hx
+    have := hp x hx
+    omega
+
+lemma pam_zero_zero : partitionsAtMost 0 0 = 1 := by
   unfold partitionsAtMost
   rw [Fintype.card_eq_one_iff]
-  let p0 : Nat.Partition m :=
-    { parts := Multiset.replicate m 1
-      parts_pos := fun {x} hx => by
-        rw [Multiset.mem_replicate] at hx
-        omega
-      parts_sum := by simp }
-  refine ⟨⟨p0, fun x hx => by
-    rw [Multiset.mem_replicate] at hx
-    omega⟩, ?_⟩
-  rintro ⟨p, hp⟩
+  refine ⟨⟨default, fun x hx => by simp at hx⟩, ?_⟩
+  intro y
   apply Subtype.ext
-  apply Nat.Partition.ext
-  have hall : ∀ x ∈ p.parts, x = 1 := fun x hx => by
-    have hpos := p.parts_pos hx
-    have hle := hp x hx
-    omega
-  have hrep : p.parts = Multiset.replicate (Multiset.card p.parts) 1 :=
-    Multiset.eq_replicate_card.mpr hall
-  have hcard : Multiset.card p.parts = m := by
-    have hsum := p.parts_sum
-    rw [hrep, Multiset.sum_replicate, smul_eq_mul, mul_one] at hsum
-    exact hsum
-  rw [hrep, hcard]
+  exact Subsingleton.elim _ _
 
-private lemma partitionsAtMost_succ (n m : ℕ) :
-    partitionsAtMost (n + 1) m =
-      ∑ j ∈ Finset.range (m / (n + 1) + 1), partitionsAtMost n (m - (n + 1) * j) := by
+lemma pam_zero_succ (m : ℕ) : partitionsAtMost 0 (m + 1) = 0 := by
   unfold partitionsAtMost
-  let e : { p : Nat.Partition m // ∀ x ∈ p.parts, x ≤ n + 1 } ≃
-      Σ j : Fin (m / (n + 1) + 1),
-        { q : Nat.Partition (m - (n + 1) * j.1) // ∀ x ∈ q.parts, x ≤ n } :=
-    { toFun := fun ⟨p, hp⟩ =>
-        let j := p.parts.count (n + 1)
-        have hdecomp : p.parts = p.parts.filter (· = n + 1) + p.parts.filter (· ≠ n + 1) :=
-          (Multiset.filter_add_not (· = n + 1) p.parts).symm
-        have hfilt_eq : p.parts.filter (· = n + 1) = Multiset.replicate j (n + 1) := by
-          ext x
-          rw [Multiset.count_filter, Multiset.count_replicate]
-          split_ifs with h1 h2 h2
-          · subst h1; rfl
-          · exact absurd h1.symm h2
-          · exact absurd h2.symm h1
-          · rfl
-        have hsum_eq : (n + 1) * j + (p.parts.filter (· ≠ n + 1)).sum = m := by
-          have hs := p.parts_sum
-          rw [hdecomp, Multiset.sum_add, hfilt_eq, Multiset.sum_replicate, smul_eq_mul,
-            mul_comm j (n + 1)] at hs
-          exact hs
-        have hj_lt : j < m / (n + 1) + 1 := by
-          have hle : (n + 1) * j ≤ m := by omega
-          have : j ≤ m / (n + 1) := (Nat.le_div_iff_mul_le (Nat.succ_pos n)).mpr (by linarith)
-          omega
-        let q : Nat.Partition (m - (n + 1) * j) :=
-          { parts := p.parts.filter (· ≠ n + 1)
-            parts_pos := fun {x} hx => p.parts_pos (Multiset.mem_filter.mp hx).1
-            parts_sum := by omega }
-        have hq : ∀ x ∈ q.parts, x ≤ n := fun x hx => by
-          rcases Multiset.mem_filter.mp hx with ⟨hx1, hx2⟩
-          have hle := hp x hx1
-          omega
-        ⟨⟨j, hj_lt⟩, ⟨q, hq⟩⟩
-      invFun := fun ⟨⟨j, hj⟩, ⟨q, hq⟩⟩ =>
-        have hle_mul : (n + 1) * j ≤ m := by
-          have : j ≤ m / (n + 1) := by omega
-          have := (Nat.le_div_iff_mul_le (Nat.succ_pos n)).mp this
-          linarith
-        let p : Nat.Partition m :=
-          { parts := Multiset.replicate j (n + 1) + q.parts
-            parts_pos := fun {x} hx => by
-              rcases Multiset.mem_add.mp hx with h1 | h2
-              · rw [Multiset.mem_replicate] at h1; omega
-              · exact q.parts_pos h2
-            parts_sum := by
-              rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, q.parts_sum, mul_comm]
-              dsimp only
-              omega }
-        have hp : ∀ x ∈ p.parts, x ≤ n + 1 := fun x hx => by
-          rcases Multiset.mem_add.mp hx with h1 | h2
-          · rw [Multiset.mem_replicate] at h1; omega
-          · have := hq x h2; omega
-        ⟨p, hp⟩
-      left_inv := fun ⟨p, hp⟩ => by
-        apply Subtype.ext
-        apply Nat.Partition.ext
-        dsimp only
-        have hdecomp : p.parts = p.parts.filter (· = n + 1) + p.parts.filter (· ≠ n + 1) :=
-          (Multiset.filter_add_not (· = n + 1) p.parts).symm
-        have hfilt_eq : p.parts.filter (· = n + 1) =
-            Multiset.replicate (p.parts.count (n + 1)) (n + 1) := by
-          ext x
-          rw [Multiset.count_filter, Multiset.count_replicate]
-          split_ifs with h1 h2 h2
-          · subst h1; rfl
-          · exact absurd h1.symm h2
-          · exact absurd h2.symm h1
-          · rfl
-        rw [← hfilt_eq, ← hdecomp]
-      right_inv := fun ⟨⟨j, hj⟩, ⟨q, hq⟩⟩ => by
-        have hnotmem : n + 1 ∉ q.parts := fun h => by have := hq (n + 1) h; omega
-        have hcnt : (Multiset.replicate j (n + 1) + q.parts).count (n + 1) = j := by
-          rw [Multiset.count_add, Multiset.count_replicate_self,
-            Multiset.count_eq_zero.mpr hnotmem, add_zero]
-        have hfilt : (Multiset.replicate j (n + 1) + q.parts).filter (· ≠ n + 1) = q.parts := by
-          rw [Multiset.filter_add]
-          have h1 : (Multiset.replicate j (n + 1)).filter (· ≠ n + 1) = 0 := by
-            rw [Multiset.filter_eq_nil]
-            intro x hx; rw [Multiset.mem_replicate] at hx; simp [hx.2]
-          have h2 : q.parts.filter (· ≠ n + 1) = q.parts := by
-            rw [Multiset.filter_eq_self]
-            intro x hx; have := hq x hx; omega
-          rw [h1, h2, zero_add]
-        refine Sigma.ext (Fin.ext hcnt) ?_
-        have hcast : ∀ (k1 k2 : ℕ) (hk : k1 = k2)
-            (r1 : { q : Nat.Partition k1 // ∀ x ∈ q.parts, x ≤ n })
-            (r2 : { q : Nat.Partition k2 // ∀ x ∈ q.parts, x ≤ n }),
-            r1.1.parts = r2.1.parts → HEq r1 r2 := by
-          rintro k _ rfl r1 r2 hp
-          exact heq_of_eq (Subtype.ext (Nat.Partition.ext hp))
-        exact hcast _ _ (congrArg (fun k => m - (n + 1) * k) hcnt) _ _ hfilt }
-  rw [Fintype.card_congr e, Fintype.card_sigma]
-  exact Fin.sum_univ_eq_sum_range
-    (fun j => Fintype.card { q : Nat.Partition (m - (n + 1) * j) // ∀ x ∈ q.parts, x ≤ n })
-    (m / (n + 1) + 1)
+  rw [Fintype.card_eq_zero_iff]
+  constructor
+  rintro ⟨p, hp⟩
+  have h0 : p.parts = 0 := by
+    apply Multiset.eq_zero_of_forall_notMem
+    intro x hx
+    have := hp x hx
+    have := p.parts_pos hx
+    omega
+  have := p.parts_sum
+  rw [h0] at this
+  simp at this
 
-private lemma pow_sub_eq_mul_sum (k : ℕ) (a b : ℝ) :
-    b ^ (k + 1) - a ^ (k + 1) = (b - a) * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) := by
+lemma pam_one (m : ℕ) : partitionsAtMost 1 m = 1 := by
+  induction m with
+  | zero => rw [pam_big 1 0 (by norm_num)]; exact pam_zero_zero
+  | succ m ih =>
+    rw [pam_rec 1 (m + 1) le_rfl (by omega)]
+    simp [pam_zero_succ, ih]
+
+
+lemma pow_sub_pow_le' (a b : ℝ) (hb : 0 ≤ b) (hab : b ≤ a) (k : ℕ) :
+    a ^ (k + 1) - b ^ (k + 1) ≤ (k + 1) * (a - b) * a ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add]
-    have hsplit : ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k + 1 - i) =
-        b * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have hsub : k + 1 - i = (k - i) + 1 := by omega
-      rw [hsub, pow_succ]
-      ring
-    rw [hsplit]
-    have h1 : (b - a) * (b * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i)) =
-        b * ((b - a) * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i)) := by ring
-    rw [h1, ← ih, Nat.sub_self, pow_zero, mul_one]
-    ring
+    have ha : 0 ≤ a := le_trans hb hab
+    have h1 : b ^ (k + 1) ≤ a ^ (k + 1) := pow_le_pow_left₀ hb hab _
+    have e : a ^ (k + 1 + 1) - b ^ (k + 1 + 1)
+        = a * (a ^ (k + 1) - b ^ (k + 1)) + (a - b) * b ^ (k + 1) := by ring
+    rw [e]
+    have h2 : a * (a ^ (k + 1) - b ^ (k + 1)) ≤ a * ((k + 1) * (a - b) * a ^ k) :=
+      mul_le_mul_of_nonneg_left ih ha
+    have h3 : (a - b) * b ^ (k + 1) ≤ (a - b) * a ^ (k + 1) :=
+      mul_le_mul_of_nonneg_left h1 (by linarith)
+    have e2 : a * ((k + 1) * (a - b) * a ^ k) = (k + 1) * (a - b) * a ^ (k + 1) := by ring
+    push_cast
+    nlinarith [h2, h3]
 
-private lemma pow_sub_le_mul (n : ℕ) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    b ^ n - a ^ n ≤ (n : ℝ) * (b - a) * b ^ (n - 1) := by
-  cases n with
+lemma pow_sub_pow_ge' (a b : ℝ) (hb : 0 ≤ b) (hab : b ≤ a) (k : ℕ) :
+    (k + 1) * (a - b) * b ^ k ≤ a ^ (k + 1) - b ^ (k + 1) := by
+  induction k with
   | zero => simp
-  | succ k =>
-    rw [pow_sub_eq_mul_sum]
-    have hterm : ∀ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) ≤ b ^ k := fun i hi => by
-      have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have h1 : a ^ i ≤ b ^ i := pow_le_pow_left₀ ha hab i
-      have h2 : 0 ≤ b ^ (k - i) := pow_nonneg (le_trans ha hab) _
-      calc a ^ i * b ^ (k - i) ≤ b ^ i * b ^ (k - i) := mul_le_mul_of_nonneg_right h1 h2
-        _ = b ^ (i + (k - i)) := (pow_add b i (k - i)).symm
-        _ = b ^ k := by rw [Nat.add_sub_of_le hik]
-    have hsum : ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) ≤ ((k + 1 : ℕ) : ℝ) * b ^ k := by
-      calc ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i)
-          ≤ ∑ _i ∈ Finset.range (k + 1), b ^ k := Finset.sum_le_sum hterm
-        _ = ((k + 1 : ℕ) : ℝ) * b ^ k := by simp
-    have hba : 0 ≤ b - a := sub_nonneg.mpr hab
-    have hmul := mul_le_mul_of_nonneg_left hsum hba
-    calc (b - a) * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i)
-        ≤ (b - a) * (((k + 1 : ℕ) : ℝ) * b ^ k) := hmul
-      _ = ((k + 1 : ℕ) : ℝ) * (b - a) * b ^ k := by ring
-
-private lemma mul_le_pow_sub (n : ℕ) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    (n : ℝ) * (b - a) * a ^ (n - 1) ≤ b ^ n - a ^ n := by
-  cases n with
-  | zero => simp
-  | succ k =>
-    rw [pow_sub_eq_mul_sum]
-    have hterm : ∀ i ∈ Finset.range (k + 1), a ^ k ≤ a ^ i * b ^ (k - i) := fun i hi => by
-      have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      have h1 : a ^ (k - i) ≤ b ^ (k - i) := pow_le_pow_left₀ ha hab (k - i)
-      have h2 : 0 ≤ a ^ i := pow_nonneg ha i
-      calc a ^ k = a ^ (i + (k - i)) := by rw [Nat.add_sub_of_le hik]
-        _ = a ^ i * a ^ (k - i) := pow_add a i (k - i)
-        _ ≤ a ^ i * b ^ (k - i) := mul_le_mul_of_nonneg_left h1 h2
-    have hsum : ((k + 1 : ℕ) : ℝ) * a ^ k ≤ ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) := by
-      calc ((k + 1 : ℕ) : ℝ) * a ^ k
-          = ∑ _i ∈ Finset.range (k + 1), a ^ k := by simp
-        _ ≤ ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) := Finset.sum_le_sum hterm
-    have hba : 0 ≤ b - a := sub_nonneg.mpr hab
-    have hmul := mul_le_mul_of_nonneg_left hsum hba
-    calc ((k + 1 : ℕ) : ℝ) * (b - a) * a ^ k
-        = (b - a) * (((k + 1 : ℕ) : ℝ) * a ^ k) := by ring
-      _ ≤ (b - a) * ∑ i ∈ Finset.range (k + 1), a ^ i * b ^ (k - i) := hmul
-
-private def shiftC (n : ℕ) : ℝ := ((n * (n + 1) / 2 - 1 : ℕ) : ℝ)
-
-private lemma shiftC_one : shiftC 1 = 0 := by unfold shiftC; norm_num
-
-private lemma shiftC_succ {n : ℕ} (hn : 1 ≤ n) :
-    shiftC (n + 1) = shiftC n + ((n + 1 : ℕ) : ℝ) := by
-  unfold shiftC
-  have h1 : 1 ≤ n * (n + 1) / 2 := by
-    have : 2 ≤ n * (n + 1) := by nlinarith
-    omega
-  have h2 : (n + 1) * (n + 2) / 2 = n * (n + 1) / 2 + (n + 1) := by
-    have heven : 2 ∣ n * (n + 1) := Nat.even_mul_succ_self n |>.two_dvd
-    rcases heven with ⟨k, hk⟩
-    have h3 : (n + 1) * (n + 2) = 2 * (k + (n + 1)) := by linarith
-    rw [hk, h3, Nat.mul_div_cancel_left _ (by norm_num), Nat.mul_div_cancel_left _ (by norm_num)]
-  have h3 : (n + 1) * (n + 2) / 2 - 1 = (n * (n + 1) / 2 - 1) + (n + 1) := by omega
-  rw [h3]; push_cast; ring
-
-private lemma shiftC_nonneg (n : ℕ) : 0 ≤ shiftC n := by
-  unfold shiftC; positivity
-
-private lemma shiftC_le_sq (n : ℕ) : shiftC n ≤ (n : ℝ) ^ 2 := by
-  unfold shiftC
-  have h1 : n * (n + 1) / 2 - 1 ≤ n * n := by
-    cases n with
-    | zero => decide
-    | succ k =>
-      have : (k + 1) * (k + 1 + 1) ≤ 2 * ((k + 1) * (k + 1) + 1) := by nlinarith
-      omega
-  have h2 : ((n * (n + 1) / 2 - 1 : ℕ) : ℝ) ≤ ((n * n : ℕ) : ℝ) := by exact_mod_cast h1
-  push_cast at h2
-  nlinarith
-
-private lemma partitionsAtMost_bounds {n : ℕ} (hn : 1 ≤ n) :
-    ∀ m : ℕ,
-      (m : ℝ) ^ (n - 1) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) ≤
-        (partitionsAtMost n m : ℝ) ∧
-      (partitionsAtMost n m : ℝ) ≤
-        ((m : ℝ) + shiftC n) ^ (n - 1) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) := by
-  induction n with
-  | zero => omega
   | succ k ih =>
-    cases k with
-    | zero =>
-      intro m
-      rw [partitionsAtMost_one, shiftC_one]
-      simp
-    | succ r =>
-      have hk : 1 ≤ r + 1 := by omega
-      have ih' := ih hk
-      intro m
-      set n := r + 1
-      set d := n + 1
-      set q := m / d
-      set r0 := m % d
-      have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
-      have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-      have hfac_pos : (0 : ℝ) < (Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ) := by positivity
-      have hfac_succ : (Nat.factorial d : ℝ) * (Nat.factorial n : ℝ) =
-          (d : ℝ) * (n : ℝ) * ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) := by
-        have hfn : Nat.factorial n = n * Nat.factorial (n - 1) :=
-          (Nat.mul_factorial_pred (by omega)).symm
-        have hfd : Nat.factorial d = d * Nat.factorial n := Nat.factorial_succ n
-        rw [hfd, hfn]; push_cast; ring
-      have hfac_succ_pos : (0 : ℝ) < (Nat.factorial d : ℝ) * (Nat.factorial n : ℝ) := by positivity
-      have hm_eq : m = q * d + r0 := by
-        have hdm : d * q + r0 = m := Nat.div_add_mod m d
-        have hcomm : q * d = d * q := mul_comm q d
-        omega
-      have hr0_lt : r0 < d := Nat.mod_lt m (by omega)
-      have hsum_P : (partitionsAtMost d m : ℝ) =
-          ∑ i ∈ Finset.range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) := by
-        rw [partitionsAtMost_succ n m, Nat.cast_sum]
-        rw [← Finset.sum_range_reflect (fun i => (partitionsAtMost n (r0 + d * i) : ℝ)) (q + 1)]
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hjq : j ≤ q := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-        have harg : m - d * j = r0 + d * (q - j) := by
-          have h1 : d * (q - j) + d * j = d * q := by rw [← Nat.mul_add, Nat.sub_add_cancel hjq]
-          have h2 : q * d = d * q := mul_comm q d
-          omega
-        simp only [Nat.add_sub_cancel_right]
-        rw [harg]
-      constructor
-      · have hlow_sum : (m : ℝ) ^ n ≤
-            (n : ℝ) * (d : ℝ) * ∑ i ∈ Finset.range (q + 1), ((r0 + d * i : ℕ) : ℝ) ^ (n - 1) := by
-          rw [Finset.mul_sum]
-          have htelesc : ∀ t : ℕ,
-              ((r0 + d * t : ℕ) : ℝ) ^ n ≤
-                ∑ i ∈ Finset.range (t + 1),
-                  (n : ℝ) * (d : ℝ) * ((r0 + d * i : ℕ) : ℝ) ^ (n - 1) := by
-            intro t
-            induction t with
-            | zero =>
-              rw [show (0 : ℕ) + 1 = 1 from rfl, Finset.range_one, Finset.sum_singleton]
-              simp only [Nat.mul_zero, add_zero]
-              have h1 : (r0 : ℝ) ≤ (n : ℝ) * (d : ℝ) := by
-                have hr0d : (r0 : ℝ) ≤ (d : ℝ) := by exact_mod_cast le_of_lt hr0_lt
-                have h1n : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hk
-                nlinarith
-              have hpow : (r0 : ℝ) ^ n = (r0 : ℝ) * (r0 : ℝ) ^ (n - 1) :=
-                pow_succ' (r0 : ℝ) r
-              rw [hpow]
-              exact mul_le_mul_of_nonneg_right h1 (pow_nonneg (Nat.cast_nonneg r0) (n - 1))
-            | succ t iht =>
-              rw [Finset.sum_range_succ]
-              set a : ℝ := ((r0 + d * t : ℕ) : ℝ)
-              set b : ℝ := ((r0 + d * (t + 1) : ℕ) : ℝ)
-              have hba : b - a = (d : ℝ) := by push_cast [a, b]; ring
-              have hstep := pow_sub_le_mul n (by positivity : 0 ≤ a) (by linarith [hd_pos] : a ≤ b)
-              rw [hba] at hstep
-              linarith
-          have hq_spec := htelesc q
-          have hm_cast : ((r0 + d * q : ℕ) : ℝ) = (m : ℝ) := by
-            have : r0 + d * q = m := by linarith
-            rw [this]
-          rwa [hm_cast] at hq_spec
-        have hdm1 : d - 1 = n := rfl
-        rw [hdm1, div_le_iff₀ hfac_succ_pos, hsum_P, hfac_succ]
-        have hterm : ∑ i ∈ Finset.range (q + 1), ((r0 + d * i : ℕ) : ℝ) ^ (n - 1) ≤
-            ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) *
-              ∑ i ∈ Finset.range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_le_sum fun i _ => ?_
-          have h := (ih' (r0 + d * i)).1
-          rw [div_le_iff₀ hfac_pos] at h
-          linarith
-        have hmul := mul_le_mul_of_nonneg_left hterm (by positivity : 0 ≤ (n : ℝ) * (d : ℝ))
-        linarith
-      · have hup_sum :
-            (n : ℝ) * (d : ℝ) *
-              ∑ i ∈ Finset.range (q + 1), (((r0 + d * i : ℕ) : ℝ) + shiftC n) ^ (n - 1) ≤
-              ((m : ℝ) + shiftC d) ^ n := by
-          rw [Finset.mul_sum]
-          have htelesc : ∀ t : ℕ,
-              ∑ i ∈ Finset.range (t + 1),
-                (n : ℝ) * (d : ℝ) * (((r0 + d * i : ℕ) : ℝ) + shiftC n) ^ (n - 1) ≤
-                (((r0 + d * (t + 1) : ℕ) : ℝ) + shiftC n) ^ n - ((r0 : ℝ) + shiftC n) ^ n := by
-            intro t
-            induction t with
-            | zero =>
-              rw [show (0 : ℕ) + 1 = 1 from rfl, Finset.range_one, Finset.sum_singleton]
-              simp only [Nat.mul_zero, add_zero, Nat.mul_one]
-              set a : ℝ := (r0 : ℝ) + shiftC n
-              set b : ℝ := ((r0 + d : ℕ) : ℝ) + shiftC n
-              have hba : b - a = (d : ℝ) := by push_cast [a, b]; ring
-              have ha0 : 0 ≤ a := by unfold a; linarith [shiftC_nonneg n, Nat.cast_nonneg (α := ℝ) r0]
-              have hstep := mul_le_pow_sub n ha0 (by linarith [hd_pos] : a ≤ b)
-              rw [hba] at hstep
-              exact hstep
-            | succ t iht =>
-              rw [Finset.sum_range_succ]
-              set a : ℝ := ((r0 + d * (t + 1) : ℕ) : ℝ) + shiftC n
-              set b : ℝ := ((r0 + d * (t + 2) : ℕ) : ℝ) + shiftC n
-              have hba : b - a = (d : ℝ) := by push_cast [a, b]; ring
-              have ha0 : 0 ≤ a := by unfold a; linarith [shiftC_nonneg n, Nat.cast_nonneg (α := ℝ) (r0 + d * (t + 1))]
-              have hstep := mul_le_pow_sub n ha0 (by linarith [hd_pos] : a ≤ b)
-              rw [hba] at hstep
-              linarith
-          have hq_spec := htelesc q
-          have hnonneg : 0 ≤ ((r0 : ℝ) + shiftC n) ^ n :=
-            pow_nonneg (by linarith [shiftC_nonneg n]) n
-          have htop : ((r0 + d * (q + 1) : ℕ) : ℝ) + shiftC n = (m : ℝ) + shiftC d := by
-            have hd_def : d = n + 1 := rfl
-            rw [hd_def, shiftC_succ hk]
-            have h1 : r0 + (n + 1) * (q + 1) = m + (n + 1) := by
-              have hc : q * (n + 1) = (n + 1) * q := mul_comm q (n + 1)
-              have hm' : m = q * (n + 1) + r0 := hm_eq
-              linarith
-            rw [h1]; push_cast; ring
-          rw [htop] at hq_spec
-          linarith
-        have hdm1 : d - 1 = n := rfl
-        rw [hdm1, le_div_iff₀ hfac_succ_pos, hsum_P, hfac_succ]
-        have hterm : ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) *
-              ∑ i ∈ Finset.range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) ≤
-            ∑ i ∈ Finset.range (q + 1), (((r0 + d * i : ℕ) : ℝ) + shiftC n) ^ (n - 1) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_le_sum fun i _ => ?_
-          have h := (ih' (r0 + d * i)).2
-          rw [le_div_iff₀ hfac_pos] at h
-          linarith
-        have hmul := mul_le_mul_of_nonneg_left hterm (by positivity : 0 ≤ (n : ℝ) * (d : ℝ))
-        linarith
+    have ha : 0 ≤ a := le_trans hb hab
+    have h1 : b ^ (k + 1) ≤ a ^ (k + 1) := pow_le_pow_left₀ hb hab _
+    have e : a ^ (k + 1 + 1) - b ^ (k + 1 + 1)
+        = a * (a ^ (k + 1) - b ^ (k + 1)) + (a - b) * b ^ (k + 1) := by ring
+    rw [e]
+    have h0 : 0 ≤ (k + 1) * (a - b) * b ^ k := by
+      have : 0 ≤ a - b := by linarith
+      positivity
+    have h2 : b * ((k + 1) * (a - b) * b ^ k) ≤ a * (a ^ (k + 1) - b ^ (k + 1)) :=
+      mul_le_mul hab ih h0 ha
+    push_cast
+    have : b * ((k + 1) * (a - b) * b ^ k) = (k + 1) * (a - b) * b ^ (k + 1) := by ring
+    nlinarith [h2, this]
 
-private lemma general_asymp :
-    ∀ (f : ℕ → ℕ), (∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, c * (n : ℝ) ^ 4 ≤ (f n : ℝ)) →
-      Filter.Tendsto
+noncomputable def Lb (k m : ℕ) : ℝ :=
+  (m : ℝ) ^ k / ((Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ))
+
+noncomputable def Ub (k m : ℕ) : ℝ :=
+  ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k / ((Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ))
+
+lemma fact_succ_succ (k : ℕ) :
+    ((Nat.factorial (k + 1 + 1) : ℝ) * (Nat.factorial (k + 1) : ℝ)) =
+    ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ)) := by
+  rw [Nat.factorial_succ (k + 1), Nat.factorial_succ k]
+  push_cast
+  ring
+
+lemma lower_bound (k m : ℕ) : Lb k m ≤ partitionsAtMost (k + 1) m := by
+  induction k generalizing m with
+  | zero => simp [Lb, pam_one]
+  | succ k ih =>
+    induction m using Nat.strong_induction_on with
+    | _ m ihm =>
+    have hD : (0 : ℝ) < (Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ) := by positivity
+    have hk : (0 : ℝ) < ((k : ℝ) + 2) * ((k : ℝ) + 1) := by positivity
+    by_cases hm : m < k + 1 + 1
+    · rw [pam_big _ _ hm]
+      refine le_trans ?_ (ih m)
+      unfold Lb
+      rw [fact_succ_succ, div_le_div_iff₀ (by positivity) hD]
+      have hm' : (m : ℝ) ≤ k + 1 := by
+        have : m ≤ k + 1 := by omega
+        exact_mod_cast this
+      have : (m : ℝ) ^ (k + 1) ≤ ((k : ℝ) + 2) * ((k : ℝ) + 1) * (m : ℝ) ^ k := by
+        rw [pow_succ]
+        have h0 : (0 : ℝ) ≤ (m : ℝ) ^ k := by positivity
+        have h5 := mul_le_mul_of_nonneg_left hm' h0
+        have h6 : (k : ℝ) + 1 ≤ ((k : ℝ) + 2) * ((k : ℝ) + 1) := by nlinarith
+        have h7 := mul_le_mul_of_nonneg_left h6 h0
+        nlinarith
+      have hX := mul_le_mul_of_nonneg_left this hD.le
+      nlinarith
+    · push Not at hm
+      rw [pam_rec _ _ (by omega) hm]
+      have h1 := ih m
+      have h2 := ihm (m - (k + 1 + 1)) (by omega)
+      simp only [Nat.add_sub_cancel]
+      push_cast
+      refine le_trans ?_ (add_le_add h1 h2)
+      unfold Lb
+      rw [fact_succ_succ]
+      have hc : ((m - (k + 1 + 1) : ℕ) : ℝ) = (m : ℝ) - (k + 2) := by
+        rw [Nat.cast_sub hm]; push_cast; ring
+      rw [hc]
+      have hmr : (k : ℝ) + 2 ≤ m := by exact_mod_cast hm
+      have key := pow_sub_pow_le' (m : ℝ) ((m : ℝ) - (k + 2)) (by linarith) (by linarith) k
+      have hD2 := mul_pos hk hD
+      rw [div_add_div _ _ hD.ne' hD2.ne', div_le_div_iff₀ hD2 (mul_pos hD hD2)]
+      have : (m : ℝ) ^ (k + 1) ≤ ((m : ℝ) - (k + 2)) ^ (k + 1) +
+          ((k : ℝ) + 2) * ((k : ℝ) + 1) * (m : ℝ) ^ k := by
+        nlinarith
+      have hX := mul_le_mul_of_nonneg_left this (le_of_lt (mul_pos hD hD2))
+      nlinarith
+
+lemma upper_bound (k m : ℕ) : (partitionsAtMost (k + 1) m : ℝ) ≤ Ub k m := by
+  induction k generalizing m with
+  | zero => simp [Ub, pam_one]
+  | succ k ih =>
+    induction m using Nat.strong_induction_on with
+    | _ m ihm =>
+    have hD : (0 : ℝ) < (Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ) := by positivity
+    have hk : (0 : ℝ) < ((k : ℝ) + 2) * ((k : ℝ) + 1) := by positivity
+    have hm0 : (0 : ℝ) ≤ m := by positivity
+    by_cases hm : m < k + 1 + 1
+    · rw [pam_big _ _ hm]
+      refine le_trans (ih m) ?_
+      unfold Ub
+      rw [fact_succ_succ, div_le_div_iff₀ hD (by positivity)]
+      push_cast
+      have hb : ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k ≤ ((m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2) ^ k :=
+        pow_le_pow_left₀ (by positivity) (by nlinarith) _
+      have : ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k ≤
+          ((m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2) ^ (k + 1) := by
+        have h0 : (0 : ℝ) ≤ ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k := by positivity
+        have h3 : ((k : ℝ) + 2) * ((k : ℝ) + 1) ≤ (m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2 := by nlinarith
+        calc ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k
+            ≤ ((m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2) * ((m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2) ^ k :=
+              mul_le_mul h3 hb h0 (by positivity)
+          _ = _ := by ring
+      have hX := mul_le_mul_of_nonneg_left this hD.le
+      nlinarith
+    · push Not at hm
+      rw [pam_rec _ _ (by omega) hm]
+      have h1 := ih m
+      have h2 := ihm (m - (k + 1 + 1)) (by omega)
+      simp only [Nat.add_sub_cancel]
+      push_cast
+      refine le_trans (add_le_add h1 h2) ?_
+      unfold Ub
+      rw [fact_succ_succ]
+      have hc : ((m - (k + 1 + 1) : ℕ) : ℝ) = (m : ℝ) - (k + 2) := by
+        rw [Nat.cast_sub hm]; push_cast; ring
+      rw [hc]
+      push_cast
+      have hmr : (k : ℝ) + 2 ≤ m := by exact_mod_cast hm
+      have hb : (m : ℝ) - (k + 2) + ((k : ℝ) + 1 + 1) ^ 2
+          = ((m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2) - (k + 2) := by ring
+      rw [hb]
+      set a : ℝ := (m : ℝ) + ((k : ℝ) + 1 + 1) ^ 2 with ha
+      have key := pow_sub_pow_ge' a (a - (k + 2)) (by nlinarith) (by linarith) k
+      have hmono : ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k ≤ (a - (k + 2)) ^ k :=
+        pow_le_pow_left₀ (by positivity) (by nlinarith) _
+      have hD2 := mul_pos hk hD
+      rw [div_add_div _ _ hD.ne' hD2.ne', div_le_div_iff₀ (mul_pos hD hD2) hD2]
+      have : ((k : ℝ) + 2) * ((k : ℝ) + 1) * ((m : ℝ) + ((k : ℝ) + 1) ^ 2) ^ k
+          + (a - (k + 2)) ^ (k + 1) ≤ a ^ (k + 1) := by
+        have e3 : ((k : ℝ) + 1) * (a - (a - (k + 2))) = ((k : ℝ) + 2) * ((k : ℝ) + 1) := by
+          ring
+        rw [e3] at key
+        nlinarith
+      have hX := mul_le_mul_of_nonneg_left this (le_of_lt (mul_pos hD hD2))
+      nlinarith
+
+
+lemma ratio_bounds (n m : ℕ) (hn : 1 ≤ n) (hm : 0 < m) :
+    1 ≤ (partitionsAtMost n m : ℝ) /
+        (((m : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))) ∧
+    (partitionsAtMost n m : ℝ) /
+        (((m : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)))
+      ≤ (1 + (n : ℝ) ^ 2 / m) ^ (n - 1) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  have hL : (m : ℝ) ^ k / ((Nat.factorial (k + 1) : ℝ) * (Nat.factorial k : ℝ)) = Lb k m := rfl
+  rw [hL]
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hLpos : 0 < Lb k m := by unfold Lb; positivity
+  constructor
+  · rw [le_div_iff₀ hLpos, one_mul]
+    exact lower_bound k m
+  · rw [div_le_iff₀ hLpos]
+    refine le_trans (upper_bound k m) (le_of_eq ?_)
+    unfold Ub Lb
+    have e : (1 + ((k + 1 : ℕ) : ℝ) ^ 2 / m) = ((m : ℝ) + ((k : ℝ) + 1) ^ 2) / m := by
+      push_cast
+      field_simp
+    rw [e, div_pow]
+    have : (m : ℝ) ^ k ≠ 0 := by positivity
+    field_simp
+
+lemma part_one (f : ℕ → ℕ) (hf : ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, c * (n : ℝ) ^ 4 ≤ (f n : ℝ)) :
+    Filter.Tendsto
         (fun n => (partitionsAtMost n (f n) : ℝ) /
           (((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))))
         Filter.atTop (nhds 1) := by
-  rintro f ⟨c, hc, N, hN⟩
-  have hupper_lim : Filter.Tendsto (fun n : ℕ => Real.exp (1 / (c * (n : ℝ))))
-      Filter.atTop (nhds 1) := by
-    have h0 : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / (c * (n : ℝ))) Filter.atTop (nhds 0) := by
-      have hmul : Filter.Tendsto (fun n : ℕ => c * (n : ℝ)) Filter.atTop Filter.atTop :=
-        Filter.Tendsto.const_mul_atTop hc tendsto_natCast_atTop_atTop
-      exact tendsto_const_nhds.div_atTop hmul
-    have hcomp := (Real.continuous_exp.tendsto 0).comp h0
-    rw [Real.exp_zero] at hcomp
-    exact hcomp
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper_lim ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop (max N 2)] with n hn
-    have hnN : N ≤ n := le_trans (le_max_left N 2) hn
-    have hn2 : 2 ≤ n := le_trans (le_max_right N 2) hn
-    have hfn_pos : (0 : ℝ) < (f n : ℝ) := by
-      have h1 := hN n hnN
-      have h2 : (0 : ℝ) < c * (n : ℝ) ^ 4 := by positivity
+  obtain ⟨c, hc, N, hN⟩ := hf
+  have hg : Filter.Tendsto (fun n : ℕ => Real.exp ((1 / c) / (n : ℝ))) Filter.atTop (nhds 1) := by
+    have := (Real.continuous_exp.tendsto 0).comp (tendsto_const_div_atTop_nhds_zero_nat (1 / c))
+    rw [Real.exp_zero] at this
+    exact this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hg ?_ ?_
+  · filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
+    have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
+    have hnr : (0 : ℝ) < n := by exact_mod_cast hn1
+    have hf' := hN n (le_trans (le_max_left _ _) hn)
+    have hfpos : 0 < f n := by
+      have : (0 : ℝ) < f n := lt_of_lt_of_le (by positivity) hf'
+      exact_mod_cast this
+    exact (ratio_bounds n (f n) hn1 hfpos).1
+  · filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
+    have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
+    have hnr : (0 : ℝ) < n := by exact_mod_cast hn1
+    have hf' := hN n (le_trans (le_max_left _ _) hn)
+    have hfr : (0 : ℝ) < f n := lt_of_lt_of_le (by positivity) hf'
+    have hfpos : 0 < f n := by exact_mod_cast hfr
+    refine le_trans (ratio_bounds n (f n) hn1 hfpos).2 ?_
+    set x : ℝ := (n : ℝ) ^ 2 / (f n : ℝ) with hx
+    have hx0 : 0 ≤ x := by positivity
+    have h1 : (1 + x) ^ (n - 1) ≤ Real.exp x ^ (n - 1) := by
+      apply pow_le_pow_left₀ (by positivity)
+      have := Real.add_one_le_exp x
       linarith
-    have hdenom_pos : (0 : ℝ) <
-        ((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) := by
-      positivity
-    rw [le_div_iff₀ hdenom_pos, one_mul]
-    exact (partitionsAtMost_bounds (show 1 ≤ n by omega) (f n)).1
-  · filter_upwards [Filter.eventually_ge_atTop (max N 2)] with n hn
-    have hnN : N ≤ n := le_trans (le_max_left N 2) hn
-    have hn2 : 2 ≤ n := le_trans (le_max_right N 2) hn
-    have hfn_ge : c * (n : ℝ) ^ 4 ≤ (f n : ℝ) := hN n hnN
-    have hfn_pos : (0 : ℝ) < (f n : ℝ) := by
-      have : (0 : ℝ) < c * (n : ℝ) ^ 4 := by positivity
-      linarith
-    have hfac_pos : (0 : ℝ) < (Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ) := by positivity
-    have hdenom_pos : (0 : ℝ) <
-        ((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) := by
-      positivity
-    have hbd := (partitionsAtMost_bounds (show 1 ≤ n by omega) (f n)).2
-    have hratio : (partitionsAtMost n (f n) : ℝ) /
-        (((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))) ≤
-        (1 + shiftC n / (f n : ℝ)) ^ (n - 1) := by
-      rw [div_le_iff₀ hdenom_pos]
-      have hrew : (1 + shiftC n / (f n : ℝ)) ^ (n - 1) *
-          (((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))) =
-          ((f n : ℝ) + shiftC n) ^ (n - 1) /
-            ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ)) := by
-        rw [← mul_div_assoc, ← mul_pow]
-        congr 2
-        field_simp
-      rw [hrew]
-      exact hbd
-    have hexp1 : (1 + shiftC n / (f n : ℝ)) ^ (n - 1) ≤
-        Real.exp (((n - 1 : ℕ) : ℝ) * (shiftC n / (f n : ℝ))) := by
-      have h1 : 1 + shiftC n / (f n : ℝ) ≤ Real.exp (shiftC n / (f n : ℝ)) := by
-        linarith [Real.add_one_le_exp (shiftC n / (f n : ℝ))]
-      calc (1 + shiftC n / (f n : ℝ)) ^ (n - 1)
-          ≤ (Real.exp (shiftC n / (f n : ℝ))) ^ (n - 1) :=
-            pow_le_pow_left₀ (by have := shiftC_nonneg n; positivity) h1 (n - 1)
-        _ = Real.exp (((n - 1 : ℕ) : ℝ) * (shiftC n / (f n : ℝ))) := by
-            rw [← Real.exp_nat_mul]
-    have hexp2 : ((n - 1 : ℕ) : ℝ) * (shiftC n / (f n : ℝ)) ≤ 1 / (c * (n : ℝ)) := by
-      have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-      have hcn_pos : (0 : ℝ) < c * (n : ℝ) := by positivity
-      have hnm1 : ((n - 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.sub_le n 1
-      have hcsq : shiftC n ≤ (n : ℝ) ^ 2 := shiftC_le_sq n
-      have hnum : ((n - 1 : ℕ) : ℝ) * shiftC n ≤ (n : ℝ) ^ 3 := by
-        calc ((n - 1 : ℕ) : ℝ) * shiftC n ≤ (n : ℝ) * (n : ℝ) ^ 2 :=
-              mul_le_mul hnm1 hcsq (shiftC_nonneg n) (le_of_lt hn_pos)
-          _ = (n : ℝ) ^ 3 := by ring
-      rw [← mul_div_assoc, div_le_div_iff₀ hfn_pos hcn_pos, one_mul]
-      calc ((n - 1 : ℕ) : ℝ) * shiftC n * (c * (n : ℝ))
-          ≤ (n : ℝ) ^ 3 * (c * (n : ℝ)) := mul_le_mul_of_nonneg_right hnum (le_of_lt hcn_pos)
-        _ = c * (n : ℝ) ^ 4 := by ring
-        _ ≤ (f n : ℝ) := hfn_ge
-    exact le_trans hratio (le_trans hexp1 (Real.exp_le_exp.mpr hexp2))
+    rw [← Real.exp_nat_mul] at h1
+    refine le_trans h1 (Real.exp_le_exp.mpr ?_)
+    have hn' : ((n - 1 : ℕ) : ℝ) ≤ n := by
+      rw [Nat.cast_sub hn1]; simp
+    have h2 : ((n - 1 : ℕ) : ℝ) * x ≤ n * x := mul_le_mul_of_nonneg_right hn' hx0
+    refine le_trans h2 ?_
+    rw [hx, div_div, le_div_iff₀ (by positivity)]
+    have : (n : ℝ) * ((n : ℝ) ^ 2 / (f n : ℝ)) * (c * n) = c * n ^ 4 / f n := by
+      field_simp
+    rw [this, div_le_one hfr]
+    exact hf'
 
-private lemma two_mul_fac_ge_pow4 {n : ℕ} (hn : 4 ≤ n) : n ^ 4 ≤ Nat.factorial (2 * n) := by
-  have h1 : 2 * n = (2 * n - 4) + 4 := by omega
-  rw [h1]
-  set k := 2 * n - 4
-  have hstep : Nat.factorial (k + 4) =
-      (k + 4) * (k + 3) * (k + 2) * (k + 1) * Nat.factorial k := by
-    simp only [Nat.factorial_succ]
-    ring
-  rw [hstep]
-  have hpos : 1 ≤ Nat.factorial k := Nat.factorial_pos k
-  have hk1 : n ≤ k + 1 := by omega
-  have hk2 : n ≤ k + 2 := by omega
-  have hk3 : n ≤ k + 3 := by omega
-  have hk4 : n ≤ k + 4 := by omega
-  have hp1 : n * n ≤ (k + 4) * (k + 3) := Nat.mul_le_mul hk4 hk3
-  have hp2 : n * n ≤ (k + 2) * (k + 1) := Nat.mul_le_mul hk2 hk1
-  have hp3 : (n * n) * (n * n) ≤ ((k + 4) * (k + 3)) * ((k + 2) * (k + 1)) :=
-    Nat.mul_le_mul hp1 hp2
-  have hp4 : (n * n) * (n * n) = n ^ 4 := by ring
-  calc n ^ 4 = (n * n) * (n * n) := hp4.symm
-    _ ≤ ((k + 4) * (k + 3)) * ((k + 2) * (k + 1)) := hp3
-    _ = (k + 4) * (k + 3) * (k + 2) * (k + 1) * 1 := by ring
-    _ ≤ (k + 4) * (k + 3) * (k + 2) * (k + 1) * Nat.factorial k :=
-        Nat.mul_le_mul_left _ hpos
+lemma fact_ge (n : ℕ) (hn : 2 ≤ n) : n ^ 4 ≤ Nat.factorial (2 * n) := by
+  induction n, hn using Nat.le_induction with
+  | base => decide
+  | succ n hn ih =>
+    have e : 2 * (n + 1) = (2 * n + 1) + 1 := by ring
+    rw [e, Nat.factorial_succ, Nat.factorial_succ]
+    have h1 : (n + 1) ^ 4 ≤ 16 * n ^ 4 := by
+      have : n + 1 ≤ 2 * n := by omega
+      calc (n + 1) ^ 4 ≤ (2 * n) ^ 4 := Nat.pow_le_pow_left this 4
+        _ = 16 * n ^ 4 := by ring
+    have h2 : 16 ≤ (2 * n + 1 + 1) * (2 * n + 1) := by nlinarith
+    calc (n + 1) ^ 4 ≤ 16 * n ^ 4 := h1
+      _ ≤ ((2 * n + 1 + 1) * (2 * n + 1)) * Nat.factorial (2 * n) :=
+          Nat.mul_le_mul h2 ih
+      _ = _ := by ring
 
-private theorem main_proved :
-    (∀ (f : ℕ → ℕ), (∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, c * (n : ℝ) ^ 4 ≤ (f n : ℝ)) →
-      Filter.Tendsto
-        (fun n => (partitionsAtMost n (f n) : ℝ) /
-          (((f n : ℝ) ^ (n - 1)) / ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))))
-        Filter.atTop (nhds 1)) ∧
-    Filter.Tendsto
-      (fun n => (a258670 n : ℝ) /
-        (((Nat.factorial (2 * n) : ℝ) ^ (n - 1)) /
-          ((Nat.factorial n : ℝ) * (Nat.factorial (n - 1) : ℝ))))
-      Filter.atTop (nhds 1) := by
-  refine ⟨general_asymp, ?_⟩
-  apply general_asymp (fun n => Nat.factorial (2 * n))
-  refine ⟨1, one_pos, 4, fun n hn => ?_⟩
-  rw [one_mul]
-  exact_mod_cast two_mul_fac_ge_pow4 hn
+end OMA.A258670P
 
-end OMA_Proof_a258670
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a258670.main :=
-  OMA_Proof_a258670.main_proved
+theorem OMA.solution : type_of% @OMA.S_oeis_a258670.main := by
+  refine ⟨fun f hf => OMA.A258670P.part_one f hf, ?_⟩
+  have := OMA.A258670P.part_one (fun n => Nat.factorial (2 * n))
+    ⟨1, one_pos, 2, fun n hn => by
+      rw [one_mul]
+      exact_mod_cast OMA.A258670P.fact_ge n hn⟩
+  simpa [OMA.S_oeis_a258670.a258670] using this

@@ -49,7 +49,6 @@ namespace ReflexiveCount
 open scoped BigOperators
 open Finset
 
-
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 4000000 in
 /-- Row multiplication and transpose multiplication for a matrix of functions. -/
@@ -181,13 +180,6 @@ abbrev Mat := Fin 14 → Vec
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 4000000 in
 abbrev Multipliers := Fin 14 → K
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 4000000 in
-lemma card_matrix (r n : ℕ) : Fintype.card (Fin r → Fin n → K) = 31^(r*n) := by
-  simp only [Fintype.card_fun, Fintype.card_fin, ZMod.card, ← pow_mul]
-  rw [Nat.mul_comm]
-
 set_option maxRecDepth 6000 in
 set_option maxHeartbeats 4000000 in
 /-- A matrix avoids both finite sets in its kernel and transposed range, respectively. -/
@@ -269,7 +261,6 @@ namespace ReflexiveGrid
 open scoped BigOperators
 open Finset ReflexiveCount
 
-
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 3000000 in
 abbrev Index := Fin 31
@@ -347,27 +338,6 @@ lemma equal_residues_dual (z : ZVec) (h : ∑ i, z i = 0) (h0 : dual z = 0) :
   have e := congrArg (fun x : K => x * z q29) eq
   rw [zero_mul, add_mul, add_mul, one_mul] at e
   exact extend_coords z _ hcoord rfl (add_left_cancel (h.trans e.symm))
-
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
-lemma pairing (x y : ZVec) (hx : ∑ i, x i = 0) (hy : ∑ i, y i = 0) :
-    dot (primal x) (dual y) = ∑ i, x i * y i := by
-  rw [sum_split] at hx hy ⊢
-  have hx' : ∑ i : Small, x (incl i) = -x q29 - x q30 := by
-    calc
-      _ = ((∑ i : Small, x (incl i)) + x q29 + x q30) - x q29 - x q30 := by ring
-      _ = _ := by rw [hx]; ring
-  have hy' : ∑ i : Small, y (incl i) = -y q29 - y q30 := by
-    calc
-      _ = ((∑ i : Small, y (incl i)) + y q29 + y q30) - y q29 - y q30 := by ring
-      _ = _ := by rw [hy]; ring
-  simp only [dot, primal, dual, mul_sub, sub_mul, sum_sub_distrib,
-    ← sum_mul, ← mul_sum, hx', hy', sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have c : (31 : K) * x q30 * y q29 = 0 := by
-    have h : (31 : K) = 0 := by decide
-    rw [h, zero_mul, zero_mul]
-  linear_combination c
-
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 3000000 in
 /-- Composition with total 31, before reduction modulo 31. -/
@@ -747,7 +717,6 @@ theorem mem_toLattice {d : ℕ} (L : Submodule ℤ (Fin d → ℤ)) (p : ℤ) (h
   · rintro ⟨z, rfl⟩
     exact ⟨_, toLattice_int L p hp hL z⟩
 
-
 /-- Pull a pairing back from the primal lattice basis and use its standard dual coordinates. -/
 noncomputable def dualLinear {d : ℕ}
     (e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ))
@@ -836,7 +805,6 @@ theorem polar_transport {d : ℕ}
     have h := hw (e.symm x) ⟨x, hx, rfl⟩
     rwa [← hy, primal_dual_pair e B hB] at h
 
-
 /-- Standard coordinate bilinear form. -/
 def stdDot {d : ℕ} : LinearMap.BilinForm ℝ (Fin d → ℝ) where
   toFun x :=
@@ -915,33 +883,6 @@ theorem stdPolar_transport {d : ℕ}
 end ReflexiveLattice
 
 namespace ReflexiveLattice
-
-theorem convexHull_integerPt {d : ℕ} {P : Set (Fin d → ℝ)}
-    (hPf : P.Finite) (hP : ∀ x ∈ P, integerPt x) :
-    ∃ S : Finset (Fin d → ℤ), convexHull ℝ P = convexHull ℝ (castVec d '' (S : Set _)) := by
-  classical
-  have hh : ∀ x : P, ∃ z : Fin d → ℤ, castVec d z = (x : Fin d → ℝ) := fun x => hP x x.property
-  choose z hz using hh
-  let _ : Fintype P := hPf.fintype
-  let S := Finset.univ.image z
-  refine ⟨S, congrArg (convexHull ℝ) ?_⟩
-  ext y
-  constructor
-  · intro hy
-    exact ⟨z ⟨y, hy⟩, Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_univ _, rfl⟩, hz _⟩
-  · rintro ⟨w, hw, rfl⟩
-    obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp (show w ∈ Finset.univ.image z from hw)
-    rw [hz]
-    exact x.property
-
-theorem image_convexHull_integerPt {d : ℕ} (e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ))
-    {P : Set (Fin d → ℝ)} (hPf : P.Finite) (hP : ∀ x ∈ P, integerPt (e x)) :
-    ∃ S : Finset (Fin d → ℤ), e '' convexHull ℝ P = convexHull ℝ (castVec d '' (S : Set _)) := by
-  change ∃ S : Finset (Fin d → ℤ),
-    e.toLinearMap '' convexHull ℝ P = convexHull ℝ (castVec d '' (S : Set _))
-  rw [LinearMap.image_convexHull]
-  exact convexHull_integerPt (hPf.image _) (fun _ ⟨x, hx, h⟩ => h ▸ hP x hx)
-
 theorem continuous_fin_linear {d : ℕ} (f : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) :
     Continuous f := by
   refine continuous_pi fun i => ?_
@@ -965,79 +906,6 @@ theorem zero_mem_interior_image_iff {d : ℕ} (e : (Fin d → ℝ) ≃ₗ[ℝ] (
     exact he ▸ hx
   · intro h
     exact ⟨0, h, e.map_zero⟩
-
-
-/-- If a finite hull's vertices lie in a chosen scaled lattice, its image in the chosen lattice
-basis is the convex hull of finitely many integer points. -/
-theorem primal_hull {d : ℕ} (L : Submodule ℤ (Fin d → ℤ)) (p : ℤ) (hp : p ≠ 0)
-    (hL : ∀ z : Fin d → ℤ, p • z ∈ L) {V : Set (Fin d → ℝ)}
-    (hV : V.Finite)
-    (hI : ∀ x ∈ V, ∃ z : L, (fun i => (z.val i : ℝ) / (p : ℝ)) = x) :
-    ∃ S : Finset (Fin d → ℤ),
-      (toLattice L p hp hL).symm '' convexHull ℝ V = convexHull ℝ (castVec d '' (S : Set _)) :=
-  image_convexHull_integerPt _ hV (fun x hx => (mem_scaledLattice_iff_coord L p hp hL x).mp (hI x hx))
-
-/-- If a polar's finitely many generating points lie in the dual lattice, the polar in standard
-primal coordinates is the convex hull of finitely many integer points. -/
-theorem polar_hull {d : ℕ} (L : Submodule ℤ (Fin d → ℤ)) (p : ℤ) (hp : p ≠ 0)
-    (hL : ∀ z : Fin d → ℤ, p • z ∈ L) (P V : Set (Fin d → ℝ))
-    (hV : V.Finite)
-    (hHull : {y | ∀ x ∈ P, (∑ i, x i * y i) ≤ 1} = convexHull ℝ V)
-    (hI : ∀ y ∈ V, ∀ z : L, ∃ m : ℤ, (m : ℝ) = ∑ i, ((z.val i : ℝ) / (p : ℝ)) * y i) :
-    ∃ S : Finset (Fin d → ℤ),
-      {w | ∀ u ∈ (toLattice L p hp hL).symm '' P, (∑ i, u i * w i) ≤ 1} =
-        convexHull ℝ (castVec d '' (S : Set _)) := by
-  rw [← stdPolar_transport, hHull]
-  exact image_convexHull_integerPt _ hV (fun y hy => (dual_scaledLattice_iff_coord L p hp hL y).mp (hI y hy))
-
-theorem primal_terminal_transport {d : ℕ} (L : Submodule ℤ (Fin d → ℤ)) (p : ℤ) (hp : p ≠ 0)
-    (hL : ∀ z : Fin d → ℤ, p • z ∈ L) (P V : Set (Fin d → ℝ))
-    (hV : ∀ x ∈ P, (∃ z : L, (fun i => (z.val i : ℝ) / (p : ℝ)) = x) → x = 0 ∨ x ∈ V) :
-    ∀ x ∈ (toLattice L p hp hL).symm '' P, integerPt x →
-      x = 0 ∨ x ∈ (toLattice L p hp hL).symm '' V := by
-  rintro _ ⟨x, hx, rfl⟩ hI
-  rcases hV x hx ((mem_scaledLattice_iff_coord L p hp hL x).mpr hI) with rfl | hv
-  · simp
-  · exact Or.inr ⟨x, hv, rfl⟩
-
-theorem dual_terminal_transport {d : ℕ} (L : Submodule ℤ (Fin d → ℤ)) (p : ℤ) (hp : p ≠ 0)
-    (hL : ∀ z : Fin d → ℤ, p • z ∈ L) (P V : Set (Fin d → ℝ))
-    (hV : ∀ y, (∀ x ∈ P, (∑ i, x i * y i) ≤ 1) →
-      (∀ z : L, ∃ m : ℤ, (m : ℝ) = ∑ i, ((z.val i : ℝ) / (p : ℝ)) * y i) → y = 0 ∨ y ∈ V) :
-    ∀ y ∈ {w | ∀ u ∈ (toLattice L p hp hL).symm '' P, (∑ i, u i * w i) ≤ 1}, integerPt y →
-      y = 0 ∨ y ∈ dualEquiv (toLattice L p hp hL) stdDot stdDot_sep '' V := by
-  rw [← stdPolar_transport]
-  rintro _ ⟨y, hy, rfl⟩ hI
-  rcases hV y hy ((dual_scaledLattice_iff_coord L p hp hL y).mpr hI) with rfl | hv
-  · simp
-  · exact Or.inr ⟨y, hv, rfl⟩
-
-
-def stdPolar {d : ℕ} (P : Set (Fin d → ℝ)) : Set (Fin d → ℝ) :=
-  {y | ∀ x ∈ P, (∑ i, x i * y i) ≤ 1}
-
-theorem bipolar_transport {d : ℕ}
-    (e : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ)) (P : Set (Fin d → ℝ)) :
-    stdPolar (stdPolar (e.symm '' P)) = e.symm '' stdPolar (stdPolar P) := by
-  have he : dualEquiv e stdDot stdDot_sep '' stdPolar P = stdPolar (e.symm '' P) :=
-    stdPolar_transport e P
-  have hpair (x y : Fin d → ℝ) :
-      (∑ i, dualEquiv e stdDot stdDot_sep y i * e.symm x i) = ∑ i, y i * x i := by
-    simpa only [stdDot_apply, mul_comm] using primal_dual_pair e stdDot stdDot_sep x y
-  ext z
-  rw [← he]
-  constructor
-  · intro hz
-    refine ⟨e z, ?_, e.symm_apply_apply z⟩
-    intro y hy
-    have h := hz (dualEquiv e stdDot stdDot_sep y) ⟨y, hy, rfl⟩
-    change (∑ i, dualEquiv e stdDot stdDot_sep y i * z i) ≤ 1 at h
-    rw [← e.symm_apply_apply z, hpair] at h
-    exact h
-  · rintro ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    rw [hpair]
-    exact hx y hy
-
 end ReflexiveLattice
 
 namespace ReflexiveLattice
@@ -1201,16 +1069,6 @@ theorem primalVertex_range :
       refine ⟨k.castSucc, ?_⟩
       ext i
       simp only [Option.elim_some, primalVertex_castSucc]
-
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 4000 in
-theorem primalVertex_integerPt (j : Fin 31) : integerPt (primalVertex j) := by
-  refine ⟨fun i => (if j = i.castSucc then 1 else 0) - (if j = Fin.last 30 then 1 else 0), ?_⟩
-  ext i
-  unfold primalVertex
-  simp only [castVec_apply, Int.cast_sub]
-  split <;> split <;> norm_num
-
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 4000 in
 def primalRegion : Set (I → ℝ) :=
@@ -1383,17 +1241,6 @@ theorem primal_terminal_raw {r : ℕ} (M : Fin r → J → K)
       norm_num
     · simp only [if_neg hki, if_neg (Ne.symm hki), if_neg hk0, if_neg (Ne.symm hk0)]
       norm_num
-
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 4000 in
-theorem primal_terminal_on_hull {r : ℕ} (M : Fin r → J → K)
-    (hM : ∀ a : Fin 31 → ℕ, (∑ i, a i) = 31 →
-      (∀ j, ∑ i : J, M j i * ((a i.castSucc.castSucc : K) - (a (Fin.last 30) : K)) = 0) →
-      (∀ i, a i = 1) ∨ ∃ k, ∀ i, a i = if i = k then 31 else 0)
-    (x : I → ℝ) (hR : x ∈ convexHull ℝ (Set.range primalVertex)) (hx : scaled M x) :
-    x = 0 ∨ x ∈ Set.range primalVertex :=
-  primal_terminal_raw M hM x (hull_subset_primalRegion hR) hx
-
 end ReflexiveLattice
 
 namespace ReflexiveSimplex
@@ -1641,7 +1488,6 @@ theorem extra_polar_point {d : ℕ} (i j : Fin d) (hij : i ≠ j) :
         simp [dualVert, basis, hik] at hh
         exact (Nat.ne_of_gt hdim) hh
 
-
 def basisInt {d : ℕ} (i : Fin d) : Fin d → ℤ := fun j => if i = j then 1 else 0
 
 def primalInt {d : ℕ} (i : Option (Fin d)) : Fin d → ℤ :=
@@ -1671,7 +1517,6 @@ def realCast {d : ℕ} (x : Fin d → ℤ) : Pt d := fun i => (x i : ℝ)
     rw [← cast_basisInt i]
     rfl
 
-
 theorem simplex_int_hull (d : ℕ) :
     simplex d = convexHull ℝ (realCast '' (Set.range (primalInt (d := d)))) := by
   rw [simplex, ← Set.range_comp]
@@ -1685,7 +1530,6 @@ theorem polar_int_hull (d : ℕ) :
   congr 1
   ext y
   simp [Function.comp_def]
-
 
 end ReflexiveSimplex
 
@@ -1839,10 +1683,6 @@ theorem dual_isLatticePolytope (d : ℕ) : IsLatticePolytope (polar (simplex d))
   refine ⟨Finset.univ.image dualInt, ?_⟩
   rw [polar_int_hull, Finset.coe_image, Finset.coe_univ, Set.image_univ]
   rfl
-
-def standardReflexive (d : ℕ) : Reflexive d :=
-  ⟨simplex d, standard_isLatticePolytope d, zero_interior d, dual_isLatticePolytope d⟩
-
 def dualReflexive (d : ℕ) : Reflexive d :=
   ⟨polar (simplex d), dual_isLatticePolytope d, dual_zero_interior d,
     show IsLatticePolytope (polar (polar (simplex d))) from
@@ -2133,46 +1973,8 @@ theorem dual_terminal_of_forbidden {r : ℕ} (M : Fin r → Fin 29 → K)
 
 end ReflexiveDualGrid
 
-
 namespace ReflexiveDualGrid
 open Finset
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-lemma sum_admissible_dvd {r : ℕ} {M : Fin r → Fin 29 → K} {b : IntPoint}
-    (hb : admissible M b) : (31 : ℤ) ∣ ∑ i, b i :=
-  (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hb.1
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-lemma sum_scaled_admissible {r : ℕ} {M : Fin r → Fin 29 → K} {b : IntPoint}
-    (hb : admissible M b) : ∃ c : ℤ, (∑ i, (b i : ℝ) / 31) = (c : ℝ) := by
-  obtain ⟨c, hc⟩ := sum_admissible_dvd hb
-  refine ⟨c, ?_⟩
-  have hcr : (∑ i, (b i : ℝ)) = 31 * (c : ℝ) := by exact_mod_cast hc
-  simp only [div_eq_mul_inv, ← sum_mul, hcr]
-  ring
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-lemma pairsIntegral_ones {r : ℕ} (M : Fin r → Fin 29 → K) :
-    pairsIntegral M (fun _ => 1) := by
-  intro b hb
-  simpa only [mul_one] using sum_scaled_admissible hb
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
-lemma pairsIntegral_corner {r : ℕ} (M : Fin r → Fin 29 → K) (j : Fin 30) :
-    pairsIntegral M (fun i => if i = j then -30 else 1) := by
-  classical
-  intro b hb
-  obtain ⟨c,hc⟩ := sum_scaled_admissible hb
-  refine ⟨c-b j, ?_⟩
-  have he (i : Fin 30) : (b i : ℝ) / 31 * (if i = j then -30 else 1) =
-      (b i : ℝ) / 31 - if i = j then (b i : ℝ) else 0 := by
-    split_ifs <;> ring
-  simp [he, sum_sub_distrib, hc]
-
 end ReflexiveDualGrid
 
 namespace ReflexiveDualGrid

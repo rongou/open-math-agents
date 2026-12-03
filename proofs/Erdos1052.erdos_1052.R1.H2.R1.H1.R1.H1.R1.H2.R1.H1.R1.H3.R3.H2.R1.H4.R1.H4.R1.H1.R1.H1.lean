@@ -382,13 +382,6 @@ theorem no_even_mersenne {n : ℕ} (h : Even n) (large : 4 ≤ n) : ¬(2^n-1).Pr
   norm_num at lb
   omega
 
-theorem no_three_mersenne {n : ℕ} (h : 3∣n) (large : 4 ≤ n) : ¬(2^n-1).Prime := by
-  intro p
-  have d := exponent_factor h (by decide : 2^3 ≡ 1 [MOD 7])
-  have same := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 7) p).mp d
-  have lb := Nat.pow_le_pow_right (by decide : 0 < 2) large
-  norm_num at lb
-  omega
 
 theorem tail_forces_leaf {t : ℕ} {K : ℚ} {S : Finset ℕ} (ht : 16 ≤ t) (even : Even t) (k4 : 4 ≤ K)
     (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠3)
@@ -571,23 +564,9 @@ theorem classify {R : Finset ℕ} {u n G b : ℕ} (odd : Odd u) (two : 2≤u)
   of_prime_power (prime_power odd two oddG large (fun p m => ⟨(pr p m).1,(pr p m).2.1⟩) eq full)
     (fun _ d2 du lt => proper_leaf odd d2 du lt scale oddG large pr eq full)
 
-/-- Exponent form for an application whose residual number is indexed by a. -/
-theorem classify_exponent {R : Finset ℕ} {a n G b : ℕ} (floor : 16≤a) (residue : a%16=8)
-    (scale : n+b=a) (oddG : Odd G) (large : 1<G)
-    (pr : ∀p∈R,p.Prime ∧ p≠2 ∧ p≠3)
-    (eq : part (a/8)*(∏p∈R,(p+1))=2^n*G*(∏p∈R,p)) (full : Full (u:=a/8) R G b) :
-    (∃p : ℕ, p.Prime ∧ a=8*p) ∨ ∃p : ℕ, p.Prime ∧ a=8*p^2 ∧ p%3=2 ∧
-      (8*p+1).Prime ∧ 2^(8*p+1)-1∈R ∧ (2^(8*p+1)-1).Prime := by
-  have au : a=8*(a/8) := by omega
-  have odd : Odd (a/8) := ⟨a/16,by omega⟩
-  rcases classify odd (by omega) (by omega : n+b=8*(a/8)) oddG large pr eq full with
-    first|⟨p,pp,pk,rem,idx,mem,mers⟩
-  · exact Or.inl ⟨a/8,first,au⟩
-  · exact Or.inr ⟨p,pp,au.trans (congrArg (8*·) pk),rem,idx,mem,mers⟩
 
 end OMA.QIndex
 
-/- A finite divisor sieve for the required complementary Mersenne prime. The listed witnesses are checked in the kernel. Larger divisors were retrieved from the public FactorDB Mersenne records. -/
 namespace Thirteen43SmallSource
 namespace MersenneSieve
 open Finset
@@ -986,37 +965,16 @@ theorem small_mersenne {p : ℕ} (prime : p.Prime) (lt : p < 1024)
     exact (reject977 mers).elim
 
 
-theorem square_floor {p : ℕ} (hp : p.Prime) (bound : 12 ≤ p) (mers : (2^(8*p+1)-1).Prime) : 1024 ≤ p := by
-  by_contra! small
-  rcases small_mersenne hp small mers with one|two <;> omega
 
 end MersenneSieve
 end Thirteen43SmallSource
 
-/- A previously certified finite Mersenne sieve gives the size of the square
-index when the common H4 source sieve has excluded the residue 88 modulo 176. -/
 namespace OMA.QIndex
 open Finset
 
-theorem classify_large_square {R : Finset ℕ} {a n G b : ℕ}
-    (floor : 16≤a) (residue : a%16=8) (no88 : a%176≠88)
-    (scale : n+b=a) (oddG : Odd G) (large : 1<G) (pr : ∀p∈R,p.Prime ∧ p≠2 ∧ p≠3)
-    (eq : part (a/8)*(∏p∈R,(p+1))=2^n*G*(∏p∈R,p)) (full : Full (u:=a/8) R G b) :
-    (∃p : ℕ, p.Prime ∧ a=8*p) ∨ ∃p : ℕ, p.Prime ∧ 1024≤p ∧ a=8*p^2 ∧ p%3=2 ∧
-      (8*p+1).Prime ∧ 2^(8*p+1)-1∈R ∧ (2^(8*p+1)-1).Prime := by
-  rcases classify_exponent floor residue scale oddG large pr eq full with
-    ok|⟨p,pp,pk,mod3,index,mem,mers⟩
-  · exact Or.inl ok
-  · have high : 1024≤p := by
-      by_contra! small
-      rcases Thirteen43SmallSource.MersenneSieve.small_mersenne pp small mers with two|eleven
-      · subst p; norm_num at pk; omega
-      · subst p; norm_num at pk; omega
-    exact Or.inr ⟨p,pp,high,pk,mod3,index,mem,mers⟩
 
 end OMA.QIndex
 
-/- Normalization and natural phase bounds for the q = 47, 53, 61 residual balances. -/
 namespace OMA.QNormalization
 
 abbrev part (d : ℕ) : ℕ := (256^d + 1) / 257
@@ -2215,55 +2173,7 @@ private theorem scalar {S : Finset ℕ} {D N : ℕ} (pos : ∀p∈S,0<p)
   rw [simplify]
   exact_mod_cast eq
 
-theorem pure_twins {u d F : ℕ} {S : Finset ℕ} (d2 : 2≤d) (proper : d<u)
-    (residue : (8*d)%12=4) (gap : 10≤8*u-8*d)
-    (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠3)
-    (source : F*(2^(8*d)+1)=2^(8*u)+1)
-    (balance : F*(∏p∈S,(p+1))=2^(8*u-8*d)*(∏p∈S,p)) :
-    2^(8*d+1)-1∈S ∧ (2^(8*d+1)-1).Prime ∧ 2^(8*d+3)-1∈S ∧ (2^(8*d+3)-1).Prime := by
-  obtain ⟨child,unique,no3⟩ := forest pr balance
-  have bulk := scalar (fun p m => (pr p m).1.pos) balance
-  push_cast at bulk
-  have prodQ : (F:ℚ)*((2:ℚ)^(8*d)+1)=2^(8*u)+1 := by exact_mod_cast source
-  have ex : 8*u=(8*u-8*d)+8*d := by omega
-  have poweq : (2:ℚ)^(8*u)=2^(8*u-8*d)*2^(8*d) := by conv_lhs => rw [ex,pow_add]
-  have far : (1024:ℚ) ≤ 2^(8*u-8*d) :=
-    pow_le_pow_right₀ (by norm_num : 1 ≤ (2:ℚ)) gap
-  apply twin_leaves (by omega : 16≤8*d) residue far pr child unique no3
-  rw [←poweq,←prodQ]
-  linear_combination (2^(8*d)+1)*bulk
 
-theorem square_twins {R : Finset ℕ} {p n G b : ℕ} (odd : Odd (p^2)) (p2 : 2≤p)
-    (residue : p%3=2) (scale : n+b=8*p^2) (oddG : Odd G) (large : 1<G)
-    (pr : ∀q∈R,q.Prime ∧ q≠2 ∧ q≠3)
-    (eq : part (p^2)*(∏q∈R,(q+1))=2^n*G*(∏q∈R,q)) (full : Full (u:=p^2) R G b) :
-    (8*p+1).Prime ∧ (8*p+3).Prime ∧ 2^(8*p+1)-1∈R ∧ (2^(8*p+1)-1).Prime ∧
-      2^(8*p+3)-1∈R ∧ (2^(8*p+3)-1).Prime := by
-  let d := p
-  let u := p^2
-  have du : d∣u := dvd_pow_self _ (by decide : 2≠0)
-  have grow : p+2≤p^2 := by nlinarith [Nat.mul_le_mul p2 p2]
-  have proper : d<u := by dsimp [d,u];omega
-  have d2 : 2≤d := p2
-  obtain ⟨F,spl⟩ := divides_part odd du
-  have separate : part d*F*(∏p∈R,(p+1))=2^n*G*(∏p∈R,p) := by rw [←spl]; exact eq
-  obtain ⟨X,sub,i,k,g,h,ik,gh,_,_,_,_,bx,cy⟩ :=
-    OMA.OddPool.allocate oddG (fun p m => ⟨(pr p m).1,(pr p m).2.1⟩) separate
-  obtain ⟨whole,shift⟩ := full d2 du sub (show g∣G from ⟨h,gh.symm⟩) bx
-  have h1 : h=1 := by
-    apply Nat.eq_of_mul_eq_mul_left (by omega : 0<G)
-    simpa only [whole,mul_one] using gh
-  have binary : k=8*u-8*d := by omega
-  rw [h1,binary,mul_one] at cy
-  have od : Odd d := by obtain ⟨v,e⟩ := du; exact (Nat.odd_mul.mp (e ▸ odd : Odd (d*v))).1
-  have pw (m : ℕ) : 2^(8*m)=256^m := by rw [pow_mul];rfl
-  have seed : F*(2^(8*d)+1)=2^(8*u)+1 := by
-    rw [pw,pw,←part_eq od,←part_eq odd,spl]
-    ring
-  have gap : 10≤8*u-8*d := by dsimp [u,d];omega
-  obtain ⟨ma,pa,mb,pb⟩ := pure_twins d2 proper (show (8*d)%12=4 by dsimp [d];omega) gap
-    (fun r m => pr r (mem_sdiff.mp m).1) seed cy
-  exact ⟨Nat.Prime.of_mersenne pa,Nat.Prime.of_mersenne pb,(mem_sdiff.mp ma).1,pa,(mem_sdiff.mp mb).1,pb⟩
 
 theorem pure_data {u d F : ℕ} {S : Finset ℕ} (proper : d<u)
     (pr : ∀p∈S,p.Prime ∧ p≠2 ∧ p≠3)
@@ -2368,67 +2278,12 @@ that vertex from dividing the square-index seed. -/
 namespace OMA.QSquare
 open Finset OMA.QIndex
 
-private theorem no_seed_shift {p r c h : ℕ} (co : c*256^p ≡ h [MOD r]) (cp : 0<c)
-    (cmax : c≤256) (hmax : h≤256) (high : 2*256^p<r) : ¬r∣(256^p)^p+1 := by
-  intro div
-  have multi : r ∣ c^p*((256^p)^p+1) := div.mul_left _
-  have idem : (c*256^p)^p+c^p=c^p*((256^p)^p+1) := by rw [mul_pow];ring
-  rw [←idem] at multi
-  have cong := (co.pow p).add_right (c^p)
-  have hit := Nat.modEq_zero_iff_dvd.mp (cong.symm.trans (Nat.modEq_zero_iff_dvd.mpr multi))
-  have hc := Nat.pow_le_pow_left cmax p
-  have hh := Nat.pow_le_pow_left hmax p
-  have pos : 0<h^p+c^p := by have hp := Nat.pow_pos cp (n:=p);omega
-  have lower := Nat.le_of_dvd pos hit
-  omega
 
-theorem large_parents {p G n : ℕ} {R : Finset ℕ} (p2 : 2≤p) (odd : Odd (p^2))
-    (pr : ∀q∈R,q.Prime ∧ q≠2) (bal : part (p^2)*(∏q∈R,(q+1))=2^n*G*(∏q∈R,q))
-    (first : 4*2^(8*p)-3∈R) (second : 2^(8*p+3)-1∈R) (missing : 8*2^(8*p)-7∉R) :
-    (∃q∈R,(4*2^(8*p)-3)∣q+1 ∧ 16*2^(8*p)-13≤q) ∧
-    (∃q∈R,(2^(8*p+3)-1)∣q+1 ∧ 16*2^(8*p)-3≤q) := by
-  let T := 256^p
-  have td : 2^(8*p)=T := by dsimp [T];rw [pow_mul];rfl
-  have largeT : 16≤T := by
-    rw [←td]
-    exact Nat.pow_le_pow_right (by decide : 0<2) (show 4≤8*p by omega)
-  have sd : 2^(8*p+3)=8*T := by rw [pow_add,td];norm_num;ring
-  rw [td] at first missing ⊢
-  rw [sd] at second ⊢
-  have carrier : ∀r∈R,¬r∣T^p+1 → ∃q∈R,r∣q+1 := by
-    intro r mr no
-    have off : ¬r∣part (p^2) := by
-      intro d
-      apply no
-      have full := d.mul_left 257
-      rw [part_eq odd] at full
-      simpa [T,pow_two,pow_mul] using full
-    have hit : r∣part (p^2)*(∏q∈R,(q+1)) := by
-      rw [bal]
-      exact (dvd_prod_of_mem (fun x : ℕ => x) mr).mul_left _
-    exact (pr r mr).1.prime.exists_mem_finset_dvd (((pr r mr).1.dvd_mul.mp hit).resolve_left off)
-  have mod1 : 4*T ≡ 3 [MOD 4*T-3] := ((Nat.modEq_iff_dvd' (show 3≤4*T by omega)).mpr (dvd_refl _)).symm
-  have mod2 : 8*T ≡ 1 [MOD 8*T-1] := ((Nat.modEq_iff_dvd' (show 1≤8*T by omega)).mpr (dvd_refl _)).symm
-  have off1 := no_seed_shift (p:=p) mod1 (by decide) (by decide) (by decide) (by change 2*T<4*T-3;omega)
-  have off2 := no_seed_shift (p:=p) mod2 (by decide) (by decide) (by decide) (by change 2*T<8*T-1;omega)
-  obtain ⟨a,ma,ea⟩ := carrier _ first off1
-  obtain ⟨b,mb,eb⟩ := carrier _ second off2
-  refine ⟨⟨a,ma,ea,?_⟩,⟨b,mb,eb,?_⟩⟩
-  · rcases height_options (pr a ma).1 (pr a ma).2 (pr _ first).1 (pr _ first).2 ea with equal|four
-    · exact (missing ((show a=8*T-7 by omega) ▸ ma)).elim
-    · omega
-  · have ht := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.two_mul_le (pr _ second).1 (pr _ second).2
-      (pr b mb).1 (pr b mb).2 eb
-    omega
 
 end OMA.QSquare
 
-/- Restrictions on the prime-square branch of the three original product
-equations involving 37 and 31. -/
 
-/- Exclusion of the square-index branch in all three original balances from #50486.H4. -/
 
-/- Possible edge heights in the zero-odd-multiplier complement. -/
 namespace OMA.QSquare.OddSteps
 open Finset OMA.QSquare
 

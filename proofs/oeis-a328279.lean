@@ -11,6 +11,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a328279.main) := by
   rintro ⟨series, recurrence⟩
   have coefficient := series 18
   have stepAt := recurrence 18 (by decide)
-  change a 18 - a 17 - 9*a 14 + 9*a 13 - 10*a 10 + 10*a 9 = -460 at coefficient
-  change a 18 = a 17 + 9*a 14 - 9*a 13 + 10*a 10 - 10*a 9 at stepAt
+  norm_num [lag, numerator, List.getD] at coefficient
+  norm_num at stepAt
   omega

@@ -12,14 +12,8 @@ import Mathlib
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a294646.main) := by
   intro h
-  have h1 := (h 9814447404 (by norm_num)).2.2
-  apply h1
-  have key : (19628894806 : ZMod 19628894809) * 4 ^ 9814447404 = 1 := by reduce_mod_char
-  have h2 : 19628894806 * 4 ^ 9814447404 ≡ 1 [MOD 19628894809] := by
-    rw [← ZMod.natCast_eq_natCast_iff]
-    simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-    exact key
-  have e1 : 2 * 9814447404 - 2 = 19628894806 := by norm_num
-  have e2 : 2 * 9814447404 + 1 = 19628894809 := by norm_num
-  rw [e1, e2]
-  exact h2
+  apply (h 9814447404 (by norm_num)).2.2
+  rw [show 2 * 9814447404 - 2 = 19628894806 by decide,
+    show 2 * 9814447404 + 1 = 19628894809 by decide, ← ZMod.natCast_eq_natCast_iff]
+  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
+  reduce_mod_char

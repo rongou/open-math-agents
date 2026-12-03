@@ -14,117 +14,15 @@ namespace WeightSixteenCubicGeometry
 
 open Finset
 
-def together (A : Fin 8 → Fin 111 → Bool) (p : Fin 111) (a b : Fin 8) : Prop :=
-  A a p = true ∧ A b p = true
 
-noncomputable def outer (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a : Fin 8) :
-    Finset (Fin 8) := by
-  classical
-  exact Finset.univ.filter fun b => b ≠ a ∧ ∃ p ∉ S, together A p a b
 
-noncomputable def inner (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a : Fin 8) :
-    Finset (Fin 8) := by
-  classical
-  exact Finset.univ.filter fun b => b ≠ a ∧ ∃ p ∈ S, together A p a b
 
-lemma mem_outer (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a b : Fin 8) :
-    b ∈ outer A S a ↔ b ≠ a ∧ ∃ p ∉ S, together A p a b := by
-  classical
-  simp [outer]
 
-lemma mem_inner (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a b : Fin 8) :
-    b ∈ inner A S a ↔ b ≠ a ∧ ∃ p ∈ S, together A p a b := by
-  classical
-  simp [inner]
 
-theorem outer_symm (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a b : Fin 8) :
-    b ∈ outer A S a ↔ a ∈ outer A S b := by
-  rw [mem_outer, mem_outer]
-  constructor <;> rintro ⟨different, p, outside, on_a, on_b⟩
-  · exact ⟨different.symm,p,outside,on_b,on_a⟩
-  · exact ⟨different.symm,p,outside,on_b,on_a⟩
 
-theorem outer_irrefl (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (a : Fin 8) :
-    a ∉ outer A S a := by simp [mem_outer]
 
-lemma second_row (A : Fin 8 → Fin 111 → Bool) (p : Fin 111)
-    (rows : (Finset.univ.filter fun l => A l p = true).card = 2)
-    (a : Fin 8) (on_a : A a p = true) : ∃! b, b ≠ a ∧ A b p = true := by
-  let here : Finset (Fin 8) := Finset.univ.filter fun r => A r p = true
-  have contains_a : a ∈ here := Finset.mem_filter.mpr ⟨Finset.mem_univ _,on_a⟩
-  have residual : (here.erase a).card = 1 := by
-    rw [Finset.card_erase_of_mem contains_a]
-    exact Nat.sub_eq_of_eq_add rows
-  obtain ⟨b, represented⟩ := Finset.card_eq_one.mp residual
-  have iff_mem (r : Fin 8) : r ∈ here.erase a ↔ r ≠ a ∧ A r p = true := by
-    simp [here, Finset.mem_erase, Finset.mem_filter]
-  have hb : b ∈ here.erase a := by rw [represented]; exact Finset.mem_singleton_self b
-  refine ⟨b,(iff_mem b).mp hb,fun r hr => ?_⟩
-  have h := (iff_mem r).mpr hr
-  rw [represented] at h
-  exact Finset.mem_singleton.mp h
 
-lemma cardinal_inner (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
-    (share : ∀ a b, a ≠ b → ∃! p, together A p a b)
-    (degree_two : ∀ p ∈ S, (Finset.univ.filter fun l => A l p = true).card = 2)
-    (a : Fin 8) (line_four : (S.filter fun p => A a p = true).card = 4) :
-    (inner A S a).card = 4 := by
-  classical
-  let on_line := S.filter fun p => A a p = true
-  have second (p : Fin 111) (hp : p ∈ on_line) : ∃! b, b ≠ a ∧ A b p = true := by
-    obtain ⟨inS, onA⟩ := Finset.mem_filter.mp hp
-    exact second_row A p (degree_two p inS) a onA
-  let other (p : Fin 111) (hp : p ∈ on_line) := Classical.choose (second p hp)
-  have other_good (p : Fin 111) (hp : p ∈ on_line) :
-      (other p hp ≠ a ∧ A (other p hp) p = true) ∧
-      ∀ b, b ≠ a ∧ A b p = true → b = other p hp := Classical.choose_spec (second p hp)
-  have bij : on_line.card = (inner A S a).card := by
-    apply Finset.card_bij other
-    · intro p hp
-      obtain ⟨inS, onA⟩ := Finset.mem_filter.mp hp
-      obtain ⟨different, onB⟩ := (other_good p hp).1
-      exact (mem_inner A S a _).mpr ⟨different,p,inS,onA,onB⟩
-    · intro p hp q hq eq
-      obtain ⟨_, _, unique⟩ := share a (other p hp) ((other_good p hp).1.1.symm)
-      have one : together A p a (other p hp) :=
-        ⟨(Finset.mem_filter.mp hp).2,(other_good p hp).1.2⟩
-      have two : together A q a (other p hp) :=
-        ⟨(Finset.mem_filter.mp hq).2,eq.symm ▸ (other_good q hq).1.2⟩
-      exact (unique p one).trans (unique q two).symm
-    · intro b hb
-      obtain ⟨different,p,inS,onA,onB⟩ := (mem_inner A S a b).mp hb
-      have hp : p ∈ on_line := Finset.mem_filter.mpr ⟨inS,onA⟩
-      exact ⟨p,hp,((other_good p hp).2 b ⟨different,onB⟩).symm⟩
-  exact bij.symm.trans line_four
 
-theorem exterior_cubic (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
-    (share : ∀ a b, a ≠ b → ∃! p, together A p a b)
-    (degree_two : ∀ p ∈ S, (Finset.univ.filter fun l => A l p = true).card = 2)
-    (line_four : ∀ a, (S.filter fun p => A a p = true).card = 4)
-    (a : Fin 8) : (outer A S a).card = 3 := by
-  classical
-  have inner_four := cardinal_inner A S share degree_two a (line_four a)
-  have separated : Disjoint (inner A S a) (outer A S a) := by
-    rw [Finset.disjoint_left]
-    intro b hb hc
-    obtain ⟨different,p,inside,hp⟩ := (mem_inner A S a b).mp hb
-    obtain ⟨_,q,outside,hq⟩ := (mem_outer A S a b).mp hc
-    obtain ⟨_, _, unique⟩ := share a b different.symm
-    have same := (unique p hp).trans (unique q hq).symm
-    exact outside (same ▸ inside)
-  have total : inner A S a ∪ outer A S a = Finset.univ.erase a := by
-    ext b
-    simp only [Finset.mem_union, mem_inner, mem_outer, Finset.mem_erase, Finset.mem_univ, and_true]
-    constructor
-    · rintro (⟨different,_⟩ | ⟨different,_⟩) <;> exact different
-    · intro different
-      obtain ⟨p,on_rows,_⟩ := share a b different.symm
-      by_cases inside : p ∈ S
-      · exact Or.inl ⟨different,p,inside,on_rows⟩
-      · exact Or.inr ⟨different,p,inside,on_rows⟩
-  have count := Finset.card_union_of_disjoint separated
-  rw [total, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin, inner_four] at count
-  omega
 
 theorem normalize_first_neighbors (neighbors : Finset (Fin 8)) (size : neighbors.card = 3)
     (zero_outside : 0 ∉ neighbors) :
@@ -309,9 +207,6 @@ lemma index_of_pair (v : Fin 8) (i : Fin 28)
       edgeIndex v.val (neighbor v i).val = i.val := by decide +kernel
   exact Numeric v i joined
 
-lemma neighbor_different (v : Fin 8) (i : Fin 28) : neighbor v i ≠ v := by
-  have Numeric : ∀ v : Fin 8, ∀ i : Fin 28, neighbor v i ≠ v := by decide +kernel
-  exact Numeric v i
 
 lemma ordered_pair_exists (v w : Fin 8) (different : v ≠ w) :
     ∃ i : Fin 28, pairOf i = (v,w) ∨ pairOf i = (w,v) := by
@@ -421,56 +316,10 @@ lemma first_row_encoding (g : Fin 8 → Fin 8 → Bool)
     simp only [Nat.testBit_land, Nat.testBit_two_pow_sub_one, decide_eq_false within,
       Bool.and_false, zero]
 
-noncomputable def exteriorGraph
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (e : Equiv.Perm (Fin 8))
-    (a b : Fin 8) : Bool :=
-  decide (e b ∈ outer A S (e a))
 
-lemma exteriorGraph_symm
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (e : Equiv.Perm (Fin 8)) :
-    ∀ a b, exteriorGraph A S e a b = exteriorGraph A S e b a := by
-  intro a b
-  apply Bool.eq_iff_iff.mpr
-  simpa only [exteriorGraph, decide_eq_true_eq] using outer_symm A S (e a) (e b)
 
-lemma exteriorGraph_loopfree
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (e : Equiv.Perm (Fin 8)) :
-    ∀ a, exteriorGraph A S e a a = false := by
-  intro a
-  exact decide_eq_false (outer_irrefl A S (e a))
 
-lemma exteriorGraph_degree
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111)) (e : Equiv.Perm (Fin 8)) (a : Fin 8) :
-    (Finset.univ.filter fun b => exteriorGraph A S e a b = true).card =
-      (outer A S (e a)).card := by
-  apply Finset.card_bij (fun b _ => e b)
-  · intro b hb
-    exact of_decide_eq_true (Finset.mem_filter.mp hb).2
-  · intro b _ c _ equal
-    exact e.injective equal
-  · intro b hb
-    refine ⟨e.symm b, Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩,e.apply_symm_apply b⟩
-    simp [exteriorGraph, hb]
 
-theorem encode_exterior_normalized
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
-    (share : ∀ a b, a ≠ b → ∃! p, together A p a b)
-    (degree_two : ∀ p ∈ S, (Finset.univ.filter fun l => A l p = true).card = 2)
-    (line_four : ∀ a, (S.filter fun p => A a p = true).card = 4) :
-    ∃ e : Equiv.Perm (Fin 8), e 0 = 0 ∧
-      (encode (exteriorGraph A S e) &&& (2^7-1) = 7) ∧
-      ∀ v < 8, degree (encode (exteriorGraph A S e)) v = 3 := by
-  have actual := exterior_cubic A S share degree_two line_four
-  obtain ⟨e, fixed, across⟩ := normalize_first_neighbors (outer A S 0) (actual 0) (outer_irrefl A S 0)
-  have row (j : Fin 8) : exteriorGraph A S e 0 j = true ↔ j = 1 ∨ j = 2 ∨ j = 3 := by
-    simpa only [exteriorGraph, decide_eq_true_eq, fixed] using across j
-  refine ⟨e,fixed,first_row_encoding _ row,?_⟩
-  intro v small
-  let j : Fin 8 := ⟨v,small⟩
-  change degree (encode (exteriorGraph A S e)) j.val = 3
-  rw [degree_encode _ (exteriorGraph_symm A S e) (exteriorGraph_loopfree A S e),
-    exteriorGraph_degree]
-  exact actual (e j)
 
 end WeightSixteenCubicGraphs
 
@@ -785,18 +634,6 @@ theorem cubic_representative (g : Fin 8 → Fin 8 → Bool)
   change encode (fun a b => h (undo a) (undo b)) ∈ representatives
   rwa [← agree, target]
 
-theorem exterior_representative
-    (A : Fin 8 → Fin 111 → Bool) (S : Finset (Fin 111))
-    (share : ∀ a b, a ≠ b → ∃! p, WeightSixteenCubicGeometry.together A p a b)
-    (degree_two : ∀ p ∈ S, (Finset.univ.filter fun l => A l p = true).card = 2)
-    (line_four : ∀ a, (S.filter fun p => A a p = true).card = 4) :
-    ∃ p : Equiv.Perm (Fin 8), encode (exteriorGraph A S p) ∈ representatives := by
-  let identity : Equiv.Perm (Fin 8) := Equiv.refl _
-  let g := exteriorGraph A S identity
-  have cubic (a : Fin 8) : (Finset.univ.filter fun b => g a b = true).card = 3 :=
-    (exteriorGraph_degree A S identity a).trans
-      (WeightSixteenCubicGeometry.exterior_cubic A S share degree_two line_four a)
-  exact cubic_representative g (exteriorGraph_symm A S identity) (exteriorGraph_loopfree A S identity) cubic
 
 end WeightSixteenCubicGraphs
 

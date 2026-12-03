@@ -7,6 +7,14 @@ namespace LB1e60
 open SimpleGraph Filter
 open scoped Real Classical
 
+abbrev Tset0 {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
+    Finset (Fin n × Fin n × Fin n × Fin n) :=
+  Finset.univ.filter fun t =>
+    t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2.1 ∧ t.1 ≠ t.2.2.2 ∧
+    t.2.1 ≠ t.2.2.1 ∧ t.2.1 ≠ t.2.2.2 ∧ t.2.2.1 ≠ t.2.2.2 ∧
+    G.Adj t.1 t.2.1 ∧ G.Adj t.2.1 t.2.2.1 ∧
+    G.Adj t.2.2.1 t.2.2.2 ∧ G.Adj t.2.2.2 t.1
+
 theorem exists_c4 {n : ℕ} (G : SimpleGraph (Fin n)) (a b c d : Fin n)
     (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d)
     (h1 : G.Adj a b) (h2 : G.Adj b c) (h3 : G.Adj c d) (h4 : G.Adj d a) :
@@ -35,17 +43,9 @@ theorem exists_c4 {n : ℕ} (G : SimpleGraph (Fin n)) (a b c d : Fin n)
 
 
 theorem tuple_le {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
-    (Finset.univ.filter fun t : Fin n × Fin n × Fin n × Fin n =>
-        t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2.1 ∧ t.1 ≠ t.2.2.2 ∧
-        t.2.1 ≠ t.2.2.1 ∧ t.2.1 ≠ t.2.2.2 ∧ t.2.2.1 ≠ t.2.2.2 ∧
-        G.Adj t.1 t.2.1 ∧ G.Adj t.2.1 t.2.2.1 ∧
-        G.Adj t.2.2.1 t.2.2.2 ∧ G.Adj t.2.2.2 t.1).card ≤
+    (Tset0 G).card ≤
       256 * ({ H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4) }.ncard) := by
-  set Tset := (Finset.univ.filter fun t : Fin n × Fin n × Fin n × Fin n =>
-        t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2.1 ∧ t.1 ≠ t.2.2.2 ∧
-        t.2.1 ≠ t.2.2.1 ∧ t.2.1 ≠ t.2.2.2 ∧ t.2.2.1 ≠ t.2.2.2 ∧
-        G.Adj t.1 t.2.1 ∧ G.Adj t.2.1 t.2.2.1 ∧
-        G.Adj t.2.2.1 t.2.2.2 ∧ G.Adj t.2.2.2 t.1) with hTset
+  set Tset := Tset0 G with hTset
   set Sset : Set G.Subgraph := { H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4) } with hSset
   have hfin : Sset.Finite := Set.toFinite _
   have hex : ∀ t ∈ Tset, ∃ H : G.Subgraph, H ∈ Sset ∧ t.1 ∈ H.verts ∧ t.2.1 ∈ H.verts ∧
@@ -90,7 +90,6 @@ theorem tuple_le {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
 theorem arith (K n T S : ℕ) (hK : 1 ≤ K) (h1 : n ≤ K * T ^ 2) (h2 : T ≤ 256 * S) :
     (1 / (256 * Real.sqrt K)) * Real.sqrt (n : ℝ) ≤ (S : ℝ) := by
   have hKpos : (0 : ℝ) < K := by exact_mod_cast hK
-  have hsK : 0 < Real.sqrt K := Real.sqrt_pos.2 hKpos
   have h3 : n ≤ K * (256 * S) ^ 2 := le_trans h1 (Nat.mul_le_mul_left K (Nat.pow_le_pow_left h2 2))
   have h4 : (n : ℝ) ≤ K * (256 * (S : ℝ)) ^ 2 := by exact_mod_cast h3
   have h5 : Real.sqrt (n : ℝ) ≤ Real.sqrt K * (256 * S) := by
@@ -103,11 +102,7 @@ theorem arith (K n T S : ℕ) (hK : 1 ≤ K) (h1 : n ≤ K * T ^ 2) (h2 : T ≤ 
 theorem bridge : (∃ K N : ℕ, 1 ≤ K ∧ ∀ n : ℕ, N ≤ n →
     ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
       extremalNumber n (cycleGraph 4) < G.edgeFinset.card →
-      n ≤ K * ((Finset.univ.filter fun t : Fin n × Fin n × Fin n × Fin n =>
-        t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2.1 ∧ t.1 ≠ t.2.2.2 ∧
-        t.2.1 ≠ t.2.2.1 ∧ t.2.1 ≠ t.2.2.2 ∧ t.2.2.1 ≠ t.2.2.2 ∧
-        G.Adj t.1 t.2.1 ∧ G.Adj t.2.1 t.2.2.1 ∧
-        G.Adj t.2.2.1 t.2.2.2 ∧ G.Adj t.2.2.2 t.1).card) ^ 2) →
+      n ≤ K * ((Tset0 G).card) ^ 2) →
   ∃ c : ℝ, c > 0 ∧
     ∀ᶠ n : ℕ in atTop,
       ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
@@ -116,7 +111,6 @@ theorem bridge : (∃ K N : ℕ, 1 ≤ K ∧ ∀ n : ℕ, N ≤ n →
           ({ H' : G.Subgraph | Nonempty (H'.coe ≃g cycleGraph 4) }.ncard : ℝ) := by
   rintro ⟨K, N, hK, h⟩
   have hKpos : (0 : ℝ) < K := by exact_mod_cast hK
-  have hsK : 0 < Real.sqrt K := Real.sqrt_pos.2 hKpos
   refine ⟨1 / (256 * Real.sqrt K), by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop N] with n hn
   intro G _ hG

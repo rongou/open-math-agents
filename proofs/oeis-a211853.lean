@@ -119,16 +119,18 @@ lemma dl_snoc {m N : ℕ} (y : Fin (m + 1) → Fin N) (w : Fin N) :
 
 lemma dl_iff {m N : ℕ} (y : Fin (m + 1) → Fin N) :
     dl y ↔ 1 ≤ m ∧ y ⟨m - 1, by omega⟩ ≠ y (Fin.last m) := by
-  unfold dl
-  constructor
-  · rintro ⟨⟨i, hi⟩, ⟨j, hj⟩, hij, hjL, hv⟩
-    simp only at hij hjL
-    have e1 : (⟨j, hj⟩ : Fin (m + 1)) = Fin.last m := Fin.ext (by simp; omega)
-    have e2 : (⟨i, hi⟩ : Fin (m + 1)) = ⟨m - 1, by omega⟩ := Fin.ext (by simp; omega)
-    rw [e1, e2] at hv
-    exact ⟨by omega, hv⟩
-  · rintro ⟨hm, hv⟩
-    exact ⟨⟨m - 1, by omega⟩, Fin.last m, by simp; omega, by simp, hv⟩
+  cases m with
+  | zero =>
+    unfold dl
+    constructor
+    · rintro ⟨i, j, hij, hj, -⟩
+      omega
+    · intro h; omega
+  | succ m =>
+    have e : y = Fin.snoc (Fin.init y) (y (Fin.last _)) := (Fin.snoc_init_self y).symm
+    rw [e, dl_snoc]
+    simp [Fin.init, Fin.snoc]
+    rfl
 
 lemma nad_snoc {m N : ℕ} (y : Fin (m + 1) → Fin N) (w : Fin N) :
     noAllDiff (Fin.snoc y w : Fin (m + 2) → Fin N) ↔
@@ -267,18 +269,22 @@ lemma P_succ_false (N m b : ℕ) : P N (m + 1) b false = P N m b false + P N m b
   · intro y _
     simp
 
+private def pS (N m b : ℕ) (hN : m + 2 ≤ N) (y : Fin (m + 1) → Fin N) : Finset (Fin N) :=
+  (univ : Finset (Fin N)).filter (fun w : Fin N => (w : ℕ) ≤ nb y ∧
+    max (nb y) ((w : ℕ) + 1) = b ∧ (y (Fin.last m) : ℕ) ≠ (w : ℕ) ∧
+      ¬ (dl y ∧ (y ⟨m - 1, by omega⟩ : ℕ) ≠ (w : ℕ)))
+
 lemma P_succ_true (N m b : ℕ) (hb : 1 ≤ b) (hN : m + 2 ≤ N) :
     P N (m + 1) b true = (b - 1) * P N m b false + P N m (b - 1) false + P N m b true := by
   have step1 : P N (m + 1) b true = ∑ y : Fin (m + 1) → Fin N,
       if newInOrder y ∧ noAllDiff y then
-        ((univ : Finset (Fin N)).filter (fun w : Fin N => (w : ℕ) ≤ nb y ∧
-          max (nb y) ((w : ℕ) + 1) = b ∧ (y (Fin.last m) : ℕ) ≠ (w : ℕ) ∧
-            ¬ (dl y ∧ (y ⟨m - 1, by omega⟩ : ℕ) ≠ (w : ℕ)))).card else 0 := by
+        (pS N m b hN y).card else 0 := by
     unfold P
     rw [card_eq_sum_card_fiberwise (f := Fin.init) (t := univ) (by simp)]
     refine sum_congr rfl (fun y _ => ?_)
     split_ifs with hy
-    · refine card_bij' (fun x _ => x (Fin.last _)) (fun w _ => Fin.snoc y w) ?_ ?_ ?_ ?_
+    · unfold pS
+      refine card_bij' (fun x _ => x (Fin.last _)) (fun w _ => Fin.snoc y w) ?_ ?_ ?_ ?_
       · intro x hx
         simp only [mem_filter, mem_univ, true_and, decide_eq_true_eq] at hx ⊢
         obtain ⟨⟨hr, hn, hb', hf⟩, hinit⟩ := hx
@@ -315,13 +321,12 @@ lemma P_succ_true (N m b : ℕ) (hb : 1 ≤ b) (hN : m + 2 ≤ N) :
       rw [e, nad_snoc] at hn
       exact ⟨hr.1, hn.1⟩
   have step2 : ∀ y : Fin (m + 1) → Fin N, (if newInOrder y ∧ noAllDiff y then
-        ((univ : Finset (Fin N)).filter (fun w : Fin N => (w : ℕ) ≤ nb y ∧
-          max (nb y) ((w : ℕ) + 1) = b ∧ (y (Fin.last m) : ℕ) ≠ (w : ℕ) ∧
-            ¬ (dl y ∧ (y ⟨m - 1, by omega⟩ : ℕ) ≠ (w : ℕ)))).card else 0) =
+        (pS N m b hN y).card else 0) =
       (if newInOrder y ∧ noAllDiff y ∧ nb y = b ∧ decide (dl y) = false then b - 1 else 0) +
         (if newInOrder y ∧ noAllDiff y ∧ nb y = b - 1 ∧ decide (dl y) = false then 1 else 0) +
         (if newInOrder y ∧ noAllDiff y ∧ nb y = b ∧ decide (dl y) = true then 1 else 0) := by
     intro y
+    unfold pS
     by_cases hy : newInOrder y ∧ noAllDiff y
     · rw [if_pos hy]
       have hc : nb y < N := by have := nb_le_len y hy.1; omega
@@ -456,8 +461,7 @@ lemma E0 (N j : ℕ) (hN : 2 * j + 2 ≤ N) :
 lemma E1 (N j : ℕ) (hN : 2 * j + 1 ≤ N) :
     (P N (2 * j) (j + 1) false : ℚ) = 1 ∧
       (P N (2 * j) (j + 1) true : ℚ) = 2 * (j : ℚ) := by
-  have hF : ∀ j, 2 * j + 1 ≤ N → (P N (2 * j) (j + 1) false : ℚ) = 1 := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 1 ≤ N) : (P N (2 * j) (j + 1) false : ℚ) = 1 := by
     cases j with
     | zero =>
       rw [show 2 * 0 = 0 from rfl, show 0 + 1 = 1 from rfl, P_one_false N (by omega)]
@@ -469,7 +473,7 @@ lemma E1 (N j : ℕ) (hN : 2 * j + 1 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
@@ -490,8 +494,7 @@ lemma E1 (N j : ℕ) (hN : 2 * j + 1 ≤ N) :
 lemma E2 (N j : ℕ) (hN : 2 * j + 2 ≤ N) :
     (P N (2 * j + 1) (j + 1) false : ℚ) = 1 + 2 * (j : ℚ) ∧
       (P N (2 * j + 1) (j + 1) true : ℚ) = (3 / 2) * (j : ℚ) + (5 / 2) * (j : ℚ) ^ 2 := by
-  have hF : ∀ j, 2 * j + 2 ≤ N → (P N (2 * j + 1) (j + 1) false : ℚ) = 1 + 2 * (j : ℚ) := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 2 ≤ N) : (P N (2 * j + 1) (j + 1) false : ℚ) = 1 + 2 * (j : ℚ) := by
     rw [P_succ_false]
     obtain ⟨q1, q2⟩ := E1 N j (by omega)
     push_cast
@@ -499,13 +502,12 @@ lemma E2 (N j : ℕ) (hN : 2 * j + 2 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
     refine ⟨hF (j + 1) hN, ?_⟩
-    have hs : P N (2 * j + 2) (j + 1) false =
-        P N (2 * j + 1) (j + 1) false + P N (2 * j + 1) (j + 1) true := by rw [show 2 * j + 2 = 2 * j + 1 + 1 by ring, P_succ_false]
+    have hs := P_succ_false N (2 * j + 1) (j + 1)
     have hq := P_succ_true_q N (2 * j + 2) (j + 2) (by omega) (by omega)
     rw [show j + 2 - 1 = j + 1 by omega, hs] at hq
     obtain ⟨p1, p2⟩ := E1 N (j + 1) (by omega)
@@ -520,8 +522,7 @@ lemma E2 (N j : ℕ) (hN : 2 * j + 2 ≤ N) :
 lemma E3 (N j : ℕ) (hN : 2 * j + 3 ≤ N) :
     (P N (2 * j + 2) (j + 1) false : ℚ) = 1 + (7 / 2) * (j : ℚ) + (5 / 2) * (j : ℚ) ^ 2 ∧
       (P N (2 * j + 2) (j + 1) true : ℚ) = (5 / 3) * (j : ℚ) + 4 * (j : ℚ) ^ 2 + (7 / 3) * (j : ℚ) ^ 3 := by
-  have hF : ∀ j, 2 * j + 3 ≤ N → (P N (2 * j + 2) (j + 1) false : ℚ) = 1 + (7 / 2) * (j : ℚ) + (5 / 2) * (j : ℚ) ^ 2 := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 3 ≤ N) : (P N (2 * j + 2) (j + 1) false : ℚ) = 1 + (7 / 2) * (j : ℚ) + (5 / 2) * (j : ℚ) ^ 2 := by
     rw [show 2 * j + 2 = 2 * j + 1 + 1 by ring, P_succ_false]
     obtain ⟨q1, q2⟩ := E2 N j (by omega)
     push_cast
@@ -529,13 +530,12 @@ lemma E3 (N j : ℕ) (hN : 2 * j + 3 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
     refine ⟨hF (j + 1) hN, ?_⟩
-    have hs : P N (2 * j + 3) (j + 1) false =
-        P N (2 * j + 2) (j + 1) false + P N (2 * j + 2) (j + 1) true := by rw [show 2 * j + 3 = 2 * j + 2 + 1 by ring, P_succ_false]
+    have hs := P_succ_false N (2 * j + 2) (j + 1)
     have hq := P_succ_true_q N (2 * j + 3) (j + 2) (by omega) (by omega)
     rw [show j + 2 - 1 = j + 1 by omega, hs] at hq
     obtain ⟨p1, p2⟩ := E2 N (j + 1) (by omega)
@@ -550,8 +550,7 @@ lemma E3 (N j : ℕ) (hN : 2 * j + 3 ≤ N) :
 lemma E4 (N j : ℕ) (hN : 2 * j + 4 ≤ N) :
     (P N (2 * j + 3) (j + 1) false : ℚ) = 1 + (31 / 6) * (j : ℚ) + (13 / 2) * (j : ℚ) ^ 2 + (7 / 3) * (j : ℚ) ^ 3 ∧
       (P N (2 * j + 3) (j + 1) true : ℚ) = (25 / 12) * (j : ℚ) + (149 / 24) * (j : ℚ) ^ 2 + (71 / 12) * (j : ℚ) ^ 3 + (43 / 24) * (j : ℚ) ^ 4 := by
-  have hF : ∀ j, 2 * j + 4 ≤ N → (P N (2 * j + 3) (j + 1) false : ℚ) = 1 + (31 / 6) * (j : ℚ) + (13 / 2) * (j : ℚ) ^ 2 + (7 / 3) * (j : ℚ) ^ 3 := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 4 ≤ N) : (P N (2 * j + 3) (j + 1) false : ℚ) = 1 + (31 / 6) * (j : ℚ) + (13 / 2) * (j : ℚ) ^ 2 + (7 / 3) * (j : ℚ) ^ 3 := by
     rw [show 2 * j + 3 = 2 * j + 2 + 1 by ring, P_succ_false]
     obtain ⟨q1, q2⟩ := E3 N j (by omega)
     push_cast
@@ -559,13 +558,12 @@ lemma E4 (N j : ℕ) (hN : 2 * j + 4 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
     refine ⟨hF (j + 1) hN, ?_⟩
-    have hs : P N (2 * j + 4) (j + 1) false =
-        P N (2 * j + 3) (j + 1) false + P N (2 * j + 3) (j + 1) true := by rw [show 2 * j + 4 = 2 * j + 3 + 1 by ring, P_succ_false]
+    have hs := P_succ_false N (2 * j + 3) (j + 1)
     have hq := P_succ_true_q N (2 * j + 4) (j + 2) (by omega) (by omega)
     rw [show j + 2 - 1 = j + 1 by omega, hs] at hq
     obtain ⟨p1, p2⟩ := E3 N (j + 1) (by omega)
@@ -580,8 +578,7 @@ lemma E4 (N j : ℕ) (hN : 2 * j + 4 ≤ N) :
 lemma E5 (N j : ℕ) (hN : 2 * j + 5 ≤ N) :
     (P N (2 * j + 4) (j + 1) false : ℚ) = 1 + (29 / 4) * (j : ℚ) + (305 / 24) * (j : ℚ) ^ 2 + (33 / 4) * (j : ℚ) ^ 3 + (43 / 24) * (j : ℚ) ^ 4 ∧
       (P N (2 * j + 4) (j + 1) true : ℚ) = (41 / 15) * (j : ℚ) + (29 / 3) * (j : ℚ) ^ 2 + (145 / 12) * (j : ℚ) ^ 3 + (19 / 3) * (j : ℚ) ^ 4 + (71 / 60) * (j : ℚ) ^ 5 := by
-  have hF : ∀ j, 2 * j + 5 ≤ N → (P N (2 * j + 4) (j + 1) false : ℚ) = 1 + (29 / 4) * (j : ℚ) + (305 / 24) * (j : ℚ) ^ 2 + (33 / 4) * (j : ℚ) ^ 3 + (43 / 24) * (j : ℚ) ^ 4 := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 5 ≤ N) : (P N (2 * j + 4) (j + 1) false : ℚ) = 1 + (29 / 4) * (j : ℚ) + (305 / 24) * (j : ℚ) ^ 2 + (33 / 4) * (j : ℚ) ^ 3 + (43 / 24) * (j : ℚ) ^ 4 := by
     rw [show 2 * j + 4 = 2 * j + 3 + 1 by ring, P_succ_false]
     obtain ⟨q1, q2⟩ := E4 N j (by omega)
     push_cast
@@ -589,13 +586,12 @@ lemma E5 (N j : ℕ) (hN : 2 * j + 5 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
     refine ⟨hF (j + 1) hN, ?_⟩
-    have hs : P N (2 * j + 5) (j + 1) false =
-        P N (2 * j + 4) (j + 1) false + P N (2 * j + 4) (j + 1) true := by rw [show 2 * j + 5 = 2 * j + 4 + 1 by ring, P_succ_false]
+    have hs := P_succ_false N (2 * j + 4) (j + 1)
     have hq := P_succ_true_q N (2 * j + 5) (j + 2) (by omega) (by omega)
     rw [show j + 2 - 1 = j + 1 by omega, hs] at hq
     obtain ⟨p1, p2⟩ := E4 N (j + 1) (by omega)
@@ -610,8 +606,7 @@ lemma E5 (N j : ℕ) (hN : 2 * j + 5 ≤ N) :
 lemma E6 (N j : ℕ) (hN : 2 * j + 6 ≤ N) :
     (P N (2 * j + 5) (j + 1) false : ℚ) = 1 + (599 / 60) * (j : ℚ) + (179 / 8) * (j : ℚ) ^ 2 + (61 / 3) * (j : ℚ) ^ 3 + (65 / 8) * (j : ℚ) ^ 4 + (71 / 60) * (j : ℚ) ^ 5 ∧
       (P N (2 * j + 5) (j + 1) true : ℚ) = (11 / 3) * (j : ℚ) + (5423 / 360) * (j : ℚ) ^ 2 + (1099 / 48) * (j : ℚ) ^ 3 + (2339 / 144) * (j : ℚ) ^ 4 + (87 / 16) * (j : ℚ) ^ 5 + (499 / 720) * (j : ℚ) ^ 6 := by
-  have hF : ∀ j, 2 * j + 6 ≤ N → (P N (2 * j + 5) (j + 1) false : ℚ) = 1 + (599 / 60) * (j : ℚ) + (179 / 8) * (j : ℚ) ^ 2 + (61 / 3) * (j : ℚ) ^ 3 + (65 / 8) * (j : ℚ) ^ 4 + (71 / 60) * (j : ℚ) ^ 5 := by
-    intro j hN
+  have hF (j : ℕ) (hN : 2 * j + 6 ≤ N) : (P N (2 * j + 5) (j + 1) false : ℚ) = 1 + (599 / 60) * (j : ℚ) + (179 / 8) * (j : ℚ) ^ 2 + (61 / 3) * (j : ℚ) ^ 3 + (65 / 8) * (j : ℚ) ^ 4 + (71 / 60) * (j : ℚ) ^ 5 := by
     rw [show 2 * j + 5 = 2 * j + 4 + 1 by ring, P_succ_false]
     obtain ⟨q1, q2⟩ := E5 N j (by omega)
     push_cast
@@ -619,13 +614,12 @@ lemma E6 (N j : ℕ) (hN : 2 * j + 6 ≤ N) :
   induction j with
   | zero =>
     refine ⟨hF 0 hN, ?_⟩
-    rw [show (0 : ℕ) + 1 = 1 from rfl, P_one_true]
+    rw [P_one_true]
     norm_num
   | succ j ih =>
     obtain ⟨ihF, ihT⟩ := ih (by omega)
     refine ⟨hF (j + 1) hN, ?_⟩
-    have hs : P N (2 * j + 6) (j + 1) false =
-        P N (2 * j + 5) (j + 1) false + P N (2 * j + 5) (j + 1) true := by rw [show 2 * j + 6 = 2 * j + 5 + 1 by ring, P_succ_false]
+    have hs := P_succ_false N (2 * j + 5) (j + 1)
     have hq := P_succ_true_q N (2 * j + 6) (j + 2) (by omega) (by omega)
     rw [show j + 2 - 1 = j + 1 by omega, hs] at hq
     obtain ⟨p1, p2⟩ := E5 N (j + 1) (by omega)
@@ -675,8 +669,8 @@ lemma a_eq (n : ℕ) : a n =
         (fun x => newInOrder x ∧ noAllDiff x ∧ n + 2 ≤ nb x)).filter (fun x => nb x = b)).card = 0 := by
     intro b hb
     rw [mem_Ico] at hb
-    rw [hs b (by omega), (P_big2 (2 * n + 8) (2 * n + 7) b (by omega)).1 (by omega),
-      (P_big2 (2 * n + 8) (2 * n + 7) b (by omega)).2 (by omega)]
+    have hP2 := P_big2 (2 * n + 8) (2 * n + 7) b (by omega)
+    rw [hs b (by omega), hP2.1 (by omega), hP2.2 (by omega)]
   rw [← sum_Ico_consecutive _ (show n + 2 ≤ n + 6 by omega)
     (show n + 6 ≤ 2 * n + 8 + 1 by omega), sum_eq_zero hz, add_zero]
   rw [sum_Ico_succ_top (show n + 2 ≤ n + 5 by omega), sum_Ico_succ_top (show n + 2 ≤ n + 4 by omega), sum_Ico_succ_top (show n + 2 ≤ n + 3 by omega), sum_Ico_succ_top (show n + 2 ≤ n + 2 by omega), Ico_self, sum_empty, zero_add]
@@ -701,23 +695,8 @@ lemma a_poly (n : ℕ) : (a n : ℚ) = 323 + (8788 / 15) * (n : ℚ) + (179153 /
   push_cast
   ring
 
-/-- Controls: the entry's listed terms, a(1) to a(25). -/
-theorem controls :
-    a 1 = 1731 ∧ a 2 = 6936 ∧ a 3 = 21897 ∧ a 4 = 57913 ∧
-    a 5 = 134164 ∧ a 6 = 280751 ∧ a 7 = 542235 ∧ a 8 = 981675 ∧
-    a 9 = 1685165 ∧ a 10 = 2766870 ∧ a 11 = 4374561 ∧ a 12 = 6695649 ∧
-    a 13 = 9963718 ∧ a 14 = 14465557 ∧ a 15 = 20548691 ∧ a 16 = 28629411 ∧
-    a 17 = 39201303 ∧ a 18 = 52844276 ∧ a 19 = 70234089 ∧ a 20 = 92152377 ∧
-    a 21 = 119497176 ∧ a 22 = 153293947 ∧ a 23 = 194707099 ∧ a 24 = 245052011 ∧
-    a 25 = 305807553 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    apply Nat.cast_injective (R := ℚ)
-    rw [a_poly]
-    norm_num
-
 /-- Barker's g.f. -/
-theorem gf :
+lemma gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 7 =
       X * (1731 - 5181 * X + 9696 * X ^ 2 - 10295 * X ^ 3 + 6435 * X ^ 4 - 2210 * X ^ 5 + 323 * X ^ 6) := by
   have v1 : (a 1 : ℚ) = 1731 := by rw [a_poly]; norm_num
@@ -795,7 +774,7 @@ theorem gf :
     ring
 
 /-- Barker's recurrence. -/
-theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
+lemma recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
   rw [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega, show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega, show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 7 = m + 1 by omega]
@@ -805,14 +784,7 @@ theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n -
     ring
   exact_mod_cast h
 
-/-- Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 7 =
-      X * (1731 - 5181 * X + 9696 * X ^ 2 - 10295 * X ^ 3 + 6435 * X ^ 4 - 2210 * X ^ 5 + 323 * X ^ 6) ∧
-    ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) :=
-  ⟨gf, recur⟩
-
 end OMA.S_oeis_a211853
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a211853.main :=
-  OMA.S_oeis_a211853.conjecture
+  ⟨OMA.S_oeis_a211853.gf, OMA.S_oeis_a211853.recur⟩

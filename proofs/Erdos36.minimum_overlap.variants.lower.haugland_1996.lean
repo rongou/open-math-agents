@@ -147,23 +147,17 @@ private lemma corr_interval {j : ℤ} (hj : 0 ≤ j ∧ j < 512) :
       · omega
   unfold tri
   rw [Int.emod_eq_of_lt hj.1 hj.2]
-  by_cases h : j ≤ 256
-  · rw [split_sum (256-j) 256 (512-j) 512 (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by
-        intro r hr
-        obtain ⟨h1,h2⟩ := funval r hr
-        have hr' := mem_Ico.mp hr
-        simp only [wave,h1,h2,mem_Ico]
-        split_ifs <;> omega)]
-    omega
-  · rw [split_sum 0 (512-j) 256 (768-j) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by
-        intro r hr
-        obtain ⟨h1,h2⟩ := funval r hr
-        have hr' := mem_Ico.mp hr
-        simp only [wave,h1,h2,mem_Ico]
-        split_ifs <;> omega)]
-    omega
+  refine if h : j ≤ 256 then
+    (split_sum (256-j) 256 (512-j) 512 (by omega) (by omega) (by omega) (by omega) (by omega)
+      (by omega) ?_).trans (by omega)
+  else (split_sum 0 (512-j) 256 (768-j) (by omega) (by omega) (by omega) (by omega) (by omega)
+      (by omega) ?_).trans (by omega)
+  all_goals
+    intro r hr
+    obtain ⟨h1,h2⟩ := funval r hr
+    have hr' := mem_Ico.mp hr
+    simp only [wave,h1,h2,mem_Ico]
+    split_ifs <;> omega
 
 private lemma sum_period {F : ℤ → ℤ} (hF : ∀ t, F (t%512) = F t) (v : ℤ) :
     (∑ r ∈ Ico (0:ℤ) 512, F (r+v)) = ∑ r ∈ Ico (0:ℤ) 512, F r := by
@@ -203,22 +197,11 @@ private lemma wave_zero (s : ℤ) : ∑ j ∈ Ico (0:ℤ) 1024, wave (s+j) = 0 :
     rw [sum_period (F:=wave) (by intro t; simp [wave])]
     change (∑ r ∈ Ico (0:ℤ) 512, if r%512<256 then (1:ℤ) else -1) = 0
     decide +kernel
-  have hh (t : ℤ) : wave (512+t) = wave t := by simp [wave]
-  have hu : Ico (0:ℤ) 1024 = Ico 0 512 ∪ Ico 512 1024 := by
-    ext j
-    simp only [mem_Ico, mem_union]
-    omega
-  have hd : Disjoint (Ico (0:ℤ) 512) (Ico 512 1024) := disjoint_left.mpr fun _ h1 h2 ↦
-    (not_le.mpr (mem_Ico.mp h1).2) (mem_Ico.mp h2).1
-  rw [hu, sum_union hd]
+  rw [← Ico_union_Ico_eq_Ico (by norm_num) (by norm_num : (512:ℤ) ≤ 1024),
+    sum_union (Ico_disjoint_Ico_consecutive _ _ _)]
   have h2 : (∑ j ∈ Ico (512:ℤ) 1024, wave (s+j)) = ∑ j ∈ Ico (0:ℤ) 512, wave (j+s) := by
-    refine sum_bij' (fun j _ ↦ j-512) (fun j _ ↦ j+512) ?_ ?_ ?_ ?_ ?_
-    · intro j hj; have := mem_Ico.mp hj; apply mem_Ico.mpr; omega
-    · intro j hj; have := mem_Ico.mp hj; apply mem_Ico.mpr; omega
-    · intro j hj; omega
-    · intro j hj; omega
-    · intro j hj
-      exact (congrArg wave (show s+j=512+(j-512+s) by omega)).trans (hh _)
+    rw [show (512:ℤ) = 0 + 512 by norm_num, show (1024:ℤ) = 512+512 by norm_num, ← sum_Ico_add']
+    exact sum_congr rfl fun j _ => by simp [wave, show s+(j+512) = j+s+512 by ring]
   rw [h2,half]
   simpa [add_comm] using half
 
@@ -408,7 +391,7 @@ private lemma min_on_blocks (A B : Finset ℤ) {b : ℤ} (hb : 0<b)
   nlinarith only [hb1,hb2,f1,f2,ht,hz,sq_pos_of_pos hb]
 
 private def blocks (b : ℤ) (A : Finset ℤ) : Finset ℤ :=
-  (A.product (Finset.Ico 0 b)).image fun p => 1 + b * p.1 + p.2
+  (A.product (Finset.Ico 0 b)).image fun p => 1 + b * (p.1 - 1) + p.2
 
 private theorem block_div {b x r : ℤ} (hb : 0 < b) (hr : 0 ≤ r ∧ r < b) :
     (1 + b * x + r - 1) / b = x := by
@@ -421,38 +404,39 @@ private theorem block_mod {b x r : ℤ} (hr : 0 ≤ r ∧ r < b) :
     Int.add_mul_emod_self_left, Int.emod_eq_of_lt hr.1 hr.2]
 
 private theorem mem_blocks {b z : ℤ} (hb : 0 < b) {A : Finset ℤ} :
-    z ∈ blocks b A ↔ (z - 1) / b ∈ A := by
+    z ∈ blocks b A ↔ (z - 1) / b + 1 ∈ A := by
   constructor
   · intro hz
     obtain ⟨⟨x, r⟩, hp, rfl⟩ := Finset.mem_image.mp hz
     obtain ⟨hx, hr⟩ := Finset.mem_product.mp hp
-    rw [block_div hb (Finset.mem_Ico.mp hr)]
+    rw [block_div hb (Finset.mem_Ico.mp hr), sub_add_cancel]
     exact hx
   · intro hz
-    refine Finset.mem_image.mpr ⟨((z - 1) / b, (z - 1) % b), ?_, ?_⟩
+    refine Finset.mem_image.mpr ⟨((z - 1) / b + 1, (z - 1) % b), ?_, ?_⟩
     · exact Finset.mem_product.mpr ⟨hz,
         Finset.mem_Ico.mpr ⟨Int.emod_nonneg _ hb.ne', Int.emod_lt_of_pos _ hb⟩⟩
-    · change 1 + b * ((z - 1) / b) + (z - 1) % b = z
+    · change 1 + b * ((z - 1) / b + 1 - 1) + (z - 1) % b = z
       have h := Int.emod_add_mul_ediv (z - 1) b
+      rw [add_sub_cancel_right]
       omega
 
 private theorem card_blocks {b : ℤ} (hb : 0 < b) (A : Finset ℤ) :
     (blocks b A).card = A.card * b.toNat := by
   unfold blocks
-  have hInj : Set.InjOn (fun p : ℤ × ℤ => 1 + b * p.1 + p.2)
+  have hInj : Set.InjOn (fun p : ℤ × ℤ => 1 + b * (p.1 - 1) + p.2)
       (↑(A.product (Finset.Ico 0 b)) : Set (ℤ × ℤ)) := by
     intro p hp q hq h
     have hp' := Finset.mem_Ico.mp (Finset.mem_product.mp (Finset.mem_coe.mp hp)).2
     have hq' := Finset.mem_Ico.mp (Finset.mem_product.mp (Finset.mem_coe.mp hq)).2
     exact Prod.ext
-      ((block_div hb hp').symm.trans ((congrArg (fun z : ℤ => (z - 1) / b) h).trans
-        (block_div hb hq')))
+      (sub_left_inj.1 ((block_div hb hp').symm.trans ((congrArg (fun z : ℤ => (z - 1) / b) h).trans
+        (block_div hb hq'))))
       ((block_mod hp').symm.trans ((congrArg (fun z : ℤ => (z - 1) % b) h).trans
         (block_mod hq')))
   rw [Finset.card_image_of_injOn hInj, Finset.product_eq_sprod, Finset.card_product, Int.card_Ico, sub_zero]
 
 private theorem blocks_partition {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ}
-    {L : ℤ} (hdisj : Disjoint ones zeros) (hpartition : ones ∪ zeros = Finset.Ico 0 L) :
+    {L : ℤ} (hdisj : Disjoint ones zeros) (hpartition : ones ∪ zeros = Finset.Icc 1 L) :
     Disjoint (blocks b ones) (blocks b zeros) ∧
     blocks b ones ∪ blocks b zeros = Finset.Icc 1 (L * b) := by
   constructor
@@ -462,7 +446,8 @@ private theorem blocks_partition {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ
       ((mem_blocks hb).mp hz₁) ((mem_blocks hb).mp hz₂)
   · ext z
     rw [Finset.mem_union, mem_blocks hb, mem_blocks hb, ← Finset.mem_union,
-      hpartition, Finset.mem_Ico, Finset.mem_Icc,
+      hpartition, Finset.mem_Icc, Finset.mem_Icc,
+      show (1 ≤ (z-1)/b + 1 ∧ (z-1)/b + 1 ≤ L) ↔ (0 ≤ (z-1)/b ∧ (z-1)/b < L) by omega,
       Int.le_ediv_iff_mul_le hb, Int.ediv_lt_iff_lt_mul hb, zero_mul]
     omega
 
@@ -471,7 +456,7 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
     Overlap (blocks b ones) (blocks b zeros) k ≤ c * b.toNat := by
   let pairs := ((blocks b ones).product (blocks b zeros)).filter fun p => p.1 - p.2 = k
   let residue := fun p : ℤ × ℤ => (p.1 - 1) % b
-  let quotients := fun p : ℤ × ℤ => ((p.1 - 1) / b, (p.2 - 1) / b)
+  let quotients := fun p : ℤ × ℤ => ((p.1 - 1) / b + 1, (p.2 - 1) / b + 1)
   change pairs.card ≤ c * b.toNat
   rw [Finset.card_eq_sum_card_fiberwise (f := residue)
     (t := Finset.Ico 0 b) (fun _ _ =>
@@ -493,7 +478,7 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
           have h := Int.emod_add_mul_ediv (p.1 - 1) b
           change (p.1 - 1) % b = r at hr
           have hRight : p.2 - 1 = (r - k) + b * ((p.1 - 1) / b) := by omega
-          change (p.1 - 1) / b - (p.2 - 1) / b = d
+          change (p.1 - 1) / b + 1 - ((p.2 - 1) / b + 1) = d
           rw [hRight, Int.add_mul_ediv_left _ _ hb.ne']
           dsimp [d]
           omega
@@ -502,7 +487,7 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
           have ⟨hq', hrq⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
           have hpDiff := (Finset.mem_filter.mp hp').2
           have hqDiff := (Finset.mem_filter.mp hq').2
-          have hDiv : (p.1 - 1) / b = (q.1 - 1) / b := congrArg Prod.fst hpq
+          have hDiv : (p.1 - 1) / b = (q.1 - 1) / b := by have := congrArg Prod.fst hpq; simp only [quotients] at this; omega
           have hpEd := Int.emod_add_mul_ediv (p.1 - 1) b
           have hqEd := Int.emod_add_mul_ediv (q.1 - 1) b
           change (p.1 - 1) % b = r at hrp
@@ -511,37 +496,6 @@ private theorem blocks_overlap {b : ℤ} (hb : 0 < b) {ones zeros : Finset ℤ} 
           exact Prod.ext (by omega) (by omega)
       exact hCard.trans (word_overlap d)
     _ = c * b.toNat := by simp [Int.card_Ico, Nat.mul_comm]
-
-private def shiftDown : ℤ ↪ ℤ where
-  toFun x := x - 1
-  inj' := by
-    intro x y he
-    change x - 1 = y - 1 at he
-    omega
-
-private theorem overlap_shiftDown (A B : Finset ℤ) (k : ℤ) :
-    Overlap (A.map shiftDown) (B.map shiftDown) k = Overlap A B k := by
-  unfold Overlap
-  refine Finset.card_bij'
-    (fun p _ => (p.1 + 1, p.2 + 1)) (fun p _ => (p.1 - 1, p.2 - 1)) ?_ ?_ ?_ ?_
-  · intro p hp
-    obtain ⟨hp, he⟩ := Finset.mem_filter.mp hp
-    obtain ⟨hpa, hpb⟩ := Finset.mem_product.mp hp
-    obtain ⟨a, ha, hea⟩ := Finset.mem_map.mp hpa
-    obtain ⟨b, hb, heb⟩ := Finset.mem_map.mp hpb
-    change a - 1 = p.1 at hea
-    change b - 1 = p.2 at heb
-    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨by
-      rwa [show p.1 + 1 = a by omega], by rwa [show p.2 + 1 = b by omega]⟩, by dsimp; omega⟩
-  · intro p hp
-    obtain ⟨hp, he⟩ := Finset.mem_filter.mp hp
-    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hp
-    exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨
-      Finset.mem_map.mpr ⟨p.1, ha, rfl⟩, Finset.mem_map.mpr ⟨p.2, hb, rfl⟩⟩, by dsimp; omega⟩
-  · intro p _
-    exact Prod.ext (by simp) (by simp)
-  · intro p _
-    exact Prod.ext (by simp) (by simp)
 
 private theorem bdd_overlap (A B : Finset ℤ) : BddAbove (Set.range (Overlap A B)) := by
   use (A.product B).card
@@ -556,11 +510,7 @@ private theorem exists_min_partition (m : ℕ) :
     (_same_card : A.card = B.card)}
   have hT : T.Nonempty := by
     refine ⟨_, Finset.Icc 1 (m : ℤ), Finset.Ioc (m : ℤ) (2 * m : ℤ), ?_, ?_, ?_, rfl⟩
-    · rw [Finset.disjoint_left]
-      intro z hz hz'
-      obtain ⟨_, hz⟩ := Finset.mem_Icc.mp hz
-      obtain ⟨hz', _⟩ := Finset.mem_Ioc.mp hz'
-      omega
+    · exact Finset.disjoint_left.2 fun z hz hz' => by simp at hz hz'; omega
     · ext z
       simp only [Finset.mem_union, Finset.mem_Icc, Finset.mem_Ioc]
       omega
@@ -599,29 +549,11 @@ private theorem finite_lower {n : ℕ} (hn : 0<n) :
     (357 / 1000 : ℝ) ≤ MinOverlapQuotient n := by
   obtain ⟨A,B,hd,hu,he,hm⟩ := exists_min_partition n
   obtain ⟨hA,hB⟩ := min_cards hd hu he
-  have hpart : A.map shiftDown ∪ B.map shiftDown = Finset.Ico 0 (2 * n : ℤ) := by
-    rw [← Finset.map_union, hu]
-    ext x
-    simp only [Finset.mem_map, Finset.mem_Ico, Finset.mem_Icc]
-    constructor
-    · rintro ⟨z, hz, hzx⟩
-      change z - 1 = x at hzx
-      omega
-    · intro hx
-      exact ⟨x+1,by omega,by change x+1-1=x; omega⟩
   have hb : (0:ℤ) < 512 := by decide
-  have hp := blocks_partition hb ((disjoint_map shiftDown).mpr hd) hpart
-  have bound (k : ℤ) : Overlap (A.map shiftDown) (B.map shiftDown) k ≤ M n := by
-    rw [overlap_shiftDown, ←hm]
-    exact le_ciSup (bdd_overlap A B) _
-  have ha' : ((blocks 512 (A.map shiftDown)).card:ℤ)=512*n := by
-    rw [card_blocks hb, card_map, hA]
-    push_cast
-    ring
-  have hb' : ((blocks 512 (B.map shiftDown)).card:ℤ)=512*n := by
-    rw [card_blocks hb, card_map, hB]
-    push_cast
-    ring
+  have hp := blocks_partition hb hd hu
+  have bound (k : ℤ) : Overlap A B k ≤ M n := hm ▸ le_ciSup (bdd_overlap A B) _
+  have ha' : ((blocks 512 A).card:ℤ)=512*n := by rw [card_blocks hb, hA]; push_cast; ring
+  have hb' : ((blocks 512 B).card:ℤ)=512*n := by rw [card_blocks hb, hB]; push_cast; ring
   have h' := min_on_blocks _ _ (by exact_mod_cast hn) hp.1
     (hp.2.trans (by congr 1; ring)) ha' hb' (M n*512) (fun k ↦ blocks_overlap hb bound k)
   push_cast at h'

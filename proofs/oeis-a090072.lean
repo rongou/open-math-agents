@@ -1,99 +1,60 @@
 import OMAStatements.S_oeis_a090072
 
-/-!
-Duplicate the digits of 10001 with a separation of 26 decimal places. The
-first 53 terms of its trajectory fit in those places, so the two copies
-run in parallel through the twelfth palindrome. The finite certificate below
-checks these steps against the original definition of digit reversal.
--/
-
-namespace DuplicatedPalindrome
-
+/- @KoaOkano's original counterexample duplicates the first 53 terms of the
+orbit of 10001. A sufficiently wide duplication preserves any prescribed
+finite set of palindrome times, so the classification contradicts itself. -/
 open OMA.S_oeis_a090072
 
-private def original : List ℕ :=
-  [
-    10001, 20002, 40004, 80008,
-    160016, 770077, 1540154, 6050605,
-    11111111, 22222222, 44444444, 88888888,
-    177777776, 855555547, 1601111105, 6612222166,
-    13224444332, 36568886563, 73137773126, 135275546263,
-    497921118794, 995732248588, 1881574486187, 9698419238068,
-    18306748387037, 91385133147418, 172859266305737, 910362929264008,
-    1710825858527027, 8918084443807198, 17835167888615396, 87186856764769267,
-    163483603530637445, 708219638837021806, 1316340377673934613, 4480734145404370744,
-    8951468190818741588, 17802946371737383186, 85941320089102304057, 160981640287104619015,
-    671898042069150808076, 1342706094029391706252, 3868778033234297778683, 7737555957557606557366,
-    14375112025115202114743, 49116232276267223272084, 97143464552534446533278, 184377028996059992967457,
-    939146328946759813740938, 1778193647904409637382877, 9561031016948507101301648, 18022062034007003202603307,
-    88352682264077046228625388]
+private theorem duplicate (n k : ℕ) (hn : 0 < n) (hk : (Nat.digits 10 n).length ≤ k) :
+    revNum ((10^k+1)*n) = (10^k+1)*revNum n ∧
+    (isPalindrome n → isPalindrome ((10^k+1)*n)) := by
+  let l := Nat.digits 10 n
+  have hw : l.length + (k-l.length) = k := by dsimp [l]; omega
+  have split := Nat.digits_append_zeroes_append_digits (b := 10) (m := n) (n := n)
+    (k := k-l.length) (by decide) hn
+  change l ++ List.replicate (k - l.length) 0 ++ l = _ at split
+  rw [hw, show n+10^k*n = (10^k+1)*n by ring] at split
+  constructor
+  · unfold revNum
+    rw [← split]
+    simp only [List.reverse_append, List.reverse_replicate, Nat.ofDigits_append,
+      List.length_reverse, List.length_replicate, Nat.ofDigits_replicate_zero, zero_add]
+    rw [← Nat.mul_assoc, ← pow_add, hw]
+    ring
+  · intro h
+    change l.reverse = l at h
+    unfold isPalindrome
+    rw [← split]
+    simp [h, List.append_assoc]
 
-private def value (i : ℕ) : ℕ := (10 ^ 26 + 1) * original[i]?.getD 0
-
-private def indices : Finset ℕ := {0, 1, 2, 3, 5, 8, 9, 10, 11, 15, 17, 52}
-
-private def digitsUpTo : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | k + 1, n => if n = 0 then [] else n % 10 :: digitsUpTo k (n / 10)
-
-private theorem digits_correct (k n : ℕ) (h : n < 10 ^ k) :
-    digitsUpTo k n = Nat.digits 10 n := by
-  induction k generalizing n with
-  | zero =>
-    have : n = 0 := by simpa using h
-    simp [this, digitsUpTo]
-  | succ k ih =>
-    by_cases hz : n = 0
-    · simp [hz, digitsUpTo]
-    · rw [digitsUpTo, if_neg hz, Nat.digits_def' (by decide) (Nat.pos_of_ne_zero hz)]
-      congr 1
-      apply ih
-      exact (Nat.div_lt_iff_lt_mul (by decide)).mpr (by simpa [pow_succ] using h)
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-private theorem next_checks : ∀ i : Fin 52,
-    value i.val < 10 ^ 55 ∧
-    value (i.val + 1) = value i.val + Nat.ofDigits 10 (digitsUpTo 55 (value i.val)).reverse := by
-  decide
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-private theorem palindrome_checks : ∀ i : Fin 53, i.val ∈ indices →
-    value i.val < 10 ^ 55 ∧ (digitsUpTo 55 (value i.val)).reverse = digitsUpTo 55 (value i.val) := by
-  decide
-
-private theorem reaches (i : ℕ) (hi : i ≤ 52) : revAdd^[i] (value 0) = value i := by
-  induction i with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih (by omega)]
-    obtain ⟨bound, step⟩ := next_checks ⟨k, by omega⟩
-    change value (k + 1) = value k + Nat.ofDigits 10 (digitsUpTo 55 (value k)).reverse at step
-    rw [digits_correct _ _ bound] at step
-    exact step.symm
-
-private theorem hits : (indices : Set ℕ) ⊆ palindromeSteps (value 0) := by
-  intro i hi
-  have hb : indices ⊆ Finset.range 53 := by decide
-  have hlt := Finset.mem_range.mp (hb hi)
-  obtain ⟨bound, pal⟩ := palindrome_checks ⟨i, hlt⟩ hi
-  change (digitsUpTo 55 (value i)).reverse = digitsUpTo 55 (value i) at pal
-  rw [digits_correct _ _ bound] at pal
-  change isPalindrome (revAdd^[i] (value 0))
-  rw [reaches i (by omega)]
-  exact pal
-
-end DuplicatedPalindrome
-
-open OMA.S_oeis_a090072 DuplicatedPalindrome
+private theorem transfer (i n : ℕ) (hn : 0 < n) :
+    ∃ K : ℕ, ∀ k ≥ K, i ∈ palindromeSteps n → i ∈ palindromeSteps ((10^k+1)*n) := by
+  induction i generalizing n with
+  | zero => exact ⟨(Nat.digits 10 n).length, fun k hk => (duplicate n k hn hk).2⟩
+  | succ i ih =>
+    obtain ⟨K,hK⟩ := ih (revAdd n) (by unfold revAdd; omega)
+    refine ⟨max (Nat.digits 10 n).length K, fun k hk => ?_⟩
+    change isPalindrome (revAdd^[i+1] n) → isPalindrome (revAdd^[i+1] ((10^k+1)*n))
+    simp only [Function.iterate_succ_apply]
+    have step : revAdd ((10^k+1)*n) = (10^k+1)*revAdd n := by
+      unfold revAdd
+      rw [(duplicate n k hn ((le_max_left _ _).trans hk)).1, Nat.mul_add]
+    rw [step]
+    exact hK k ((le_max_right _ _).trans hk)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a090072.main) := by
-  intro claim
-  have positive : 1 ≤ value 0 := by decide
-  obtain ⟨finite, upper⟩ := claim.1 _ positive
-  have lower := Set.ncard_le_ncard hits finite
-  rw [Set.ncard_coe_finset, show indices.card = 12 by decide] at lower
-  have alternatives := (claim.2 _ positive).mp (le_antisymm upper lower)
-  have different : value 0 ≠ 10000 ∧ value 0 ≠ 10001 := by decide
-  exact alternatives.elim different.1 different.2
+  rintro ⟨bounds, classify⟩
+  have finite := (bounds 10001 (by decide)).1
+  have count := (classify 10001 (by decide)).mpr (Or.inr rfl)
+  choose K hK using fun i => transfer i 10001 (by decide)
+  let k := finite.toFinset.sup K
+  let m := (10 ^ k + 1) * 10001
+  have hm : 10001 < m := by
+    have hp : 0 < 10^k := pow_pos (by decide) k
+    dsimp [m]; omega
+  have hm' : 1 ≤ m := by omega
+  have sub : palindromeSteps 10001 ⊆ palindromeSteps m :=
+    fun i hi => hK i k (Finset.le_sup (f := K) (finite.mem_toFinset.mpr hi)) hi
+  have lower := Set.ncard_le_ncard sub (bounds m hm').1
+  have upper := (bounds m hm').2
+  rcases (classify m hm').mp (by omega) with eq | eq <;> omega

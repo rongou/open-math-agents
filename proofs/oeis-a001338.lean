@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a001338
 
 /-! The first differences of a are the factorial-weighted binomial sums e.
-The third-order recurrence is the difference of successive inhomogeneous second-order identities. -/
+Expanding successive terms with the two sum recurrences reduces the claimed identity to ring algebra. -/
 
 -- First solve: @sntntHb (#32775). Previous shorter proof: @titoreinaldo (#44121).
 open OMA.S_oeis_a001338
@@ -36,20 +36,16 @@ lemma e_succ (n : ℕ) : e (n + 1) = ((n : ℤ) + 1) * e n + 1 := by
   push_cast at h ⊢
   linear_combination (- (k.factorial : ℤ)) * h
 
-private theorem secondOrder (n : ℕ) :
-    a (n+3) - a (n+2) - ((n:ℤ)+2)*(a (n+2)-a (n+1)) = 1 := by
-  simp only [a_eq, b_succ, e_succ, Nat.cast_add, Nat.cast_one]
-  ring
-
 end P_oeis_a001338
 
 open P_oeis_a001338
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a001338.main := by
   intro n hn
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [Nat.add_comm 4 m,
-    show m+4-1=m+3 by omega,show m+4-2=m+2 by omega,show m+4-3=m+1 by omega]
-  have h := secondOrder (m+1)
-  push_cast at h ⊢
-  linear_combination h - secondOrder m
+    show m + 4 - 1 = m + 3 by omega,
+    show m + 4 - 2 = m + 2 by omega,
+    show m + 4 - 3 = m + 1 by omega]
+  simp only [a_eq, b_succ, e_succ, Nat.cast_add, Nat.cast_one]
+  ring

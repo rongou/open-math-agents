@@ -32,10 +32,10 @@ theorem OMA.solution : type_of% @Erdos264.erdos_264.parts.i := by
     dsimp [a]; split_ifs
     · norm_num
     · have ht := (s (n - 8)).2
-      exact ⟨by exact_mod_cast Nat.le_floor (by norm_num; linarith),
-        by exact_mod_cast Nat.floor_le_of_le (by norm_num; linarith)⟩
-  have hstep (n : ℕ) : r n - r (n + 1) = 1 / ((2 : ℝ) ^ (n + 8) + ⌊(s n).1 - 1⌋₊) := by
-    simp only [r, s, pow_succ]
+      norm_cast
+      exact ⟨Nat.le_floor (by norm_num; linarith), Nat.floor_le_of_le (by norm_num; linarith)⟩
+  have hstep (n : ℕ) : r n - r (n + 1) = 1 / ((2 : ℝ) ^ (n + 8) + a (n + 8)) := by
+    simp [a, r, s, pow_succ]
     field_simp; ring
   have hr : Tendsto r atTop (𝓝 0) :=
     squeeze_zero (fun n => by
@@ -47,10 +47,8 @@ theorem OMA.solution : type_of% @Erdos264.erdos_264.parts.i := by
         ((tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2)).comp
           (tendsto_add_atTop_nat 8)))
   have htail : HasSum (fun n => 1 / ((2 : ℝ) ^ (n + 8) + a (n + 8))) (r 0) := by
-    have heq : ∀ n, 1 / ((2 : ℝ) ^ (n + 8) + a (n + 8)) = r n - r (n + 1) := fun n => by
-      simp [a, hstep]
     rw [hasSum_iff_tendsto_nat_of_nonneg (fun n => by have := (ha (n + 8)).1; positivity)]
-    simp_rw [heq, Finset.sum_range_sub']
+    simp_rw [← hstep, sum_range_sub']
     simpa using (tendsto_const_nhds (x := r 0)).sub hr
   have hsum : HasSum (fun n => 1 / ((2 : ℝ) ^ n + a n))
       ((∑ i ∈ range 8, 1 / ((2 : ℝ) ^ i + a i)) + r 0) :=
@@ -61,4 +59,4 @@ theorem OMA.solution : type_of% @Erdos264.erdos_264.parts.i := by
     ⟨(∑ i ∈ range 8, 1 / ((2 : ℚ) ^ i + 1)) + 255 / 32768, ?_⟩
   push_cast
   rw [hsum.tsum_eq]
-  simp [a, Finset.sum_range_succ, r, s]; norm_num
+  simp [a, sum_range_succ, r, s]; norm_num

@@ -531,10 +531,8 @@ private lemma choose_mod_p_pow_four {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
   set S2 := ∑ k ∈ Ico 1 p, u k ^ 2
   set S3 := ∑ k ∈ Ico 1 p, u k ^ 3
   set S4 := ∑ k ∈ Ico 1 p, u k ^ 4
-  have hS3_cast : ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) S3 = 0 := by
-    letI : Fact p.Prime := ⟨hp⟩
-    simp only [S3, map_sum, map_pow, u]
-    have hmap : ∀ k ∈ Ico 1 p,
+  letI : Fact p.Prime := ⟨hp⟩
+  have hmap : ∀ k ∈ Ico 1 p,
         ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) (Ring.inverse (k : R)) =
           (k : ZMod p)⁻¹ := by
       intro k hk
@@ -550,28 +548,15 @@ private lemma choose_mod_p_pow_four {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
               ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) (Ring.inverse (k : R))) := by
             rw [← mul_assoc, inv_mul_cancel₀ hk_ne, one_mul]
         _ = (k : ZMod p)⁻¹ := by rw [h1, mul_one]
+  have hS3_cast : ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) S3 = 0 := by
+    letI : Fact p.Prime := ⟨hp⟩
+    simp only [S3, map_sum, map_pow, u]
     rw [sum_congr rfl fun k hk => by rw [hmap k hk]]
     exact sum_inv_pow_eq_zero_zmod hp (by omega)
       (by norm_num; exact Nat.not_dvd_of_pos_of_lt (by omega) hp7) (by omega)
   have hS2_cast : ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) S2 = 0 := by
     letI : Fact p.Prime := ⟨hp⟩
     simp only [S2, map_sum, map_pow, u]
-    have hmap : ∀ k ∈ Ico 1 p,
-        ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) (Ring.inverse (k : R)) =
-          (k : ZMod p)⁻¹ := by
-      intro k hk
-      have hk_ne : (k : ZMod p) ≠ 0 := by
-        intro hz
-        rw [ZMod.natCast_eq_zero_iff] at hz
-        rw [mem_Ico] at hk
-        exact absurd (Nat.le_of_dvd hk.1 hz) (by omega)
-      have h1 := congrArg (ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p)) (hu k hk)
-      simp only [map_mul, map_natCast, map_one] at h1
-      calc ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) (Ring.inverse (k : R))
-          = (k : ZMod p)⁻¹ * ((k : ZMod p) *
-              ZMod.castHom (dvd_pow_self p (by omega : 4 ≠ 0)) (ZMod p) (Ring.inverse (k : R))) := by
-            rw [← mul_assoc, inv_mul_cancel₀ hk_ne, one_mul]
-        _ = (k : ZMod p)⁻¹ := by rw [h1, mul_one]
     rw [sum_congr rfl fun k hk => by rw [hmap k hk]]
     exact sum_inv_pow_eq_zero_zmod hp (by omega)
       (by norm_num; exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega : 3 < p)) (by omega)
@@ -720,7 +705,8 @@ private lemma sum_pow_mod_p_sq {p m : ℕ} (hp : p.Prime) (hp7 : 7 < p)
     (not_dvd_den_bernoulli hp hp2 m (Or.inr hndvd)).pow_right 2
   have hterm_den : ∀ i ∈ range (m + 1),
       (bernoulli i * ((m + 1).choose i : ℚ) * (p : ℚ) ^ (m + 1 - i) / (m + 1 : ℚ)).den.Coprime
-        (p ^ 2) := by
+        (p ^ 2) ∧ (i < m → qmod (p ^ 2) (bernoulli i * ((m + 1).choose i : ℚ) *
+          (p : ℚ) ^ (m + 1 - i) / (m + 1 : ℚ)) = 0) := by
     intro i hi
     have hi_le : i ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hi)
     by_cases him : i = m
@@ -731,7 +717,7 @@ private lemma sum_pow_mod_p_sq {p m : ℕ} (hp : p.Prime) (hp7 : 7 < p)
         rw [Nat.add_sub_cancel_left, pow_one, Nat.choose_succ_self_right]
         push_cast; field_simp
       rw [heq]
-      exact den_mul_coprime hB_m_den (by simp)
+      exact ⟨den_mul_coprime hB_m_den (by simp), fun h => absurd h (by omega)⟩
     · by_cases hip : i = p - 1
       · subst hip
         have hexp : 3 ≤ m + 1 - (p - 1) := by have := hm_gap.1; have := hm_gap.2; omega
@@ -754,7 +740,7 @@ private lemma sum_pow_mod_p_sq {p m : ℕ} (hp : p.Prime) (hp7 : 7 < p)
           have h3 : (1 / (m + 1 : ℚ)).den.Coprime p := by
             simpa [Nat.cast_add, Nat.cast_one] using den_one_div_coprime hm_cop
           exact den_mul_coprime (den_mul_coprime (den_mul_coprime h1 h2) h2b) h3
-        exact (qmod_p_pow_mul (r := 2) hy_den).1
+        exact ⟨(qmod_p_pow_mul (r := 2) hy_den).1, fun _ => (qmod_p_pow_mul (r := 2) hy_den).2⟩
       · have hBi : (bernoulli i).den.Coprime p := by
           refine not_dvd_den_bernoulli hp hp2 i ?_
           rcases eq_or_ne i 0 with rfl | hi0
@@ -778,11 +764,11 @@ private lemma sum_pow_mod_p_sq {p m : ℕ} (hp : p.Prime) (hp7 : 7 < p)
           have h3 : (1 / (m + 1 : ℚ)).den.Coprime p := by
             simpa [Nat.cast_add, Nat.cast_one] using den_one_div_coprime hm_cop
           exact den_mul_coprime (den_mul_coprime (den_mul_coprime hBi h2) h2b) h3
-        exact (qmod_p_pow_mul (r := 2) hy_den).1
+        exact ⟨(qmod_p_pow_mul (r := 2) hy_den).1, fun _ => (qmod_p_pow_mul (r := 2) hy_den).2⟩
   have hl_den : (∑ k ∈ Ico 1 p, (k : ℚ) ^ m).den.Coprime (p ^ 2) := by
     refine den_sum_coprime _ _ fun k _ => by norm_cast; simp
   have hq := congrArg (qmod (p ^ 2)) hfau
-  rw [qmod_sum _ _ fun k _ => by norm_cast; simp, qmod_sum _ _ hterm_den] at hq
+  rw [qmod_sum _ _ fun k _ => by norm_cast; simp, qmod_sum _ _ fun i hi => (hterm_den i hi).1] at hq
   have hlhs : ∑ k ∈ Ico 1 p, qmod (p ^ 2) ((k : ℚ) ^ m) =
       ∑ k ∈ Ico 1 p, (k : ZMod (p ^ 2)) ^ m := by
     refine sum_congr rfl fun k _ => ?_
@@ -793,50 +779,7 @@ private lemma sum_pow_mod_p_sq {p m : ℕ} (hp : p.Prime) (hp7 : 7 < p)
         (p : ℚ) ^ (m + 1 - i) / (m + 1 : ℚ)) = 0 := by
     refine Finset.sum_eq_zero fun i hi => ?_
     have hi_lt : i < m := mem_range.mp hi
-    by_cases hip : i = p - 1
-    · subst hip
-      have hexp : 3 ≤ m + 1 - (p - 1) := by have := hm_gap.1; have := hm_gap.2; omega
-      have hp_split : (p : ℚ) ^ (m + 1 - (p - 1)) =
-          (p : ℚ) ^ 3 * (p : ℚ) ^ (m + 1 - (p - 1) - 3) := by
-        rw [← pow_add]; congr 1; omega
-      have heq : bernoulli (p - 1) * ((m + 1).choose (p - 1) : ℚ) *
-            (p : ℚ) ^ (m + 1 - (p - 1)) / (m + 1 : ℚ) =
-          (p : ℚ) ^ 2 * (((p : ℚ) * bernoulli (p - 1)) * ((m + 1).choose (p - 1) : ℚ) *
-            (p : ℚ) ^ (m + 1 - (p - 1) - 3) * (1 / (m + 1 : ℚ))) := by
-        rw [hp_split]; ring
-      rw [heq]
-      have hy_den : (((p : ℚ) * bernoulli (p - 1)) * ((m + 1).choose (p - 1) : ℚ) *
-          (p : ℚ) ^ (m + 1 - (p - 1) - 3) * (1 / (m + 1 : ℚ))).den.Coprime p := by
-        have h1 := coprime_den_p_mul_bernoulli_pred hp hp2
-        have h2 : (((m + 1).choose (p - 1) : ℚ)).den.Coprime p := by simp
-        have h2b : ((p : ℚ) ^ (m + 1 - (p - 1) - 3)).den.Coprime p := by
-          rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
-        have h3 : (1 / (m + 1 : ℚ)).den.Coprime p := by
-          simpa [Nat.cast_add, Nat.cast_one] using den_one_div_coprime hm_cop
-        exact den_mul_coprime (den_mul_coprime (den_mul_coprime h1 h2) h2b) h3
-      exact (qmod_p_pow_mul (r := 2) hy_den).2
-    · have hBi : (bernoulli i).den.Coprime p := by
-        refine not_dvd_den_bernoulli hp hp2 i ?_
-        rcases eq_or_ne i 0 with rfl | hi0
-        · left; rfl
-        · right
-          exact not_dvd_of_lt_two_mul (by omega) (Nat.pos_of_ne_zero hi0) hip (by omega)
-      have hp_split : (p : ℚ) ^ (m + 1 - i) = (p : ℚ) ^ 2 * (p : ℚ) ^ (m + 1 - i - 2) := by
-        rw [← pow_add]; congr 1; omega
-      have heq : bernoulli i * ((m + 1).choose i : ℚ) * (p : ℚ) ^ (m + 1 - i) / (m + 1 : ℚ) =
-          (p : ℚ) ^ 2 * (bernoulli i * ((m + 1).choose i : ℚ) *
-            (p : ℚ) ^ (m + 1 - i - 2) * (1 / (m + 1 : ℚ))) := by
-        rw [hp_split]; ring
-      rw [heq]
-      have hy_den : (bernoulli i * ((m + 1).choose i : ℚ) *
-          (p : ℚ) ^ (m + 1 - i - 2) * (1 / (m + 1 : ℚ))).den.Coprime p := by
-        have h2 : (((m + 1).choose i : ℚ)).den.Coprime p := by simp
-        have h2b : ((p : ℚ) ^ (m + 1 - i - 2)).den.Coprime p := by
-          rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
-        have h3 : (1 / (m + 1 : ℚ)).den.Coprime p := by
-          simpa [Nat.cast_add, Nat.cast_one] using den_one_div_coprime hm_cop
-        exact den_mul_coprime (den_mul_coprime (den_mul_coprime hBi h2) h2b) h3
-      exact (qmod_p_pow_mul (r := 2) hy_den).2
+    exact (hterm_den i (mem_range.mpr (by omega))).2 hi_lt
   have hlast : qmod (p ^ 2)
       (bernoulli m * ((m + 1).choose m : ℚ) * (p : ℚ) ^ (m + 1 - m) / (m + 1 : ℚ)) =
       (p : ZMod (p ^ 2)) * qmod (p ^ 2) (bernoulli m) := by
@@ -965,7 +908,9 @@ private lemma kummer_congr_p_sub_three {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
       exact den_mul_coprime h_pow (not_dvd_den_bernoulli hp hp2 j hj)
     have htail_den : ∀ j ∈ range (m + 1),
         (((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
-          ((p : ℚ) / 2) ^ (m + 1 - j)).den.Coprime p := by
+          ((p : ℚ) / 2) ^ (m + 1 - j)).den.Coprime p ∧
+          qmod p (((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
+            ((p : ℚ) / 2) ^ (m + 1 - j)) = 0 := by
       intro j hj
       have hj_lt : j < m + 1 := mem_range.mp hj
       by_cases hjp : j = p - 1
@@ -996,7 +941,9 @@ private lemma kummer_congr_p_sub_three {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
           have h2 : ((p : ℚ) ^ (m + 1 - (p - 1) - 2)).den.Coprime p := by
             rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
           exact den_mul_coprime (den_mul_coprime (den_mul_coprime (den_mul_coprime h1 ha) hb) hc) h2
-        simpa only [pow_one] using (qmod_p_pow_mul (r := 1) hy_den).1
+        refine ⟨den_mul_coprime (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den, ?_⟩
+        rw [qmod_mul (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den,
+          qmod_nat, ZMod.natCast_self, zero_mul]
       · have h2p2 : j < 2 * (p - 1) := by omega
         have hBj := hB_half_den j (by
           rcases eq_or_ne j 0 with rfl | hj0
@@ -1021,7 +968,9 @@ private lemma kummer_congr_p_sub_three {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
           have h2 : ((p : ℚ) ^ (m + 1 - j - 1)).den.Coprime p := by
             rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
           exact den_mul_coprime (den_mul_coprime (den_mul_coprime h1 hBj) hc) h2
-        simpa only [pow_one] using (qmod_p_pow_mul (r := 1) hy_den).1
+        refine ⟨den_mul_coprime (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den, ?_⟩
+        rw [qmod_mul (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den,
+          qmod_nat, ZMod.natCast_self, zero_mul]
     have hq_congr := congrArg (qmod p) hf
     have hl_den1 : ((m + 1 : ℚ)).den.Coprime p := by
       have : (m : ℚ) + 1 = ((m + 1 : ℕ) : ℚ) := by push_cast; rfl
@@ -1034,71 +983,15 @@ private lemma kummer_congr_p_sub_three {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
       have h_p2 := den_mul_coprime h2_rat_den h_p
       have h_sub := den_sub_coprime h_p2 h1_rat_den
       exact den_mul_coprime h_sub hB_m1_den
-    have hsum_tail_den := den_sum_coprime _ _ htail_den
+    have hsum_tail_den := den_sum_coprime _ _ fun j hj => (htail_den j hj).1
     rw [qmod_mul hl_den1 hl_den2, qmod_sum _ _ fun k _ => by
         rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p,
       qmod_sub (den_add_coprime hsum_tail_den hmain_den) hB_m1_den,
-      qmod_add hsum_tail_den hmain_den, qmod_sum _ _ htail_den] at hq_congr
+      qmod_add hsum_tail_den hmain_den, qmod_sum _ _ fun j hj => (htail_den j hj).1] at hq_congr
     have htail_zero : ∑ j ∈ range (m + 1),
         qmod p (((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
-          ((p : ℚ) / 2) ^ (m + 1 - j)) = 0 := by
-      refine Finset.sum_eq_zero fun j hj => ?_
-      have hj_lt : j < m + 1 := mem_range.mp hj
-      by_cases hjp : j = p - 1
-      · subst hjp
-        have hexp : 2 ≤ m + 1 - (p - 1) := by omega
-        have hp_split : (p : ℚ) ^ (m + 1 - (p - 1)) =
-            (p : ℚ) ^ 2 * (p : ℚ) ^ (m + 1 - (p - 1) - 2) := by
-          rw [← pow_add]; congr 1; omega
-        have hp_half : ((p : ℚ) / 2) ^ (m + 1 - (p - 1)) =
-            (p : ℚ) ^ (m + 1 - (p - 1)) * (1 / 2 : ℚ) ^ (m + 1 - (p - 1)) := by ring
-        have heq : ((m + 1).choose (p - 1) : ℚ) * (Polynomial.bernoulli (p - 1)).eval (1 / 2 : ℚ) *
-              ((p : ℚ) / 2) ^ (m + 1 - (p - 1)) =
-            (p : ℚ) * (((m + 1).choose (p - 1) : ℚ) *
-              (2 * (1 / 2 : ℚ) ^ (p - 1) - 1) * ((p : ℚ) * bernoulli (p - 1)) *
-              (1 / 2 : ℚ) ^ (m + 1 - (p - 1)) * (p : ℚ) ^ (m + 1 - (p - 1) - 2)) := by
-          rw [bernoulli_eval_one_half, hp_half, hp_split]; ring
-        rw [heq]
-        have hy_den : (((m + 1).choose (p - 1) : ℚ) *
-            (2 * (1 / 2 : ℚ) ^ (p - 1) - 1) * ((p : ℚ) * bernoulli (p - 1)) *
-            (1 / 2 : ℚ) ^ (m + 1 - (p - 1)) * (p : ℚ) ^ (m + 1 - (p - 1) - 2)).den.Coprime p := by
-          have ha : (2 * (1 / 2 : ℚ) ^ (p - 1) - 1).den.Coprime p :=
-            den_sub_coprime (den_mul_coprime h2_rat_den (den_pow_coprime h12_den (p - 1))) h1_rat_den
-          have hb := coprime_den_p_mul_bernoulli_pred hp hp2
-          have hc := den_pow_coprime h12_den (m + 1 - (p - 1))
-          have h1 : (((m + 1).choose (p - 1) : ℚ)).den.Coprime p := by
-            rw [Rat.den_natCast]; exact Nat.coprime_one_left p
-          have h2 : ((p : ℚ) ^ (m + 1 - (p - 1) - 2)).den.Coprime p := by
-            rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
-          exact den_mul_coprime (den_mul_coprime (den_mul_coprime (den_mul_coprime h1 ha) hb) hc) h2
-        rw [qmod_mul (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den,
-          qmod_nat, ZMod.natCast_self, zero_mul]
-      · have h2p2 : j < 2 * (p - 1) := by omega
-        have hBj := hB_half_den j (by
-          rcases eq_or_ne j 0 with rfl | hj0
-          · left; rfl
-          · right
-            exact not_dvd_of_lt_two_mul (by omega) (Nat.pos_of_ne_zero hj0) hjp h2p2)
-        have hp_split : (p : ℚ) ^ (m + 1 - j) = (p : ℚ) * (p : ℚ) ^ (m + 1 - j - 1) := by
-          conv_lhs => rw [show m + 1 - j = (m + 1 - j - 1) + 1 by omega, pow_succ']
-        have hp_half : ((p : ℚ) / 2) ^ (m + 1 - j) =
-            (p : ℚ) ^ (m + 1 - j) * (1 / 2 : ℚ) ^ (m + 1 - j) := by ring
-        have heq : ((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
-              ((p : ℚ) / 2) ^ (m + 1 - j) =
-            (p : ℚ) * (((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
-              (1 / 2 : ℚ) ^ (m + 1 - j) * (p : ℚ) ^ (m + 1 - j - 1)) := by
-          rw [hp_half, hp_split]; ring
-        rw [heq]
-        have hy_den : (((m + 1).choose j : ℚ) * (Polynomial.bernoulli j).eval (1 / 2 : ℚ) *
-            (1 / 2 : ℚ) ^ (m + 1 - j) * (p : ℚ) ^ (m + 1 - j - 1)).den.Coprime p := by
-          have h1 : (((m + 1).choose j : ℚ)).den.Coprime p := by
-            rw [Rat.den_natCast]; exact Nat.coprime_one_left p
-          have hc := den_pow_coprime h12_den (m + 1 - j)
-          have h2 : ((p : ℚ) ^ (m + 1 - j - 1)).den.Coprime p := by
-            rw [← Nat.cast_pow, Rat.den_natCast]; exact Nat.coprime_one_left p
-          exact den_mul_coprime (den_mul_coprime (den_mul_coprime h1 hBj) hc) h2
-        rw [qmod_mul (by rw [Rat.den_natCast]; exact Nat.coprime_one_left p) hy_den,
-          qmod_nat, ZMod.natCast_self, zero_mul]
+          ((p : ℚ) / 2) ^ (m + 1 - j)) = 0 :=
+      Finset.sum_eq_zero fun j hj => (htail_den j hj).2
     have hq12 : qmod p (1 / 2 : ℚ) = Ring.inverse (2 : ZMod p) := by
       simpa using qmod_eq_div (a := 1) h2_cop h12_den (by norm_num)
     have hq2_val : qmod p (2 : ℚ) = (2 : ZMod p) := by simpa using qmod_nat p 2
@@ -1192,6 +1085,23 @@ private lemma kummer_congr_p_sub_three {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
 
 end Helpers
 
+private lemma cast_sum_inv_sq {p : ℕ} (hp : p.Prime) :
+    ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2))
+      (∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2) =
+    ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 2)) ^ 2 := by
+  simp only [map_sum, map_pow]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [Finset.mem_Ico] at hk
+  have hkc4 : k.Coprime (p ^ 4) :=
+    ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 4
+  have hkc2 : k.Coprime (p ^ 2) :=
+    ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 2
+  have h1 := congrArg (ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2)))
+    (zmod_mul_ringInverse hkc4)
+  simp only [map_mul, map_natCast, map_one] at h1
+  congr 1
+  exact (zmod_isUnit_natCast hkc2).mul_left_cancel (h1.trans (zmod_mul_ringInverse hkc2).symm)
+
 theorem OMA.solution : type_of% @WolstenholmePrime.wolstenholme_bernoulli := by
   intro p
   constructor
@@ -1205,22 +1115,6 @@ theorem OMA.solution : type_of% @WolstenholmePrime.wolstenholme_bernoulli := by
     rw [choose_mod_p_pow_four hp hp7] at hR
     have hp2S2 : (p : ZMod (p ^ 4)) ^ 2 * ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2 = 0 := by
       linear_combination -hR
-    have hcast2 :
-        ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2))
-          (∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2) =
-        ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 2)) ^ 2 := by
-      simp only [map_sum, map_pow]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Finset.mem_Ico] at hk
-      have hkc4 : k.Coprime (p ^ 4) :=
-        ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 4
-      have hkc2 : k.Coprime (p ^ 2) :=
-        ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 2
-      have h1 := congrArg (ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2)))
-        (zmod_mul_ringInverse hkc4)
-      simp only [map_mul, map_natCast, map_one] at h1
-      congr 1
-      exact (zmod_isUnit_natCast hkc2).mul_left_cancel (h1.trans (zmod_mul_ringInverse hkc2).symm)
     have hp2_dvd_S2 : p ^ 2 ∣ (∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2).val := by
       set S2 := ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2
       have hp4_pos : 0 < p ^ 4 := pow_pos hp.pos 4
@@ -1236,7 +1130,7 @@ theorem OMA.solution : type_of% @WolstenholmePrime.wolstenholme_bernoulli := by
       have hd : p ^ 4 ∣ p ^ 2 * S2.val := ⟨q, hq⟩
       exact (Nat.mul_dvd_mul_iff_left (pow_pos hp.pos 2)).mp (by rwa [show p ^ 2 * p ^ 2 = p ^ 4 by ring])
     have hS2_p2_zero : ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 2)) ^ 2 = 0 := by
-      rw [← hcast2]
+      rw [← cast_sum_inv_sq hp]
       have : ((∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2).val : ZMod (p ^ 2)) = 0 :=
         (ZMod.natCast_eq_zero_iff _ (p ^ 2)).mpr hp2_dvd_S2
       rw [ZMod.castHom_apply, ← this]
@@ -1324,22 +1218,7 @@ theorem OMA.solution : type_of% @WolstenholmePrime.wolstenholme_bernoulli := by
       change (p : ZMod (p ^ 2)) * D = 0
       rw [hD_eq]
       linear_combination (c : ZMod (p ^ 2)) * hp2_zero
-    have hcast2 :
-        ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2))
-          (∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2) = 0 := by
-      rw [← hS2_p2]
-      simp only [map_sum, map_pow]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Finset.mem_Ico] at hk
-      have hkc4 : k.Coprime (p ^ 4) :=
-        ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 4
-      have hkc2 : k.Coprime (p ^ 2) :=
-        ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk.1 hk.2)).symm).pow_right 2
-      have h1 := congrArg (ZMod.castHom (show p ^ 2 ∣ p ^ 4 from ⟨p ^ 2, by ring⟩) (ZMod (p ^ 2)))
-        (zmod_mul_ringInverse hkc4)
-      simp only [map_mul, map_natCast, map_one] at h1
-      congr 1
-      exact (zmod_isUnit_natCast hkc2).mul_left_cancel (h1.trans (zmod_mul_ringInverse hkc2).symm)
+    have hcast2 := (cast_sum_inv_sq hp).trans (by rw [hS2_p2])
     set S2 := ∑ k ∈ Finset.Ico 1 p, Ring.inverse (k : ZMod (p ^ 4)) ^ 2
     have hdvd_S2 : p ^ 2 ∣ S2.val := by
       have : (S2.val : ZMod (p ^ 2)) = 0 := by simpa [ZMod.castHom_apply] using hcast2

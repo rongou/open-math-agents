@@ -43,9 +43,8 @@ theorem S_pred (N : ℕ) : S (N + 4) (N + 3) = ((N + 4 : ℕ) : ℚ) := by
     have h4 : N + 4 - (N + 3) = 1 := by omega
     rw [h4] at h3
     exact Nat.dvd_one.mp h3
-  have hc : (N + 4).choose (N + 3) = N + 4 := Nat.choose_succ_self_right (N + 3)
   simp only [S, hg, Nat.divisors_one, Finset.sum_singleton, ArithmeticFunction.moebius_apply_one,
-    Int.cast_one, one_mul, Nat.div_one, hc]
+    Int.cast_one, one_mul, Nat.div_one, (Nat.choose_succ_self_right (N + 3))]
 
 theorem sum_total (m : ℕ) (hm : 0 < m) :
     ∑ j ∈ Finset.range (m + 1), S m j =
@@ -79,16 +78,7 @@ theorem sum_total (m : ℕ) (hm : 0 < m) :
 theorem sum_split5 (f : ℕ → ℚ) (n : ℕ) :
     ∑ j ∈ Finset.range (n + 5), f j =
       f 0 + f 1 + ∑ k ∈ Finset.range (n + 1), f (k + 2) + f (n + 3) + f (n + 4) := by
-  have e1 : ∑ j ∈ Finset.range (n + 5), f j = ∑ j ∈ Finset.range (n + 4), f j + f (n + 4) :=
-    Finset.sum_range_succ f (n + 4)
-  have e2 : ∑ j ∈ Finset.range (n + 4), f j = ∑ j ∈ Finset.range (n + 3), f j + f (n + 3) :=
-    Finset.sum_range_succ f (n + 3)
-  have e3 : ∑ j ∈ Finset.range (n + 3), f j = ∑ j ∈ Finset.range (n + 2), f (j + 1) + f 0 :=
-    Finset.sum_range_succ' f (n + 2)
-  have e4 : ∑ j ∈ Finset.range (n + 2), f (j + 1) =
-      ∑ k ∈ Finset.range (n + 1), f (k + 2) + f 1 :=
-    Finset.sum_range_succ' (fun j => f (j + 1)) (n + 1)
-  linear_combination e1 + e2 + e3 + e4
+  linear_combination (Finset.sum_range_succ f (n + 4)) + (Finset.sum_range_succ f (n + 3)) + (Finset.sum_range_succ' f (n + 2)) + (Finset.sum_range_succ' (fun j => f (j + 1)) (n + 1))
 
 theorem main_eq (n : ℕ) : a n = A060477 (n + 4) - 2 := by
   have hm : 0 < n + 4 := by omega
@@ -114,8 +104,7 @@ theorem main_eq (n : ℕ) : a n = A060477 (n + 4) - 2 := by
     rw [A060477, e]
   rw [ha, hA, moeb_sum (n + 4) (by omega)]
   have hm0 : ((n + 4 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hinv : ((n + 4 : ℕ) : ℚ) * ((n + 4 : ℕ) : ℚ)⁻¹ = 1 := mul_inv_cancel₀ hm0
-  linear_combination ((n + 4 : ℕ) : ℚ)⁻¹ * htot + (-2 : ℚ) * hinv
+  linear_combination ((n + 4 : ℕ) : ℚ)⁻¹ * htot + (-2 : ℚ) * (mul_inv_cancel₀ hm0)
 
 end R09A093210
 

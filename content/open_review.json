@@ -29756,6 +29756,646 @@
     "https://www.math.md/files/basm/y2013-n2-3/y2013-n2-3-(pp37-46).pdf.pdf"
    ],
    "note": "The statement is faithful to Arhangel'skii, 'Selected old open problems in general topology' (2013), Problem 17: 'Is it true that every nonempty monolithic compact space is first-countable at some point?' (no homogeneity assumption, unlike Problems 15-16), with monolithic as nw(Y) <= d(Y) for every subspace Y. The ZFC disproof takes the downward-closed chains of the tree of sequences alpha+1 -> omega_1 (alpha < omega_1) as a closed subspace of a Cantor cube: every chain has omega_1 one-step extensions or uncountable cofinality, so no point has countable character, while closures of sets of size kappa embed in 2^kappa. The known positive case needs countable tightness, which this compactum lacks; no earlier answer was found."
+  },
+  "mo-13933": {
+   "date": "2026-12-02",
+   "pr": 68214,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/13933",
+    "https://arxiv.org/abs/1109.1089",
+    "https://arxiv.org/abs/2603.18434"
+   ],
+   "note": "Both of Montgomery's questions (bodies released from rest: the weighted moment of inertia decreases until the first syzygy; for equal masses a scalene triangle stays scalene) are stated faithfully, with Newton's equations, rest start and collinearity at t_c. Moeckel-Montgomery-Venturelli (arXiv:1109.1089) list both as conjectures and Montgomery's 2026 preprint (arXiv:2603.18434) does not settle them; the only MO answer is not an answer."
+  },
+  "mo-478499": {
+   "date": "2026-12-02",
+   "pr": 122748,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/478499",
+    "https://arxiv.org/abs/2505.03976"
+   ],
+   "note": "Robinson's class function (0 on p-singular y, number of p-elements of C_G(y) otherwise) is stated faithfully, and 'is a character' as the character of a complex representation. The disproof is an explicit group of order 243*48 at p = 2 whose idempotent gets trace -18; Robinson's paper (arXiv:2505.03976, v4) still states it as a conjecture and lists no counterexample."
+  },
+  "mo-202861": {
+   "date": "2026-12-02",
+   "pr": 120169,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/202861",
+    "https://arxiv.org/abs/2005.02555"
+   ],
+   "note": "Pak's question is stated faithfully: for the unit rhombus with transcendental diagonal there is a 3-colouring of R^3 with no rainbow unit triangle and colours 1,1,2,3 on A,B,C,D. The proof is an explicit valuation colouring; Glazyrin-Pak, 'Domes over curves' (arXiv:2005.02555), still state it as Conjecture 5.12 and the 2020 update on MO says it remains open."
+  },
+  "mo-506537": {
+   "date": "2026-12-02",
+   "pr": 125828,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/506537"
+   ],
+   "note": "Buzzard's question is stated faithfully: for a second-countable locally compact Hausdorff commutative ring R, an R-linear automorphism of R^n scales additive Haar measure by the factor by which multiplication by its determinant scales Haar measure on R. Asked 31 Dec 2025, unanswered on MO; no published proof of the general ring case was found."
+  },
+  "mo-342194": {
+   "date": "2026-12-02",
+   "pr": 41028,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/342194",
+    "https://arxiv.org/abs/1101.2827"
+   ],
+   "note": "Palcoux's question is stated faithfully (finite admissible Go positions on Z^2, B_g/W_g with capture then suicide, l^2 operators): the commutant of the operators and their adjoints is the scalars, i.e. the representation is irreducible. Unanswered since 2019; Palcoux's 2011 'type III manufactory' (arXiv:1101.2827) concerns a different construction."
+  },
+  "mo-137602": {
+   "date": "2026-12-02",
+   "pr": 83803,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/137602",
+    "https://arxiv.org/abs/1510.05100"
+   ],
+   "note": "Muranov's problem is stated faithfully (closed compact A, B in a topological group, translates whose union and intersection fit in translates of A u B and A n B). The disproof is a compact subset pair in a product of finite symmetric groups with t1 = t2 = 1; Banakh (arXiv:1510.05100) gives only partial positive results (finite sets, discrete 3-generated subgroups) and lists it as open."
+  },
+  "mo-172684": {
+   "date": "2026-12-02",
+   "pr": 48361,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/172684",
+    "https://arxiv.org/abs/1403.6102"
+   ],
+   "note": "Conjecture 2 (Berta-Seshadreesan-Wilde, arXiv:1403.6102, Conjecture 34: I_alpha(A;B|C) non-decreasing in alpha) is stated with the paper's trace formula. The disproof is a rank-2 two-qubit-per-party state with I_5 < I_3 (all traces positive, AC/BC/C marginals invertible, so it persists under a small full-rank perturbation, as the paper's positive-definite setting requires). No counterexample in the literature was found."
+  },
+  "mo-448773": {
+   "date": "2026-12-02",
+   "pr": 103451,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/448773",
+    "https://math.stackexchange.com/questions/4472850",
+    "https://arxiv.org/abs/0912.2900"
+   ],
+   "note": "The question is stated faithfully: some positive-definite M and one torque T = f r^T - r f^T make the forced Euler equation {M,Omega'} + [Omega,{M,Omega}] = f(t)T, f >= 0 integrable, globally controllable on so(4) (integral form). Unanswered on MO and on math.SE (q 4472850, four bounties); only unreviewed AI answers on uq.stanford.edu, which disagree."
+  },
+  "mo-61361": {
+   "date": "2026-12-02",
+   "pr": 64609,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/61361"
+   ],
+   "note": "The question 'is every tree T in omega^<omega the orbit tree of a transitive subgroup of S_infinity?' is stated faithfully (nodes are infinite orbits of pointwise stabilizers, ordered by level and inclusion). The disproof shows the comb (an infinite branch with one leaf at each level) is not an orbit tree. Unanswered since 2011; no result found in Malicki's work or elsewhere."
+  },
+  "mo-77957": {
+   "date": "2026-12-02",
+   "pr": 42674,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/77957",
+    "https://arxiv.org/abs/0802.0331"
+   ],
+   "note": "Lowther's question is stated faithfully (and with uniform Lipschitz constants, which only strengthens the counterexample): f_x need not exist almost everywhere for the measure d_t g(t,x) dx. Unanswered since 2011; Lowther's related paper (arXiv:0802.0331) works under extra structure."
+  },
+  "mo-102935": {
+   "date": "2026-12-02",
+   "pr": 172986,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/102935",
+    "https://arxiv.org/abs/1505.04952"
+   ],
+   "note": "Kalai's weak Borsuk conjecture (also Conjecture 4.3 in arXiv:1505.04952: every polytope with m facets can be covered by m sets of smaller diameter) is stated faithfully. The disproof uses a centered metric polytope on 116 points, whose diameter is attained between cut vectors, with a Frankl-Wilson-type bound; no earlier counterexample was found."
+  },
+  "mo-114101": {
+   "date": "2026-12-02",
+   "pr": 27214,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/114101"
+   ],
+   "note": "Sra's question (is the generalized Cauchy matrix [1/e_k(1 - x^i o x^j)] PSD for all |x| < 1?) is stated faithfully; the disproof is an explicit 256 x 256 example with n = 8, k = 2, entries +-1/2 (kernel-checked negative quadratic form). The question suspected a positive answer; no counterexample was found in the literature (Ferrante, arXiv:2606.11100, treats a different Cauchy-like family)."
+  },
+  "mo-116134": {
+   "date": "2026-12-02",
+   "pr": 72489,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/116134",
+    "https://arxiv.org/abs/1601.04850"
+   ],
+   "note": "The proposed bound P[max on the arc <= n^-C l^(Cm) sum|xi_k| r^k] <= n^-m, for every iid law with no atom at 0 and one absolute C, is stated faithfully and refuted: a discrete law whose atoms are the coefficients of (1 - X/r)^k gives probability bounded below independently of n. Elementary; the asker invited a counterexample and none was posted."
+  },
+  "mo-35701": {
+   "date": "2026-12-02",
+   "pr": 36218,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/35701"
+   ],
+   "note": "The 'strongest' question is stated faithfully: if H is characteristic in G and H x H in G x G, must every H^n be characteristic in G^n? The disproof is an explicit Frobenius-group example. Unanswered on MO since 2010; an unreviewed AI answer on uq.stanford.edu claims the opposite and is contradicted by this kernel-checked example."
+  },
+  "mo-360993": {
+   "date": "2026-12-02",
+   "pr": 39997,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/360993"
+   ],
+   "note": "The question is stated faithfully: for every frequency, the Fourier transform of a^-2 exp(-|x|^a) is decreasing in a on (0,2) (the normalization of the transform does not matter since all frequencies are quantified). The asker had only a in (0,1]; the MO answer covers frequency 0 only, and no proof was found in the literature."
+  },
+  "mo-406658": {
+   "date": "2026-12-02",
+   "pr": 84854,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/406658"
+   ],
+   "note": "Blackadar's claim is stated faithfully: L^2 of a left Haar measure on any locally compact Hausdorff group has a Hilbert basis of (classes of) compactly supported continuous functions. The proof works through compact subgroups and second-countable quotients (Kakutani-Kodaira style). It is unanswered on MO and on the math.SE crosspost, and no proof was found in the literature."
+  },
+  "mo-499788": {
+   "date": "2026-12-02",
+   "pr": 10258,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/499788"
+   ],
+   "note": "The question is stated faithfully: for a tree with bipartition and biadjacency A, every off-diagonal entry of (AA^T)^{1/2} has absolute value < 1. Asked Sep 2025; the answers give only a formula and a counterexample to a generalization."
+  },
+  "mo-52825": {
+   "date": "2026-12-02",
+   "pr": 54358,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/52825",
+    "https://cdn.vanderbilt.edu/vu-cas/wp-content/uploads/sites/69/2025/11/14173647/On-the-dimension-growth-of-groups_Honolulu.pdf"
+   ],
+   "note": "Sapir's question is stated faithfully (some k >= 1 and a k-colouring of Z^k with l1 2-paths of bounded monochromatic length), and the proof gives an explicit 4-colouring of Z^4. Dranishnikov-Sapir only give k_{Z^n}(2) = n+1 for n < 4, which is why k >= 4 is needed; no construction for n >= 4 was found."
+  },
+  "arxiv-2007.02301": {
+   "date": "2026-12-02",
+   "pr": 128600,
+   "routine": false,
+   "evidence": [
+    "https://arxiv.org/abs/2007.02301"
+   ],
+   "note": "Conjecture 6.2 of the source (the Banks-Martin chain F(P_1) > F(P_2) > ... over F_q[x] for q >= 5, with weight 1/(deg f q^deg f) on monic f with k irreducible factors counted with multiplicity) is stated faithfully. The source shows it fails for q = 2,3,4 and leaves q >= 5 open; no later proof was found."
+  },
+  "arxiv-2212.03100": {
+   "date": "2026-12-02",
+   "pr": 62202,
+   "routine": false,
+   "evidence": [
+    "https://arxiv.org/abs/2212.03100",
+    "https://arxiv.org/abs/2504.15167"
+   ],
+   "note": "Conjecture 1.3 of Anastos-Fabian-Muyesser-Szabo is quoted exactly; the disproof is two copies of an 8-vertex cubic graph (two diamonds joined by two edges) with its 1-factorization and (a1,a2,a3) = (1,3,3), which I re-checked by brute force. Only the bipartite case was proved since (Boyadzhiyska-Christoph-Szabo, arXiv:2504.15167); no counterexample to the general conjecture was found."
+  },
+  "arxiv-2306.00243": {
+   "date": "2026-12-03",
+   "pr": 56086,
+   "routine": false,
+   "evidence": [
+    "https://arxiv.org/abs/2306.00243",
+    "https://arxiv.org/abs/2402.15621",
+    "https://arxiv.org/abs/2505.10501"
+   ],
+   "note": "Conjecture 1 of Cooper-Tauscheck (even-order case) is stated faithfully: a k-tuple's Steiner distance counts the tree edges whose two sides it meets, so (1/k) times the partial derivative of the Steiner k-form at v is the sum over edges of S^(k-1) minus (coordinate sum on v's side)^(k-1), and by Theorem 1.1 of the source the hyperdeterminant vanishes iff these have a nonzero common complex zero. The disproof is an explicit complex nullvector for the star with 350 leaves at k = 6 (re-checked numerically), so the hyperdeterminant is 0; by Cooper-Du (arXiv:2505.10501) it then vanishes for every tree on 351 vertices at k = 6. This refutes the even-order theorem of Cooper-Tauscheck, arXiv:2402.15621 (Spec. Matrices 2024), whose Proposition 2.2 infers x = y from x^(k-1) = y^(k-1) for odd k-1, which holds over the reals but not over the complex numbers. No erratum was found."
+  },
+  "arxiv-2601.19592": {
+   "date": "2026-12-02",
+   "pr": 57294,
+   "routine": false,
+   "evidence": [
+    "https://arxiv.org/abs/2601.19592",
+    "https://arxiv.org/abs/2601.22469"
+   ],
+   "note": "The open case of Question 1.2 (for arbitrary groups G, H: P_fin,1(G) = P_fin,1(H) iff G = H) is stated faithfully. Tringali-Yan (v2, Mar 2026) settle torsion groups and leave arbitrary groups open; Rago (arXiv:2601.22469) covers commutative cancellative monoids only."
+  },
+  "opg-a-conjecture-about-direct-product-of-funcoids": {
+   "date": "2026-12-03",
+   "pr": 36502,
+   "routine": false,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/a_conjecture_about_direct_product_of_funcoids"
+   ],
+   "note": "Porton's conjecture is stated faithfully: for monovalued, entirely defined funcoids f1, f2 with common source there is a pointfree funcoid (to the poset of funcoids, overlap = nonzero common lower bound) whose value at x is the join of the funcoidal products <f1>X x <f2>X over the atoms X of x. The proof sends ultrafilters to ultrafilters continuously (Stone-Cech) to build the reverse map. Listed as open on OPG since 2012; no published proof found."
+  },
+  "opg-atomicity-of-the-poset-of-multifuncoids": {
+   "date": "2026-12-03",
+   "pr": 95035,
+   "routine": true,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/atomicity_of_the_poset_of_multifuncoids"
+   ],
+   "note": "Porton's definition of completary multifuncoids of the form (P U)^n (L0 u L1 in f iff some componentwise choice is in f; no family with an empty component) is stated faithfully, with atomic and atomistic for the inclusion order. The disproof (U = n = N) takes the families whose traces on {0..i} are nonempty with unbounded sizes: completary and nonempty, but an atom below it would contain a family of singletons. Listed as open on OPG since 2012; no resolution found."
+  },
+  "opg-strict-inequalities-for-products-of-filters": {
+   "date": "2026-12-03",
+   "pr": 50747,
+   "routine": true,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/strict_inequalities_for_products_of_filters",
+    "https://math.portonvictor.org/binaries/volume-1.pdf#page=290"
+   ],
+   "note": "Porton's Conjecture 1365 (Algebraic General Topology vol. 1, sec. 25.1) is stated faithfully: second product (RLD)out(A x^FCD B) < oblique product A ⋉ B < reloidal product, for some filters and for A = B = the right neighbourhood filter of 0. The definitions match Definitions 1359 and 1361 (Mathlib's order on filters is Porton's order). Only oblique < product was known (Example 1366); the new part is second < oblique, a short explicit argument. Listed as open on OPG and in the book."
+  },
+  "mo-163276": {
+   "date": "2026-12-03",
+   "pr": 92117,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/163276"
+   ],
+   "note": "The precise part of Question 1 and its separated analogue are stated faithfully (presheaf on all subsets, sheaf/separated condition for covers by tau-open sets, Mathlib's order is the reverse of fineness): Top_Q(S) and Top^sep_Q(S) are closed under meets in the fineness order (common coarsening) but not under joins, shown by a two-point presheaf and two pointed topologies. Unanswered on MO since 2014; the 'what can one say' part is not formalized."
+  },
+  "mo-133777": {
+   "date": "2026-12-03",
+   "pr": 123710,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/133777",
+    "https://msp.org/involve/2009/2-1/involve-v2-n1-p07-s.pdf"
+   ],
+   "note": "The question (if a polygon has equidissections into m and into n triangles, does it have one into m+n?) is stated for sets homeomorphic to a closed disk, i.e. simple polygons, with dissections into nondegenerate triangles with disjoint interiors and equal areas; a counterexample there answers the question negatively. No answer on MO; closure under addition is listed as open even for kites in the 2009 Involve paper (Jepsen-Sedberry-Hoyer, open question (iv)); no counterexample was found in the literature."
+  },
+  "mo-136929": {
+   "date": "2026-12-03",
+   "pr": 128135,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/136929"
+   ],
+   "note": "McKay's conjecture is stated faithfully: for n >= 16 every 3-connected cubic simple graph on n vertices (at least 4 vertices, connected after deleting any 2) has fewer than n * 2^(n/4) automorphisms. The MO question notes only the vertex-transitive case was settled (Potocnik-Spiga-Verret plus computation); no answer since 2013 and no published proof of the general case was found. The proof is an 8900-line elementary argument (3-edge-cut contraction and induction)."
+  },
+  "mo-162821": {
+   "date": "2026-12-03",
+   "pr": 44990,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/162821"
+   ],
+   "note": "The question is stated faithfully: with J_n given by its power series and beta_n the integral over (0, inf) of J_n^2 J_0^2, beta_n < (beta_(n-1) + beta_(n+1))/2 for every n >= 1. The two MO answers only reduce it to an unproved positivity; no proof was found in the literature."
+  },
+  "mo-212368": {
+   "date": "2026-12-03",
+   "pr": 111337,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/212368"
+   ],
+   "note": "The question is stated faithfully (finite modules over a DVR with finite residue field; M of type n*lambda with N of type n*mu and cotype n*nu; is there L of type lambda with L n N of type mu and cotype nu?). The answer is no, by an elementary counterexample over Z_2: in a cyclic module the submodule of type lambda is unique and lies inside N. Unanswered on MO since 2015."
+  },
+  "mo-235737": {
+   "date": "2026-12-03",
+   "pr": 63713,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/235737",
+    "https://arxiv.org/abs/1808.00181"
+   ],
+   "note": "The inequality is stated faithfully: A, B positive definite, U unitary, AUB Hermitian imply rho(U*AU + B) <= rho(A + B). The only MO answer is a partial reformulation; Hayashi's paper on Lin's related block-matrix norm problems (arXiv:1808.00181) treats different inequalities. No proof found elsewhere."
+  },
+  "mo-257733": {
+   "date": "2026-12-03",
+   "pr": 118625,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/257733"
+   ],
+   "note": "The asker's conjectured answer (for odd p and n > 1, an x in GF(p^2n) with x^(2(1+p^n)) = 1 and tr(x^(1+p^j)) = 0 for j < n exists iff p divides n) is stated faithfully, with the trace to GF(p). The disproof is an explicit x for (p, n) = (151, 5), where p does not divide n, contrary to the asker's guess (n = 5 is odd, consistent with his necessary conditions). Unanswered on MO since 2016; the full classification of pairs remains open."
+  },
+  "mo-354736": {
+   "date": "2026-12-03",
+   "pr": 55850,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/354736"
+   ],
+   "note": "The asker's definition is stated faithfully (bilinear V x V -> skew matrices with M x = M y = 0 and squared Frobenius norm equal to the Gram determinant), and the question 'are 0, 1, 4, 7, 8 the only dimensions?' is answered no by an explicit product in dimension 13 (a cyclic pairing of coordinate pairs, scaled by 1/sqrt 2). Unanswered on MO since 2020; no such construction found in the literature."
+  },
+  "mo-366302": {
+   "date": "2026-12-03",
+   "pr": 89070,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/366302"
+   ],
+   "note": "The inequality is stated faithfully: for omega > 0 and 1 < alpha < 2, the integral over (0, inf) of cos(omega x) exp(-x^alpha) is at least (alpha^2 sqrt(pi)/8) exp(-omega^2/4). On MO there are only numerical checks and references to bounds without explicit constants; no proof was found. The proof (6300 lines) uses a Gaussian scale mixture and digamma-series estimates."
+  },
+  "mo-457138": {
+   "date": "2026-12-03",
+   "pr": 84716,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/457138",
+    "https://arxiv.org/abs/2605.29151"
+   ],
+   "note": "Ferroni's question is stated faithfully: p_1 = p_2 = 1, p_n = p_(n-1) + (t/2) sum_(j=2)^(n-2) C(n,j) p_j p_(n-j), and every p_n is real-rooted (number of real roots with multiplicity equals the degree). The bounty question had no accepted answer; Berczi-Kiem (arXiv:2605.29151) prove real-rootedness of the Poincare polynomials of M_(0,n)-bar, a different family (p_4 = 3t+1 is not one of them). The proof uses a bivariate differential recurrence."
+  },
+  "mo-504574": {
+   "date": "2026-12-03",
+   "pr": 119750,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/504574"
+   ],
+   "note": "The question (can Vaserstein's 46-variable polynomial parametrization of SL_2(Z) be improved?) is stated faithfully: integer polynomials in k < 46 variables whose set of values is exactly the integer matrices of determinant 1. The proof gives 40 variables by sharing parameters in Vaserstein's power-reduction words. No improvement on 46 was found (comments cite Grechuk's 2022 survey answer)."
+  },
+  "mo-101590": {
+   "date": "2026-12-03",
+   "pr": 103420,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/101590",
+    "https://arxiv.org/abs/1503.02375"
+   ],
+   "note": "The claim (for the unaugmented natural filtration of a real process and a bounded stopping time T, F(T) = sigma(X(T and t) : t >= 0)) is stated faithfully with Mathlib's stopped sigma-algebra. The disproof is an explicit sample space (a time in (1,2) and a bit). On MO only a sufficient condition (Peskir-Shiryaev, path-space closure) was given; Jacka-Vidmar (arXiv:1503.02375, Theorem 7.9, a generalized Galmarino test) prove the equality in discrete time, and in continuous time only under extra measurability and (G1)/(G2) hypotheses; no explicit counterexample was found in the literature."
+  },
+  "mo-171797": {
+   "date": "2026-12-03",
+   "pr": 43225,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/171797",
+    "https://arxiv.org/abs/2204.10146"
+   ],
+   "note": "The question is stated faithfully: an infinite field of characteristic 2 whose unit group is torsion-free and has no decomposition as an internal direct product of two nontrivial subgroups. The proof builds a union of finite extensions of F_2(t) where, for each independent pair of units u, v, some odd prime p gives uv a p-th root but not u. This refutes the Chebolu-Lockridge conjecture that no infinite field has an indecomposable multiplicative group (arXiv:2204.10146, 2022, proved only for special classes of fields); the MO question has no answer."
+  },
+  "mo-182326": {
+   "date": "2026-12-03",
+   "pr": 133906,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/182326",
+    "https://arxiv.org/abs/0901.2291"
+   ],
+   "note": "The question (can Z^omega be the union of a chain of proper subgroups each isomorphic to Z^omega?, Blass-Irwin's question for chains of length >= cov(B), e.g. under CH) is stated faithfully with no restriction on the chain. The disproof is a ZFC argument (Specker's countability of Hom(Z^omega, Z), a Baire-category tail lemma and an extension obstruction), so the answer is never. Known partial results need length < cov(B) (Blass-Irwin) or cotorsion-free quotients (Kolman, arXiv:0901.2291); no full answer was found."
+  },
+  "mo-186301": {
+   "date": "2026-12-03",
+   "pr": 99789,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/186301"
+   ],
+   "note": "Conjecture 1 (for a bounded lattice A, the natural map A -> Simp(A) = R[A]/I, I spanned by the modularity relations A + B - (A v B) - (A ^ B), is injective) is stated faithfully; adding bottom to I does not affect the counterexample. Two complements of the same element get the same class, so it fails for any non-distributive complemented lattice (e.g. M3). The MO answers address only Conjecture 2 or the distributive case."
+  },
+  "mo-186352": {
+   "date": "2026-12-03",
+   "pr": 64114,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/186352"
+   ],
+   "note": "Cigler's observed formulas are stated faithfully for both families (the factorial weights and the r-weights), with log A the finite Taylor sum: b(n,n-2k)/a(n,n-2k) = A_k (m+n-2k)!/(m+n-k-1)!, where A_k/k! are the coefficients of the unique solution of the functional equation from A179320 with A_1 = 1 (A_2 = -1 included). No answer on MO and no published proof was found; it is an identity (routine)."
+  },
+  "mo-198610": {
+   "date": "2026-12-03",
+   "pr": 43250,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/198610"
+   ],
+   "note": "Asked in 2015 whether Tr((A-B)X^2(A-B)) <= C ||XA^2X - XB^2X||_1 for PSD A,B with X = sqrt(A^2+B^2); the only answer (Chris Ramsey) settled just the commuting case and said the general case might be false. The proof establishes the inequality for all finite-dimensional PSD matrices with the sharp constant C = 1, by sandwiching Tr((A^2-B^2)^2) between the two sides. No earlier source found in a literature search on Powers–Størmer generalizations."
+  },
+  "mo-241558": {
+   "date": "2026-12-03",
+   "pr": 42718,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/241558"
+   ],
+   "note": "Asked in 2016 whether the implicitly defined estimates lambda_hat_n (X_{n+1} = lambda_{n+1} + (sum_{i<=n} lambda_i) ln(lambda_{n+1}/lambda_n), with X_i iid Poisson(lambda*)) converge to lambda*. The only answer proved just the lower bound liminf >= lambda* a.s. The proof gives a deterministic theorem (Cesàro convergence of the inputs to a positive rate forces convergence of the iterates) and deduces almost-sure convergence for iid Poisson inputs."
+  },
+  "mo-244098": {
+   "date": "2026-12-03",
+   "pr": 94274,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/244098"
+   ],
+   "note": "Asked in 2016: for a polynomial p <= 0 on R^n of even degree at most n-2, is the set of s >= 0 with |x|^s e^p integrable open? The only answer (2021) was an incomplete heuristic. The proof establishes openness in full (a 3126-line argument through modules over the Weyl algebra). A literature search found no earlier proof."
+  },
+  "mo-261481": {
+   "date": "2026-12-03",
+   "pr": 109298,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/261481",
+    "https://arxiv.org/abs/2006.04701"
+   ],
+   "note": "Asked in 2017 (by Fedor Petrov): what is the minimal k such that every large prime p is the determinant of a k x k integer matrix with entries in [-100,100]? Counting gives k >= c log p/log log p, and only k = O(log p) was known; the thread's comments explicitly ask to close this double-logarithm gap. The proof attains the optimal order O(log p/log log p) with a radix-2^e companion-type matrix whose digit rows are realized, via a Schur complement, with Sylvester–Hadamard blocks of entries +-1. The closest literature found (determinants of binary matrices reach every integer up to about 2^n/n, arXiv:2006.04701) is much weaker."
+  },
+  "mo-265468": {
+   "date": "2026-12-03",
+   "pr": 134059,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/265468"
+   ],
+   "note": "Asked in 2017: if A has unit diagonal and A_ij != 0 (i != j) forces A_ji = 0 and (A^2)_ji = 0, must rk(A) >= n^{2/3}? Known bounds were sqrt(n) from below and n^{log_3 2} from above (comments). The disproof constructs admissible matrices, with entries in {0,+-1}, whose rank is below n^{2/3}: a tensor/weave construction over constant-sum words from a 24-class signed seed, certified at k=10, p=2862. This refutes the conjectured bound, contrary to the asker's guess."
+  },
+  "mo-288872": {
+   "date": "2026-12-03",
+   "pr": 42467,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/288872"
+   ],
+   "note": "The asker asks whether the poset of nonvanishing minors has the Sperner property, and explicitly asks the same questions for square submatrices with nonzero permanent. The formal statement is that permanent variant. It is refuted by an explicit 3x4 matrix over F_3 whose permanent poset has an antichain larger than every rank level, checked by decide. Only the permanent sub-question is settled; the determinant version is untouched."
+  },
+  "mo-309222": {
+   "date": "2026-12-03",
+   "pr": 92994,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/309222"
+   ],
+   "note": "Asked in 2018 whether Hom(P^i,P^j) (natural transformations between iterates of the contravariant power-set functor) is finite; the asker hoped Hom(P^3,P^3) is finite. The disproof injects Set(N) into Hom(P^3,P^3) through 'path-counting' natural transformations, detected already on finite chains, so Hom(P^3,P^3) has at least continuum many elements, contrary to the asker's hope. The linked Math.SE question settled only the general set-theoretic size issue (Freyd–Street), not this case."
+  },
+  "mo-314742": {
+   "date": "2026-12-03",
+   "pr": 57599,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/314742"
+   ],
+   "note": "Asked in 2018: for which n is the determinant D_n of the n x n matrix filled row-by-row with Thue–Morse terms nonzero? The asker found only n = 2, 11, 13, 19, 23 up to n = 1940; comments handled only even n >= 4. The proof shows D_n != 0 exactly for these five n, a complete classification (869 lines). A literature search found nothing earlier (existing work concerns Hankel determinants)."
+  },
+  "mo-32415": {
+   "date": "2026-12-03",
+   "pr": 132916,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/32415"
+   ],
+   "note": "Asked in 2010: is there a non-unital ring R with R^2 = R and a nonzero maximal ideal M with MR = RM = 0? The only constructive attempt, Pace Nielsen's 2010 answer, is an explicitly self-described sketch with a possible mistake ('this is just a sketch'). The proof gives an explicit, fully verified example built from a skew polynomial-type algebra, so it answers Yes rigorously. No literature example was found."
+  },
+  "mo-326021": {
+   "date": "2026-12-03",
+   "pr": 58547,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/326021"
+   ],
+   "note": "The asker asks how to prove a Maple-observed claim (extracted from math/0402087): for nonzero a_i, a certain quartic-minus-quartic polynomial has a nonzero double root iff a 4x4 Gram determinant vanishes. The disproof shows the claim as stated is false. At (a1..a6) = (1,1,1,-1,2,2) two rows of the Gram matrix coincide, so the determinant is 0, while the polynomial is 2X^3+8X, which has no double root. This is a single explicit evaluation."
+  },
+  "mo-326141": {
+   "date": "2026-12-03",
+   "pr": 42549,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/326141"
+   ],
+   "note": "Asked in 2019: when a finite poset is recursively split into two proper upper sets plus their intersection until each piece has a single minimal element, how many distinct sets must be visited with the best choice of splits? Is it polynomial in n? The proof answers Yes: at most (n+1)^2 sets always suffice, using principal upper sets and tails of a linear extension. The argument is short (73 lines)."
+  },
+  "mo-347002": {
+   "date": "2026-12-03",
+   "pr": 43655,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/347002"
+   ],
+   "note": "The asker conjectured (2019) that every real Cayley–Dickson algebra from the sedenions on has the same equational theory in the signature (+,*,0,1); comments noted that the Bremner–Hentzel paper does not settle it. The disproof separates the sedenions (dim 16) from the 32-dimensional algebra by a 17-variable alternating (Capelli-type) identity, with negation encoded by moving terms across. It holds in any 16-dimensional algebra but is violated by an explicit basis evaluation in dimension 32. This is contrary to the conjecture; the separating idea is standard."
+  },
+  "mo-356488": {
+   "date": "2026-12-03",
+   "pr": 41290,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/356488",
+    "https://math.stackexchange.com/questions/3587292"
+   ],
+   "note": "Asked in 2020 (from Math.SE, where the answers by Servaes and mathlove only reduced the parity of r(n) to divisor sums and gave block formulas, explicitly without settling the conjectures): is z(m) = sum_{n<=m} (-1)^{r(n)}, with r(b) the sum of b mod k for k <= (b-1)/2, always positive, and is it unbounded? The proof establishes both, z(m) > 0 for all m >= 1 and z unbounded above, by analyzing partial sums on blocks governed by the silver ratio."
+  },
+  "mo-363158": {
+   "date": "2026-12-03",
+   "pr": 40390,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/363158"
+   ],
+   "note": "Asked in 2020 for an arbitrary field k: if a polynomial map F separates the union X of n independent hyperplanes from its complement, must sum deg f_i >= n? The only answer was withdrawn as wrong. The disproof uses n = 3 over the imperfect field K = F_2(u)(v): F = (x^2 + u y^2 + v z^2, 0, 0) is injective on K^3 (since 1, u, v are independent over K^2), so it separates X from its complement with total degree 2 < 3. This is a short counterexample to the question as posed."
+  },
+  "mo-431075": {
+   "date": "2026-12-03",
+   "pr": 43967,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/431075"
+   ],
+   "note": "Asked in 2022 (title: 'A conjectured rational generating function'): if G_n -> infinity has a rational generating function, is the generating function of nu_k(n), the number of coefficients of prod_{i<=n}(1+x^{G_i}+...+x^{rG_i}) equal to k, rational? The disproof constructs a G with rational generating function, using radix-1024 weights paired with degree shifts minus H(k) = 100*5^k - k^2*(Im (2+i)^k)^2. The non-periodic sign pattern of H makes the count of unit coefficients non-rational. This is contrary to the conjecture."
+  },
+  "mo-45330": {
+   "date": "2026-12-03",
+   "pr": 74814,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/45330"
+   ],
+   "note": "The asker (2010) uses the if-and-only-if definitions: if a graph has an orthogonal representation in dimension d, must it have an orthogonal matrix representation (unitaries U_i with [U_i* U_j]_kk = 0 for all k iff ij is an edge) in dimension d? The only answer noted that the literature (Cameron et al.) treats a one-directional version as open. The disproof shows the path P4 has an orthogonal representation in C^3 but no such 3x3 unitary representation, because zero-diagonal 3x3 unitaries have a rigid monomial shape. This is a short elementary argument; the one-directional variant is not addressed."
+  },
+  "mo-487188": {
+   "date": "2026-12-03",
+   "pr": 50583,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/487188",
+    "https://mathoverflow.net/questions/194641"
+   ],
+   "note": "Asked in 2025: is there a connected graph on N isomorphic to its line graph that has a vertex of degree n for every large n? The comments, and the earlier MO question 194641 on infinite graphs isomorphic to their line graph, only produce examples with infinite degrees (via the L^omega colimit) and some incorrect remarks. The 2012-line disproof shows no such graph exists, i.e. the finite degrees of a connected LG-invariant graph cannot cover all large n."
+  },
+  "mo-74175": {
+   "date": "2026-12-03",
+   "pr": 67126,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/74175"
+   ],
+   "note": "Posed in 2011 as a research problem: with f_0 = x(1-x) and f_{n+1}(x) = (f_n(x^2) + f_n((1-x)^2))/2, is every f_n increasing on [0,1/2] and decreasing on [1/2,1]? The asker was 'sure the claim is true' from simulations. The posted induction 'answer' is flawed, and later comments note the problem is harder than presumed. The disproof shows monotonicity fails at n = 24, certified by exact Chebyshev/Clenshaw interval bounds in the kernel. This is contrary to the asker's belief."
+  },
+  "mo-95244": {
+   "date": "2026-12-03",
+   "pr": 41969,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/95244"
+   ],
+   "note": "This open question comes from the asker's paper (Topology Appl. 158 (2011)): does every strictly increasing unbounded positive sequence contain, for fixed M, N, (M,N)-expanders of every length? The only answer (2015) proposed alternating blocks of x+1/x and x^2 steps. That fails, since long squaring blocks have increasing gaps and are themselves (1,1)-expanders. The disproof gives a valid counterexample: partial sums with gaps (v_2(t+1))!, whose ruler-like spikes defeat every fixed M, N."
+  },
+  "mo-104161": {
+   "date": "2026-12-03",
+   "pr": 40128,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/104161"
+   ],
+   "note": "Faithful: the Lean array cyclicBlockCounts u p q r is the multiset of exponent triples of P(u;p,q,r) over all p+q+r=n, which is exactly S(u). The question (asked 2012, verified 'yes' only for n<=15, no answers) is answered negatively by an explicit pair of length-24 binary words with equal arrays that are not cyclic shifts of each other, checked by kernel decide."
+  },
+  "mo-119202": {
+   "date": "2026-12-03",
+   "pr": 34063,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/119202"
+   ],
+   "note": "Faithful: for every prime p, the Lean statement asks that every k x k minor of the p-adic log matrix of a fundamental unit system be nonzero whenever K has no CM subfield. Disproved: K is a quadratic extension of Q(sqrt2,sqrt3) with 2 real and 3 complex places (unit rank 4, so no CM subfield); choosing two pairs of p-adic embeddings that agree on the biquadratic subfield, whose units span 3 of the 4 columns, forces a singular 4x4 minor. Loeffler's 2013 question had no answers."
+  },
+  "mo-126409": {
+   "date": "2026-12-03",
+   "pr": 87163,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/126409"
+   ],
+   "note": "Faithful to the question's normalization (hat h = (1/n) sum h(j) e(aj/n), via ZMod.dft.symm). Proves b(r,n) >= sqrt(r/n) for all r <= n (Parseval over translates of A) and b(r,n) = sqrt(r/n) whenever n <= 4r, by an explicit unimodular h whose Fourier transform is a constant plus a spike; in particular it answers the asked example, b([n/2],n) = 1/sqrt2. For r < n/4 only the lower bound is given. The 2013 question had no answers."
+  },
+  "mo-140219": {
+   "date": "2026-12-03",
+   "pr": 75907,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/140219"
+   ],
+   "note": "Faithful: for every eps>0 there is c>0 such that for every prime p, every B in F_p with |B|^2 < p and every graph with at least eps|B|^2 ordered edges in B x B, the set P+P+P-P-P-P has at least c|B|^2 elements, where P is the partial product set along the edges. This is the affirmative answer to the 2013 question, which had only a sketch for a special case."
+  },
+  "mo-142344": {
+   "date": "2026-12-03",
+   "pr": 119833,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/142344"
+   ],
+   "note": "Faithful to question (3) (connected graphs, adjacency cospectral, metric dimension via actual graph distance): for every k, two cospectral connected graphs on 8(k+1)+1 vertices, one needing at least 4(k+1) resolving vertices and the other resolved by 3(k+1)+1, so the dimensions differ by at least k. The 2014 answer settled (1) and (2) but left (3) open."
+  },
+  "mo-173446": {
+   "date": "2026-12-03",
+   "pr": 125204,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/173446/subspaces-of-l-1-are-not-lipschitz-complemented-in-l-1"
+   ],
+   "note": "Faithful (closed subspaces of real l1, quotient linearly homeomorphic to some L1(mu), Lipschitz retraction onto U). The disproof shows the answer is no: every closed U in l1 with l1/U isomorphic to an L1(mu) is a Lipschitz retract of l1. The 2014 question (called very interesting by W. B. Johnson in the comments) had only a partial non-answer."
+  },
+  "mo-179651": {
+   "date": "2026-12-03",
+   "pr": 45585,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/179651"
+   ],
+   "note": "Faithful to the asker's conjecture of 2-strong concavity in the Euclidean norm (gap t(1-t)|x-y|^2). Refuted with n=2: f(a,1-a) = sqrt2*sqrt(a(1-a)), and x=(1/4,3/4), y=(3/4,1/4), t=1/2 violate the inequality. Only the modulus 2 is refuted; strong concavity with a smaller modulus is not addressed."
+  },
+  "mo-196390": {
+   "date": "2026-12-03",
+   "pr": 126059,
+   "routine": false,
+   "evidence": [
+    "https://mathoverflow.net/questions/196390",
+    "https://arxiv.org/abs/2608.00807"
+   ],
+   "note": "Faithful: holomorphic genus-2 forms of weight k for Gamma containing Gamma(N), with Fourier expansion over half-integral T with det T>0, and an odd prime p not dividing N. Proves that the p-depletion (keep only a_T with p not dividing 4 det T) is holomorphic and modular of weight k for Gamma(N p^2), answering yes with level N p^2. Unanswered since 2015; Ichino-Prasanna (arXiv:2608.00807, Aug 2026) remark that a suitable theory of p-depletion was not available for higher-degree Siegel forms and construct one only for their theta lifts."
   }
  },
  "flagged": {
@@ -41625,6 +42265,367 @@
     "https://www.erdosproblems.com/321"
    ],
    "reason": "Trivial answer (the Erdos 500 trap): OMA.answer N is an exact finite computation of R(N) (inclusion-exclusion over subsets of {1..N}, encoded as the leading digit in base 2^N + 1), i.e. a restatement of the definition, not an answer to 'what is R(N)?'. The intended answer is asymptotic, and erdosproblems.com already records R(N) of order (N/log N) prod log_i N."
+  },
+  "mo-32775": {
+   "date": "2026-12-02",
+   "pr": 89676,
+   "evidence": [
+    "https://mathoverflow.net/questions/32775"
+   ],
+   "reason": "Not the question: the statement is only the Rogers-Szego representation R_n(x,s) = (x + s + (q-1)xsD_q)^n 1, which the question itself proves in its edit. The question (are there other such q-analogue phenomena, is it isolated?) is not formalized."
+  },
+  "mo-110147": {
+   "date": "2026-12-02",
+   "pr": 80506,
+   "evidence": [
+    "https://mathoverflow.net/questions/110147"
+   ],
+   "reason": "Not the question: only the numerical identity sum 1/((4n-1)4n(4n+1)) = (3/4)log 2 - 1/2, which the question states as known; the question (is there a connection with the deltoid?) is not formalized, and it was answered on the page (May 2026)."
+  },
+  "mo-172723": {
+   "date": "2026-12-02",
+   "pr": 30041,
+   "evidence": [
+    "https://mathoverflow.net/questions/172723",
+    "https://arxiv.org/abs/1409.7447"
+   ],
+   "reason": "The literal reading is refuted trivially: a normalized Hadamard block of size b ~ C log n (identity elsewhere) has s(O) = n^(-O(1)), since s decays only exponentially in b as the question itself notes, while every diagonal product is b^(-b/2), superpolynomially small. So the disproof does not touch Aaronson's real question (Aaronson-Nguyen, arXiv:1409.7447, Question 1.2 and Example 2.2: closeness up to small blocks)."
+  },
+  "mo-224190": {
+   "date": "2026-12-02",
+   "pr": 62256,
+   "evidence": [
+    "https://mathoverflow.net/questions/224190"
+   ],
+   "reason": "Not an open problem: the question asks in what sense B_3 is the universal central extension of PSL_2(Z); the statement is one universal property chosen by the formalizer (lifts parametrized by a central c with a -> c^3 a, b -> c^2 b), proved by a short presentation argument."
+  },
+  "mo-361714": {
+   "date": "2026-12-02",
+   "pr": 127468,
+   "evidence": [
+    "https://mathoverflow.net/questions/361714"
+   ],
+   "reason": "Not the question (a request for literature on simplifications of Wiles' proof): the statement is Fermat's Last Theorem for exponents divisible by 3 or 4, i.e. the classical cases of Euler and Fermat, proved from Mathlib in ten lines."
+  },
+  "arxiv-2111.07791": {
+   "date": "2026-12-02",
+   "pr": 96496,
+   "evidence": [
+    "https://arxiv.org/abs/2111.07791"
+   ],
+   "reason": "Trivial: only Lemma 5 of the paper (a < max(e, 2x log x) when a/log a < x), an auxiliary calculus inequality proved in the paper, is stated; no open problem is formalized."
+  },
+  "mse-384902": {
+   "date": "2026-12-03",
+   "pr": 105416,
+   "evidence": [
+    "https://math.stackexchange.com/questions/384902"
+   ],
+   "reason": "Not the question: the question asks for an explicit classification of local Artin k-algebras of finite length (which the comments note is wild: Poonen, five-subspace problem). The statement only asks for one such algebra not of the form k[t^s : s in S]/(t^N); the proof's witness k[x,y]/(x,y)^3 is an elementary example, not a classification."
+  },
+  "mo-11349": {
+   "date": "2026-12-03",
+   "pr": 87174,
+   "evidence": [
+    "https://mathoverflow.net/questions/11349"
+   ],
+   "reason": "Not the question (the asymptotic proportion of plane cubics over Q with a rational point): the statement is that x^3 + 2y^3 + 4z^3 = 0 has only the trivial rational solution, the classical 2-adic descent example already quoted in the answers."
+  },
+  "mo-203225": {
+   "date": "2026-12-03",
+   "pr": 61554,
+   "evidence": [
+    "https://mathoverflow.net/questions/203225"
+   ],
+   "reason": "Not the question (statistics of must-turn self-avoiding walks, probabilities of closing polygons, typical length before a cul-de-sac): the statement is a bookkeeping lemma for the pairing-and-rotation correspondence suggested in the comments (a lifted must-turn walk is simple iff its coarse vertices and marked squares are distinct), with a 180-line proof."
+  },
+  "mo-376318": {
+   "date": "2026-12-03",
+   "pr": 127385,
+   "evidence": [
+    "https://mathoverflow.net/questions/376318"
+   ],
+   "reason": "Not the question (a picture or geometric form of Lambert's proof): the statement is that pi is irrational, already in Mathlib (one-line simp proof)."
+  },
+  "mo-378744": {
+   "date": "2026-12-03",
+   "pr": 124908,
+   "evidence": [
+    "https://mathoverflow.net/questions/378744"
+   ],
+   "reason": "Not the question: the asker wants a natural (basis-free, invariant) isomorphism C^4 (x) C^4 -> S_+, or in the light version a natural bijection between {1..4}^2 and the even subsets of {0..4}. The statement checks one coordinate-dependent bijection by decide; naturality is not formalized."
+  },
+  "mo-382452": {
+   "date": "2026-12-03",
+   "pr": 127270,
+   "evidence": [
+    "https://mathoverflow.net/questions/382452"
+   ],
+   "reason": "Not the question (a proof of the fundamental theorem of algebra via the asker's multiple integral): the statement is the fundamental theorem of algebra itself, closed by Mathlib's Complex.exists_root."
+  },
+  "mo-475892": {
+   "date": "2026-12-03",
+   "pr": 127294,
+   "evidence": [
+    "https://mathoverflow.net/questions/475892"
+   ],
+   "reason": "Not the question (whether the Zariski-density proof of Cayley-Hamilton is circular): the statement is the Cayley-Hamilton theorem for complex matrices, closed by Mathlib's Matrix.aeval_self_charpoly."
+  },
+  "mo-10764": {
+   "date": "2026-12-03",
+   "pr": 102795,
+   "evidence": [
+    "https://mathoverflow.net/questions/10764"
+   ],
+   "reason": "Not the question: Qiaochu Yuan asks what a sensible homology of a discrete dynamical system would be and under what conditions a Lefschetz formula could hold. The statement fixes its own axioms (a functor on all equivariant maps, bounded finite-dimensional rational homology, the trace formula on every graph-walk system X(G)) and the disproof shows these axioms are inconsistent; that answers neither part of the open-ended question."
+  },
+  "mo-181224": {
+   "date": "2026-12-03",
+   "pr": 42187,
+   "evidence": [
+    "https://mathoverflow.net/questions/181224"
+   ],
+   "reason": "Too weak: the asker wants a tractable formula or an asymptotic G(n) for the number of words with no repeated factor of length > 1. The statement is an inclusion-exclusion over all 2^(n^2) sets of letter pairs (matrix powers of their adjacency matrices), a restatement of counting trails in the complete looped digraph with no asymptotic content; 98-line proof."
+  },
+  "mo-19905": {
+   "date": "2026-12-03",
+   "pr": 88583,
+   "evidence": [
+    "https://mathoverflow.net/questions/19905"
+   ],
+   "reason": "The question is a soft statistics request (a reference or method to estimate, from quiz answer frequencies, how many respondents really knew the answer rather than guessed). The formal statement is a self-chosen toy model (a fraction g guesses uniformly, the rest pick their believed answer) and only characterizes the feasible interval for b_c, a 13-line linear-arithmetic fact. That is not a resolution of the question as asked."
+  },
+  "mo-206961": {
+   "date": "2026-12-03",
+   "pr": 27935,
+   "evidence": [
+    "https://mathoverflow.net/questions/206961"
+   ],
+   "reason": "The asker explicitly leaves the way the non-commutative product is formed open (\"I don't want to specify the way\"), asking whether the equidistribution step generalizes in some form. The formal statement fixes the list-order product and demands equidistribution for every listing; the disproof exhibits a single bad listing of A4 by decide. That leaves open whether some ordering or interleaving works, which is the question."
+  },
+  "mo-220752": {
+   "date": "2026-12-03",
+   "pr": 129124,
+   "evidence": [
+    "https://mathoverflow.net/questions/220752"
+   ],
+   "reason": "The question asks for an outline of the proof that a generic separable Banach space (in the Polish topology on the codes of separable Banach spaces) has no Schauder basis, in particular how to topologize the class and prove density. The formal statement is only the Baire category theorem for complete metric spaces, closed by Mathlib's dense_iInter_of_isOpen. Nothing about Banach spaces or Schauder bases is formalized."
+  },
+  "mo-223548": {
+   "date": "2026-12-03",
+   "pr": 129534,
+   "evidence": [
+    "https://mathoverflow.net/questions/223548"
+   ],
+   "reason": "The question asks for a name or literature for graphs that admit a colouring majorizing all other colourings, and for interesting classes of such graphs beyond the trivial ones. The formal statement only proves that complete multipartite graphs have this property, which a comment in the thread already notes as an uninteresting example. That does not resolve the question."
+  },
+  "mo-248139": {
+   "date": "2026-12-03",
+   "pr": 127160,
+   "evidence": [
+    "https://mathoverflow.net/questions/248139"
+   ],
+   "reason": "The question asks whether Passare's amoeba computation of zeta(2) has been generalized and how to compute zeta(2n) via amoebas. The formal statement is only Euler's sum of 1/n^2 = pi^2/6, closed by Mathlib's hasSum_zeta_two; neither amoebas nor zeta(2n) appear."
+  },
+  "mo-286057": {
+   "date": "2026-12-03",
+   "pr": 129942,
+   "evidence": [
+    "https://mathoverflow.net/questions/286057"
+   ],
+   "reason": "The proof is vacuous. The hypothesis requires, for every n, that every vertex of Gamma n has a neighbour, which is impossible on Fin 1, so the statement holds trivially (12-line proof). The statement also asserts the asker's intuition for (a), which the formalizer notes Aaron Meyerowitz's answer refutes. Nothing about the question is established."
+  },
+  "mo-34801": {
+   "date": "2026-12-03",
+   "pr": 94217,
+   "evidence": [
+    "https://mathoverflow.net/questions/34801"
+   ],
+   "reason": "The question asks for a comparison theorem between the Beilinson regulator (built from Chern classes into Deligne cohomology) and the Dirichlet regulator on K_1(O_F). The formal statement replaces Deligne cohomology and the Chern class by a self-chosen toy model: quotients of C by exp-equality and by equal real parts, with c_1 := Complex.log. It then proves Re(log sigma(u)) = log|sigma(u)|, which is a one-line Mathlib fact. Neither K-theory nor the Beilinson regulator is formalized."
+  },
+  "mo-354536": {
+   "date": "2026-12-03",
+   "pr": 34980,
+   "evidence": [
+    "https://mathoverflow.net/questions/354536"
+   ],
+   "reason": "The question asks how to check whether two unitaries are simultaneously unitarily conjugate to permutation matrices; it is a methodological question, and the 2020 answers already sketched tests. The formal statement is a self-chosen criterion: common basis iff for some pair of permutations the intertwiner space contains an invertible matrix, i.e. a determinant polynomial is nonzero. It follows from standard facts (similar unitary representations are unitarily similar; a generic element of a matrix subspace is invertible iff the det-pencil is nonzero). This is a chosen reformulation, not a resolution of an open problem."
+  },
+  "mo-374689": {
+   "date": "2026-12-03",
+   "pr": 101786,
+   "evidence": [
+    "https://mathoverflow.net/questions/374689"
+   ],
+   "reason": "The disproof exploits a formalization artifact. It takes modulus k = 0, where ZMod 0 = Z, and uses the 'Dirichlet character' Z^x -> C^x sending -1 to -1; that is not a Dirichlet character of positive modulus in the sense of the question. The actual question, about primitive non-principal characters of a positive modulus k, is untouched."
+  },
+  "mo-383872": {
+   "date": "2026-12-03",
+   "pr": 99664,
+   "evidence": [
+    "https://mathoverflow.net/questions/383872"
+   ],
+   "reason": "The asker states that the equivalence of Statement 1 and Statement 2 is not difficult to prove via Erdős–Ginzburg–Ziv. What is asked is a direct combinatorial argument avoiding EGZ, plus a two-dimensional analogue. The formal statement is just the equivalence the asker already knows how to prove, and the proof is not constrained to avoid EGZ, so the actual questions are not addressed."
+  },
+  "mo-39239": {
+   "date": "2026-12-03",
+   "pr": 127134,
+   "evidence": [
+    "https://mathoverflow.net/questions/39239"
+   ],
+   "reason": "The question asks whether Peano arithmetic proves Fermat's Last Theorem for every n >= 3, i.e. whether FLT holds in non-standard models. The formal statement is only FLT for exponent 4 in the standard naturals, closed by Mathlib's fermatLastTheoremFour. It involves neither PA, non-standard models, nor general n."
+  },
+  "mo-392583": {
+   "date": "2026-12-03",
+   "pr": 131210,
+   "evidence": [
+    "https://mathoverflow.net/questions/392583"
+   ],
+   "reason": "The question explicitly calls the surjectivity of SL(2,Z) -> SL(2,Z/N) a well-known fact and asks only for an algebro-geometric proof of it. The formal statement is the well-known fact itself, proved by the standard elementary Bezout lifting. The requested method is not addressed."
+  },
+  "mo-417438": {
+   "date": "2026-12-03",
+   "pr": 135375,
+   "evidence": [
+    "https://mathoverflow.net/questions/417438"
+   ],
+   "reason": "The question asks for the descriptive-set-theoretic complexity of three sets: coefficient sequences whose trigonometric series converges pointwise, continuous functions with a trigonometric expansion, and L^2 functions whose Fourier series converges pointwise. The formal statement is only the classical fact that a continuous function with summable Fourier coefficients equals its Fourier series pointwise, closed by a Mathlib lemma. No complexity question is addressed."
+  },
+  "mo-419579": {
+   "date": "2026-12-03",
+   "pr": 44205,
+   "evidence": [
+    "https://mathoverflow.net/questions/419579"
+   ],
+   "reason": "The question asks whether the number of vertex-deletion orders that never disconnect a graph can be computed in any reasonable way, and for its name in the literature. The formal statement is only the obvious exponential subset recursion (count(s) = sum over v of count(s minus v) when G[s] is connected) together with evenness. That gives no reasonable computation method and no reference."
+  },
+  "mo-426794": {
+   "date": "2026-12-03",
+   "pr": 46799,
+   "evidence": [
+    "https://mathoverflow.net/questions/426794"
+   ],
+   "reason": "Question 1 (does ZFC prove some H_A is undetermined?) is not formalized. Question 2 asks for a simple description of which open sets A make H_A a player-1 win. The formal statement instead characterizes the player-1 wins by a finite backward-induction test ('wins within n moves', using a forced singleton continuation), which is a game-tree reformulation of winning rather than a description of the sets A."
+  },
+  "mo-44524": {
+   "date": "2026-12-03",
+   "pr": 86509,
+   "evidence": [
+    "https://mathoverflow.net/questions/44524"
+   ],
+   "reason": "The question asks for an efficient way to compute the minimum number of integer squares tiling an n x m rectangle. The formal statement is a strawman, that the greedy Euclidean-algorithm count is always optimal. It is refuted by the 5 x 6 rectangle, which Aaron Meyerowitz's 2010 comment already gives. The computational question (cf. Kenyon 1996, cited in the comments) is not addressed."
+  },
+  "mo-476847": {
+   "date": "2026-12-03",
+   "pr": 90818,
+   "evidence": [
+    "https://mathoverflow.net/questions/476847"
+   ],
+   "reason": "The asker conjectures that ||Ber(p)-Ber(q)||_1 is minimized at the symmetric point p_i = 1/2 + l/(2n) for even n, and asks how to prove this. The 'disproof' only refutes the uniqueness clause, in the degenerate case n = 2, l = 1, where a boundary pair ties. The formalizer notes the result is narrower than the negation suggests. The substantive claim, that the symmetric point attains the minimum, is untouched."
+  },
+  "mo-495937": {
+   "date": "2026-12-03",
+   "pr": 45788,
+   "evidence": [
+    "https://mathoverflow.net/questions/495937"
+   ],
+   "reason": "The question asks whether the sequence S(n) (non-congruent n-simplices on vertices of the n-cube) is known in the literature or OEIS. The formal statement is only a finite n = 5 check that two simplices are congruent without being related by a cube symmetry. So S(5) is smaller than the cube-orbit count A126776, which corrects a comment's identification. S(n) is neither determined nor located in the literature."
+  },
+  "mo-512056": {
+   "date": "2026-12-03",
+   "pr": 94146,
+   "evidence": [
+    "https://mathoverflow.net/questions/512056"
+   ],
+   "reason": "The question is open-ended: in which other categories can one meaningfully ask for an analogue of the graph minor theorem (well-quasi-ordering of a categorical minor relation)? The formal statement picks one trivial instance, I-graded finite-dimensional vector spaces with surjections and injections. There 'minor' is just componentwise <= of dimensions, and it is a wqo iff the index set is finite (Dickson). This 44-line triviality does not address the question."
+  },
+  "mo-70586": {
+   "date": "2026-12-03",
+   "pr": 128489,
+   "evidence": [
+    "https://mathoverflow.net/questions/70586"
+   ],
+   "reason": "The question asks whether Stirling's formula can be derived directly from the finite sum N! = sum over partitions of (dim lambda)^2, with a view to asymptotics of sum (dim lambda)^a. The formal statement is just Stirling's formula itself, closed by Mathlib's Stirling.tendsto_stirlingSeq_sqrt_pi. Neither partitions nor the requested derivation appear."
+  },
+  "mo-70899": {
+   "date": "2026-12-03",
+   "pr": 47279,
+   "evidence": [
+    "https://mathoverflow.net/questions/70899"
+   ],
+   "reason": "The question is a literature and survey question: has the lattice of graph classes closed under induced subgraphs and substitution (optionally complementation) been studied systematically, and what structural results are known? The formal statement proves one self-chosen structural fact, that with complementation the lattice contains an order copy of P(N) (built from cycles). This parallels the continuum antichains the asker already notes. It does not answer the question asked."
+  },
+  "mo-112195": {
+   "date": "2026-12-03",
+   "pr": 45484,
+   "evidence": [
+    "https://mathoverflow.net/questions/112195"
+   ],
+   "reason": "The question asks for the maximum number of distinct length-L words formable from a multiset; the formal statement only proves that this maximum equals the optimum of an integer program grouping words by letter content, i.e. Robert Young's 2012 MathOverflow answer's reformulation, and does not determine the maximum (a comment notes the general answer is out of reach)."
+  },
+  "mo-123122": {
+   "date": "2026-12-03",
+   "pr": 170262,
+   "evidence": [
+    "https://mathoverflow.net/questions/123122"
+   ],
+   "reason": "The formal 'characterization' f = a^2 - x b^2 is a direct rewriting (write g(x) = a(x^2) + x b(x^2)), essentially the norm-form remark already in a 2013 answer; it gives no usable criterion and does not address the question's actual ask, an efficient test that avoids factoring f(x^2)."
+  },
+  "mo-136541": {
+   "date": "2026-12-03",
+   "pr": 44132,
+   "evidence": [
+    "https://mathoverflow.net/questions/136541"
+   ],
+   "reason": "The question only asks whether there is literature on this 'holomorphic' property of maps between Markov chains, or on properties implying it; the formal statement is a self-chosen characterization (the pushed-forward transition rows must be proportional off the diagonal), not an answer to the literature request."
+  },
+  "mo-140312": {
+   "date": "2026-12-03",
+   "pr": 97379,
+   "evidence": [
+    "https://mathoverflow.net/questions/140312"
+   ],
+   "reason": "The statement drops all separation axioms, and the witness is not T1: inside each component the open sets are downward closed under inclusion, so the point 'empty set' lies in every nonempty open set of its component. The question sits in the cardinal-function setting (Arhangel'skii-Buzyakova, Kunen), where spaces are at least T1 or Hausdorff and the existence of such a linearly Lindelof space is the substantive issue."
+  },
+  "mo-162399": {
+   "date": "2026-12-03",
+   "pr": 42915,
+   "evidence": [
+    "https://mathoverflow.net/questions/162399"
+   ],
+   "reason": "The question is open-ended: what reasonable restrictions on hyperbolic 2x2 matrices guarantee that their product is hyperbolic. The formal statement only proves a self-chosen sufficient condition, products of transfer matrices [[t,-1],[1,0]] with complex |t|>2, a direct extension of the family S that the asker already handles in the post."
+  },
+  "mo-164689": {
+   "date": "2026-12-03",
+   "pr": 128982,
+   "evidence": [
+    "https://mathoverflow.net/questions/164689"
+   ],
+   "reason": "The question asks for a heuristic reason to believe the Elliott-Halberstam conjecture; the formal statement is just Dirichlet's theorem on primes in arithmetic progressions (proved in 14 lines from Mathlib), which says nothing about the question."
+  },
+  "mo-173259": {
+   "date": "2026-12-03",
+   "pr": 64119,
+   "evidence": [
+    "https://mathoverflow.net/questions/173259"
+   ],
+   "reason": "The question asks (Q1) for the probability that the integer program has a unique solution and (Q2) for a constraint on the planar graph that guarantees uniqueness. The formal statement only proves that polynomials of y-degree at most 1 are determined by their values on the two hyperbolas, and that the square-chain graphs admit non-unique nonnegative solutions. Neither answers Q1 or Q2; the asker already reports non-unique ('bad') graphs experimentally."
+  },
+  "mo-18860": {
+   "date": "2026-12-03",
+   "pr": 88605,
+   "evidence": [
+    "https://mathoverflow.net/questions/18860"
+   ],
+   "reason": "The question asks for a nice (ideally recursive) description of the invariant ring of C_{2^n} in characteristic 2, i.e. generators and syzygies. The formal statement only says that invariants are exactly the polynomials whose coefficients are constant on rotation orbits (necklaces), with the induced product formula. That is the trivial orbit-sum basis, noted in the first 2010 answer, and gives no structural description."
+  },
+  "mo-188619": {
+   "date": "2026-12-03",
+   "pr": 43277,
+   "evidence": [
+    "https://mathoverflow.net/questions/188619"
+   ],
+   "reason": "The question asks for a unified, presumably cohomological, treatment of the stereographic and Hilbert-90 proofs. The formal statement only checks that the stereographic parametrization is bijective and coincides pointwise with t -> (1+ti)/(1-ti), an elementary identity that does not address the unification asked for."
   }
  },
  "known": {
@@ -78662,6 +79663,393 @@
     "https://arxiv.org/abs/2607.15116"
    ],
    "reason": "The disproof of T_k = Theta(k^2) is faithful to the conjecture, but it was already refuted by Geneson, 'The order of long rainbow arithmetic progressions', arXiv:2607.15116 (2026), who shows the log factor is necessary (rainbow-free colourings for t <= c k^2 log k)."
+  },
+  "mo-259117": {
+   "date": "2026-12-02",
+   "pr": 172165,
+   "evidence": [
+    "https://mathoverflow.net/questions/259117"
+   ],
+   "reason": "Answered on the page before this proof: an answer of 6 Aug 2026 proves Frac Q[G] = Frac Q[H] iff G = H for torsion-free abelian groups, i.e. the negative answer that this disproof formalizes."
+  },
+  "mo-267191": {
+   "date": "2026-12-02",
+   "pr": 46350,
+   "evidence": [
+    "https://mathoverflow.net/questions/267191",
+    "https://arxiv.org/abs/1810.08971"
+   ],
+   "reason": "Faithful, but already proved: Pan, 'On simultaneous conjugation of permutations', arXiv:1810.08971 (J. Pure Appl. Algebra 226, 2022), answers Neftin's conjecture affirmatively: if [a,b] has at least n-4 fixed points, some z inverts both a and b."
+  },
+  "mo-248604": {
+   "date": "2026-12-02",
+   "pr": 51167,
+   "evidence": [
+    "https://mathoverflow.net/questions/248604",
+    "https://github.com/TheSil/mse_1905063",
+    "https://math.stackexchange.com/questions/1905063"
+   ],
+   "reason": "Integrality of A276175 was proved before this proof: math.SE user Sil posted a complete Lean 4 proof in July 2026 (GitHub TheSil/mse_1905063), linked from MO, as the statement's own notes say."
+  },
+  "mo-452140": {
+   "date": "2026-12-02",
+   "pr": 99071,
+   "evidence": [
+    "https://mathoverflow.net/questions/452140",
+    "https://doi.org/10.5281/zenodo.22655705"
+   ],
+   "reason": "Answered on the page before this proof: an answer of 8 Sep 2026 gives the Annulus Theorem (preprint doi:10.5281/zenodo.22655705), a continuous open map from the annulus onto the disk fixing the outer circle and collapsing the inner one; the statement cites it."
+  },
+  "mo-127176": {
+   "date": "2026-12-02",
+   "pr": 59497,
+   "evidence": [
+    "https://mathoverflow.net/questions/127176"
+   ],
+   "reason": "A reference request: the asker states he has already proved this interval refinement of Hall's theorem and asks whether it is known; the statement is that refinement."
+  },
+  "mo-344216": {
+   "date": "2026-12-02",
+   "pr": 41858,
+   "evidence": [
+    "https://mathoverflow.net/questions/344216"
+   ],
+   "reason": "The asker states the inequality is true and has a (stochastic-control) proof; the question asks for a different proof. The statement is the inequality itself, so the proof is a new argument for a known result."
+  },
+  "arxiv-1911.12015": {
+   "date": "2026-12-02",
+   "pr": 171770,
+   "evidence": [
+    "https://arxiv.org/abs/1911.12015",
+    "https://arxiv.org/abs/2608.07818"
+   ],
+   "reason": "Boundedness of the Poljak-Rodl function (the failure of the weak Hedetniemi conjecture) was already proved by Raanes, 'Counterexamples to the weak Hedetniemi Conjecture', arXiv:2608.07818 (Aug 2026): chi(G), chi(H) > n with chi(G x H) = 4."
+  },
+  "arxiv-2109.11006": {
+   "date": "2026-12-02",
+   "pr": 172986,
+   "evidence": [
+    "https://arxiv.org/abs/2109.11006"
+   ],
+   "reason": "The statement (the least constant in the angular Erdos-Turan inequality is sqrt 2) is the main theorem of the source paper itself ('we give the optimal constant, i.e. prove the sharp Erdos-Turan inequality'); the 'open' sentence was harvested from its description of earlier work."
+  },
+  "arxiv-1812.08420": {
+   "date": "2026-12-02",
+   "pr": 45379,
+   "evidence": [
+    "https://arxiv.org/abs/1812.08420",
+    "https://doi.org/10.2298/PIM2429021R"
+   ],
+   "reason": "Faithful, but the same counterexample is published: Radosavljevic, Stanic, Zivkovic, 'Primitive diameter 2-critical graphs', Publ. Inst. Math. 115(129) (2024) 21-32, Fig. 1, a non-bipartite D2C graph of order 12 and size 32 > floor(11^2/4)+1 = 31."
+  },
+  "arxiv-2302.00031": {
+   "date": "2026-12-02",
+   "pr": 170262,
+   "evidence": [
+    "https://arxiv.org/abs/2302.00031",
+    "https://arxiv.org/abs/2410.02545"
+   ],
+   "reason": "The bunkbed conjecture was disproved by Gladkov, Pak and Zimin, 'The bunkbed conjecture is false', arXiv:2410.02545 (Oct 2024), building on Hollom's hypergraph counterexample."
+  },
+  "opg-circular-colouring-the-orthogonality-graph": {
+   "date": "2026-12-03",
+   "pr": 170872,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/circular_colouring_the_orthogonality_graph",
+    "https://arxiv.org/abs/2609.22680"
+   ],
+   "reason": "Faithful (circular chromatic number of the orthogonality graph of R^3 is 4), but already proved by J. A. Noel, 'Orthogonal Pairs in Maps from the Sphere to the Circle', arXiv:2609.22680 (19 Sep 2026), which resolves Ghebleh's 2007 conjecture chi_c(O) = 4, before this proof (PR merged Dec 2026)."
+  },
+  "opg-decomposing-an-eulerian-graph-into-cycles-with-no-two-consecutives-edges-on-a-pr": {
+   "date": "2026-12-03",
+   "pr": 171353,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/decomposing_an_eulerian_graph_into_cycles_with_no_two_consecutives_edges_on_a_prescirbed_eulerian_tour",
+    "https://arxiv.org/abs/2607.13225"
+   ],
+   "reason": "Faithful (Sabidussi's compatibility conjecture for loopless multigraphs of minimum degree 4), but already proved by N. Ulyanov, 'Graph Puzzles III.1: A Proof of Sabidussi's Compatibility Conjecture', arXiv:2607.13225 (14 Jul 2026), by the same method (a 4-edge-colouring into even classes via Chevalley-Warning); the Lean proof (Dec 2026) formalizes that argument."
+  },
+  "mo-319054": {
+   "date": "2026-12-03",
+   "pr": 50773,
+   "evidence": [
+    "https://mathoverflow.net/questions/319054",
+    "https://arxiv.org/abs/1901.02047"
+   ],
+   "reason": "Faithful, but not open: the asker states he already has a (long) proof and asks only for a simpler one; per the comments, fedja's equivalent graph reformulation is the source problem, and the asker's proof with Karkhaneei is arXiv:1901.02047 (Jan 2019), proving lambda_2(G) + lambda_2(complement of G) >= 1."
+  },
+  "mo-458793": {
+   "date": "2026-12-03",
+   "pr": 172986,
+   "evidence": [
+    "https://mathoverflow.net/questions/458793"
+   ],
+   "reason": "Faithful (closed unit disk, open disks of radius 1/sqrt(n+1) with independent uniform centres, covered almost surely), but answered on MO before this proof: the answer of 21 Oct 2026 proves it (interior via Yechi Zhou's exact covering criterion for tori, Theorem 2.1; rim via Shepp's theorem for random arcs). The statement file itself cites that answer."
+  },
+  "mo-60426": {
+   "date": "2026-12-03",
+   "pr": 172158,
+   "evidence": [
+    "https://mathoverflow.net/questions/60426",
+    "https://arxiv.org/abs/2609.15817",
+    "https://arxiv.org/abs/2609.22416"
+   ],
+   "reason": "Faithful (uniform Lipschitz homeomorphisms from the l_inf^n ball onto the l_2^n ball), but already answered: Cheng, Cheng and Wang, 'On Property (H) of c_0 and Lipschitz Problems of Gromov and Johnson', arXiv:2609.15817 (14 Sep 2026), show C_n / log n -> 1/2, so C_n is unbounded; Braga et al., arXiv:2609.22416 (18 Sep 2026), whose obstruction the proof adapts, also imply it."
+  },
+  "mo-129865": {
+   "date": "2026-12-03",
+   "pr": 110005,
+   "evidence": [
+    "https://mathoverflow.net/questions/129865",
+    "https://arxiv.org/abs/2610.01793"
+   ],
+   "reason": "Faithful (only finitely many finite orders of products of two class transpositions, Kourovka 18.48), but already proved: A. Iskra, 'Finite Orders of Products of Two Class Transpositions Divide 840', arXiv:2610.01793 (1 Oct 2026); the Lean proof says it uses Iskra's integer-chain method."
+  },
+  "mo-186923": {
+   "date": "2026-12-03",
+   "pr": 103654,
+   "evidence": [
+    "https://mathoverflow.net/questions/186923",
+    "https://oeis.org/A089676"
+   ],
+   "reason": "Disproof by showing a right-angle-free subset of {0,1}^7 has at most 9 < 2^{7/2} points. Right-angle-free subsets of the cube are the cubic acute sets of OEIS A089676, where a(7)=9 is recorded with optimality shown by D. Bevan (Electron. J. Combin. 13 (2006) #R12), so the n=7 counterexample to the literal statement was already known."
+  },
+  "mo-187168": {
+   "date": "2026-12-03",
+   "pr": 117414,
+   "evidence": [
+    "https://mathoverflow.net/questions/187168",
+    "https://arxiv.org/abs/1712.06360"
+   ],
+   "reason": "Disproof via the Arens algebra L^omega(0,1) acting by multiplication on itself with the L^2 inner product. Already in the literature: Schmüdgen, arXiv:1712.06360 (Dec 2017), Example 7 and Remark 8, notes that the Arens algebra has no character (citing Arens 1946) while it has nonzero positive functionals and its *-radical is {0}, i.e. it has faithful (unbounded) *-representations on pre-Hilbert spaces, which answers the question negatively."
+  },
+  "mo-283944": {
+   "date": "2026-12-03",
+   "pr": 62009,
+   "evidence": [
+    "https://mathoverflow.net/questions/283944",
+    "https://math.stackexchange.com/questions/2475002"
+   ],
+   "reason": "The question was cross-posted from Math.SE, where zhoraster's accepted answer (Oct 2017; the MO comments point to it as a complete answer) proves that for r > p > q > 1 with r prime some n has r | C(p^n, q^n). It uses Kummer/Lucas carries and Hensel lifting of multiplicative orders. Already solved before the proof."
+  },
+  "mo-316838": {
+   "date": "2026-12-03",
+   "pr": 119489,
+   "evidence": [
+    "https://mathoverflow.net/questions/316838"
+   ],
+   "reason": "Noam Elkies' comment on the question (Dec 2018, score 19) already gives the solution: well-order the antipodal pairs in type c and choose, by transfinite induction, a great circle through each uncovered pair avoiding the fewer than c earlier intersection points. This creates no triple point. The Lean proof formalizes exactly this choice-based transfinite construction."
+  },
+  "mo-345359": {
+   "date": "2026-12-03",
+   "pr": 112659,
+   "evidence": [
+    "https://mathoverflow.net/questions/345359"
+   ],
+   "reason": "The formal statement is the asker's Question 2 (in positive characteristic, is there always a solution of sum = product with all a_i nonzero?). It was settled in the thread itself in Nov 2019: damiano's comment suggested R = F_2, and the asker's Update 1 records that F_2 with n = 2 has only (0,0), so the answer is No. The disproof is exactly this example."
+  },
+  "mo-372419": {
+   "date": "2026-12-03",
+   "pr": 51091,
+   "evidence": [
+    "https://mathoverflow.net/questions/372419",
+    "https://math.stackexchange.com/questions/3003649",
+    "https://mathoverflow.net/questions/150472"
+   ],
+   "reason": "Answered before the proof. A comment links to the accepted Math.SE answer (Nov 2018), which gives exactly the proof's counterexample: the open upper half-plane together with the rational points of the x-axis is Baire but not completely metrizable. The earlier MO question 150472 (2013) also has an accepted negative answer by a cardinality argument."
+  },
+  "mo-38211": {
+   "date": "2026-12-03",
+   "pr": 121986,
+   "evidence": [
+    "https://mathoverflow.net/questions/38211"
+   ],
+   "reason": "The formal statement is the closed question quoted at the start of the post: infinitely many triples n, n+1, n+2 of sums of two squares. The post itself records that this is classical: it was raised in The Educational Times in 1903, and Hooley (J. Number Theory 5 (1973)) proved the general case of n, n+h, n+k. The proof is the classical identity family 4k^4+4k^2, k^2-type. The post's actual open question, which h-tuples occur infinitely often, is not formalized."
+  },
+  "mo-397935": {
+   "date": "2026-12-03",
+   "pr": 84715,
+   "evidence": [
+    "https://mathoverflow.net/questions/397935"
+   ],
+   "reason": "The question asks whether lower bounds on covering numbers of Hölder balls are known. The comments (2021) answer it from the standard literature: van der Vaart–Wellner, Weak Convergence and Empirical Processes (1996), Theorem 2.7.1, gives log N(eps) of order eps^{-n/alpha} for m = 1, and a comment reduces general m to components. They also sketch the packing construction. The proved bound, log_2 N >= m (L/(6 eps))^{n/alpha}-type, is this classical Kolmogorov–Tikhomirov-type estimate."
+  },
+  "mo-47591": {
+   "date": "2026-12-03",
+   "pr": 134688,
+   "evidence": [
+    "https://mathoverflow.net/questions/47591"
+   ],
+   "reason": "The formal statement, that the subgroup of GL_n(F) generated by involutions is exactly the det = +-1 subgroup, is classical. The post itself cites Gustafson–Halmos–Radjavi, 'Products of involutions', Linear Algebra Appl. 13 (1976), which proves the stronger statement that every such element is a product of at most four involutions. The answers add Djokovic–Malzan (1979). The asker's actual questions (how to prove GHR, history, other groups) are not formalized."
+  },
+  "mo-491662": {
+   "date": "2026-12-03",
+   "pr": 52558,
+   "evidence": [
+    "https://mathoverflow.net/questions/491662"
+   ],
+   "reason": "Answered on MO before the proof. In April 2025 an answer (following the asker's outline) proves that a compact metric space whose components are arcs or points embeds in the plane, combining the clopen-approximation lemma with Bing's method for chainable continua. A comment by Benjamin Vejnar also notes that Oversteegen's Lemma 2.1 and Theorem 2.2 (Pacific J. Math. 83 (1979)) already give it."
+  },
+  "mo-508648": {
+   "date": "2026-12-03",
+   "pr": 65826,
+   "evidence": [
+    "https://mathoverflow.net/questions/508648",
+    "https://arxiv.org/abs/2602.20143v2"
+   ],
+   "reason": "Solved before the proof. D. Zakharov, 'An isoperimetric inequality for word overlap', arXiv:2602.20143 (v1 23 Feb 2026, v2 3 Mar 2026), Theorem 1.1, gives alpha*beta*n <= (n/(n+1))^{n+1} < 1/e, i.e. |A||B| <= q^{2n}/(en). MO comments of March 2026 point to it as solving the question."
+  },
+  "mo-59210": {
+   "date": "2026-12-03",
+   "pr": 64347,
+   "evidence": [
+    "https://mathoverflow.net/questions/59210"
+   ],
+   "reason": "This is a textbook exercise (Garling, A Course in Galois Theory, Problem 3.7), solved in the thread in 2011. A comment gives the standard hint: with m = (2,x), I/mI has dimension k+1 over F_2. The asker replies 'Done', having completed the proof. The Lean proof is the same counting argument."
+  },
+  "mo-72189": {
+   "date": "2026-12-03",
+   "pr": 170872,
+   "evidence": [
+    "https://mathoverflow.net/questions/72189/once-differentiable-piecewise-degree-three-polynomials-on-triangulated-planar-d",
+    "https://arxiv.org/abs/2609.02424",
+    "https://arxiv.org/abs/2610.08470"
+   ],
+   "reason": "Strang's conjecture for C^1 cubic splines (that dim = 3V_B + 2V_I + 1 + sigma always) was disproved before the proof. X. Wu and J. Deng, 'Geometry-dependent rank defect in C^1 cubic spline space', arXiv:2609.02424 (2 Sep 2026), give an 18-triangle complex with no singular vertex and dimension 34. That matches the proof's 18-triangle, 13-vertex counterexample: 34 independent splines against a predicted 33. P. Potu, arXiv:2610.08470 (6 Oct 2026), gives a further symmetric counterexample. The formalization itself looks faithful."
+  },
+  "mo-85383": {
+   "date": "2026-12-03",
+   "pr": 110312,
+   "evidence": [
+    "https://mathoverflow.net/questions/85383",
+    "https://www.henrikbachmann.com/uploads/7/7/6/3/77634444/nonwolstenholmeprimes.pdf"
+   ],
+   "reason": "Settled just before the proof. H. Bachmann, 'There are infinitely many non-Wolstenholme and non-Wieferich primes' (note dated 27 Nov 2026), proves that infinitely many primes p do not divide the numerator of B_{p-3}, using Matsusaka's determinant method. The Lean proof (merged 1 Dec 2026) explicitly credits it and follows its public formalization."
+  },
+  "mo-98899": {
+   "date": "2026-12-03",
+   "pr": 136731,
+   "evidence": [
+    "https://mathoverflow.net/questions/98899"
+   ],
+   "reason": "The question's own update (Gil Kalai, 2012) records that the answer is No, by an 'embarrassingly simple' counterexample of Maria Chudnovsky and Paul Seymour; the remaining problem is a characterization. The formal statement is the original refuted question, and the proof just gives another small (5-vertex) counterexample."
+  },
+  "mo-100816": {
+   "date": "2026-12-03",
+   "pr": 170872,
+   "evidence": [
+    "https://mathoverflow.net/questions/100816",
+    "https://arxiv.org/abs/2605.25088"
+   ],
+   "reason": "Settled before the merge: Vishesh Jain, 'The size of the spanning-tree spectrum of simple graphs', arXiv:2605.25088 (24 May 2026), proves that the number of distinct spanning-tree counts of simple graphs on n vertices is at least exp(c n log n) for every c<1/4 and large n, which implies |A_n| = omega(k^n) for every k. The merged proof itself says it specializes Jain's argument."
+  },
+  "mo-107545": {
+   "date": "2026-12-03",
+   "pr": 170872,
+   "evidence": [
+    "https://mathoverflow.net/questions/107545",
+    "https://arxiv.org/abs/2504.10202"
+   ],
+   "reason": "Settled before the merge: Alexander Kalmynin, 'On additive irreducibility of multiplicative subgroups', arXiv:2504.10202 (2025), Theorem 1 (Lev-Sonn conjecture): if A-A = mu_d ∪ {0} in F_p then d=2 or 6; for the squares d=(p-1)/2, so only p=5 and p=13. The merged proof says it follows Kalmynin's polynomial method."
+  },
+  "mo-111770": {
+   "date": "2026-12-03",
+   "pr": 82204,
+   "evidence": [
+    "https://mathoverflow.net/questions/111770",
+    "https://oeis.org/A036039"
+   ],
+   "reason": "Not open: the formal statement only regroups the signed sum over permutations by cycle type, which is the classical count n!/prod(j^m_j m_j!) of permutations with a given cycle type (OEIS A036039, which the question itself cites, and the asker's own 2014 answer points to this relation)."
+  },
+  "mo-130208": {
+   "date": "2026-12-03",
+   "pr": 45980,
+   "evidence": [
+    "https://mathoverflow.net/questions/130208"
+   ],
+   "reason": "The formal negative answer (prefix words with Hamming distances from 1 to N force target dimension linear in N, even allowing rescaling) is the range obstruction already given in the 2013 MathOverflow answer: Hamming distances are bounded by the dimension, so such sets cannot be embedded into F_2^n with n much smaller than N."
+  },
+  "mo-142842": {
+   "date": "2026-12-03",
+   "pr": 95154,
+   "evidence": [
+    "https://mathoverflow.net/questions/142842",
+    "https://arxiv.org/abs/1312.7466"
+   ],
+   "reason": "Known before the question: non-inner automorphisms that preserve conjugacy classes of commuting pairs ('double class-preserving') were constructed by B. Neumann (Bull. Austral. Math. Soc. 1981) and F. Szechtman (Proc. AMS 2003), as recorded in Davydov, arXiv:1312.7466, Section 3.2 (e.g. G(sl(M)) with M = F_q^n, n >= 3)."
+  },
+  "mo-150684": {
+   "date": "2026-12-03",
+   "pr": 81112,
+   "evidence": [
+    "https://mathoverflow.net/questions/150684"
+   ],
+   "reason": "The formal disproof (a smooth plane map with H^1-null fibres that is not open) is exactly the counterexample (x,y) -> (x^2,y) given in Liangpan Li's 2021 answer on the question page, which also explains that Titus-Young needs a different hypothesis."
+  },
+  "mo-150703": {
+   "date": "2026-12-03",
+   "pr": 113581,
+   "evidence": [
+    "https://mathoverflow.net/questions/150703"
+   ],
+   "reason": "Textbook material, not open: the uniform completion of a (commutative) topological group is Hausdorff and complete, so completing it again changes nothing (Bourbaki, General Topology, Chapter III, as a comment on the question points out). In Mathlib, UniformSpace.Completion is Hausdorff by construction, and the proof is 26 lines."
+  },
+  "mo-160930": {
+   "date": "2026-12-03",
+   "pr": 41958,
+   "evidence": [
+    "https://mathoverflow.net/questions/160930"
+   ],
+   "reason": "Settled on the question page before the merge: a 2014 comment points to Ismail-Muldoon (eq. 5.1) and Rademacher's Topics in Analytic Number Theory, pp. 68-70, and a 2019 answer gives the Phragmen-Lindelof bound (|t||t+i|)^(sigma-1), which is at most |s|^(2(sigma-1)) for 1<sigma<2."
+  },
+  "mo-182626": {
+   "date": "2026-12-03",
+   "pr": 61732,
+   "evidence": [
+    "https://mathoverflow.net/questions/182626"
+   ],
+   "reason": "The formal statement proves exactly the example given in a May 2025 answer on the question page: H_{ij} = 1/(q+i+j-1) commutes with the Jacobi matrix T_{nn} = 2n(q+n-1), T_{n,n+1} = -n(q+n). The systematic-method part is not formalized."
+  },
+  "mo-185260": {
+   "date": "2026-12-03",
+   "pr": 116694,
+   "evidence": [
+    "https://mathoverflow.net/questions/185260"
+   ],
+   "reason": "The formal statement (some Alt(n) has generators whose whole Fibonacci sequence stays in one conjugacy class) is verified on the explicit Alt(17) example already posted in the 2014 comments on the question, credited there to Derek Holt and Moshe Noiman; the proof header says so."
+  },
+  "mo-185882": {
+   "date": "2026-12-03",
+   "pr": 75308,
+   "evidence": [
+    "https://mathoverflow.net/questions/185882"
+   ],
+   "reason": "Settled on the question page in 2019: an answer uses the Rayleigh-quotient (Hoffman-type) argument to show every independent set has size at most n(1-eps)/(2-eps), which is strictly less than (1-eps)n. That is exactly the formal disproof that size (1-eps)n is attained."
+  },
+  "mo-195550": {
+   "date": "2026-12-03",
+   "pr": 43292,
+   "evidence": [
+    "https://mathoverflow.net/questions/195550"
+   ],
+   "reason": "Not open: the formal statement is the question's own 2x2 block-inverse (Schur complement) formula applied twice, first to the pivot D and then to the inner 2x2 split of the Schur complement. This is the block-LU approach suggested in the only comment, and the proof is 26 lines."
+  },
+  "mo-203533": {
+   "date": "2026-12-03",
+   "pr": 25893,
+   "evidence": [
+    "https://mathoverflow.net/questions/203533",
+    "https://arxiv.org/abs/1109.1573"
+   ],
+   "reason": "The estimate is classical. Lines inside an m-set are the lines missing its complement of size s = q^2+q+1-m, and Stinson (arXiv:1109.1573, 2011, Lemma 1; a form of the Mullin-Vanstone bound) shows at most (q^3+q^2+q-qs)/(q+s) = qm/((q+1)^2-m) lines miss an s-set, which is exactly the formal upper bound f((q+1)^2-m) <= qm. The lower bound (m-1)/q comes from a pencil of lines through a point."
+  },
+  "mo-207068": {
+   "date": "2026-12-03",
+   "pr": 170262,
+   "evidence": [
+    "https://mathoverflow.net/questions/207068"
+   ],
+   "reason": "The formal claim refuted (every positive sequence occurs as the L^p norms of the derivatives, p != 2) is the naive reading, and its failure is exactly the 2015 answer on the question page: for p=4, integration by parts gives ||f'||_4^2 <= 3 ||f||_4 ||f''||_4. The formal disproof uses that inequality. The asker's actual interest (which sequences, e.g. A^n n^(n beta), are admissible) is not addressed."
   }
  },
  "reviewed": "2026-11-28"

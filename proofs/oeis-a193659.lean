@@ -109,9 +109,8 @@ theorem a_eq (n : ℕ) : (a n : ℤ) = A 0 n := by
   push_cast
   rw [← Finset.sum_range_reflect (fun k => (n.choose k : ℤ) * (r (k + 0) : ℤ))]
   refine Finset.sum_congr rfl fun k hk => ?_
-  have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   simp only [Nat.add_sub_cancel, Nat.add_zero]
-  rw [Nat.choose_symm hk']
+  rw [Nat.choose_symm (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
 
 end OMA.Helpers
 
@@ -124,17 +123,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193659.main := by
   have e3 : m + 4 - 3 = m + 1 := by omega
   have e4 : m + 4 - 4 = m := by omega
   rw [e1, e2, e3, e4, a_eq, a_eq, a_eq, a_eq, a_eq]
-  have p00 : A 0 (m + 1) = A 1 m + A 0 m := A_pascal 0 m
-  have p01 : A 0 (m + 2) = A 1 (m + 1) + A 0 (m + 1) := A_pascal 0 (m + 1)
-  have p02 : A 0 (m + 3) = A 1 (m + 2) + A 0 (m + 2) := A_pascal 0 (m + 2)
-  have p03 : A 0 (m + 4) = A 1 (m + 3) + A 0 (m + 3) := A_pascal 0 (m + 3)
-  have p10 : A 1 (m + 1) = A 2 m + A 1 m := A_pascal 1 m
-  have p11 : A 1 (m + 2) = A 2 (m + 1) + A 1 (m + 1) := A_pascal 1 (m + 1)
-  have p12 : A 1 (m + 3) = A 2 (m + 2) + A 1 (m + 2) := A_pascal 1 (m + 2)
-  have p20 : A 2 (m + 1) = A 3 m + A 2 m := A_pascal 2 m
-  have p21 : A 2 (m + 2) = A 3 (m + 1) + A 2 (m + 1) := A_pascal 2 (m + 1)
   have hrel := A_rel m
   push_cast
-  linear_combination hrel + p21 - ((m : ℤ) + 1) * p20 + p12 - ((m : ℤ) + 7) * p11
-    + 2 * ((m : ℤ) + 1) * p10 + p03 - ((m : ℤ) + 8) * p02 + (3 * (m : ℤ) + 10) * p01
-    - 2 * ((m : ℤ) + 1) * p00
+  linear_combination hrel + (A_pascal 2 (m + 1)) - ((m : ℤ) + 1) * (A_pascal 2 m) + (A_pascal 1 (m + 2)) - ((m : ℤ) + 7) * (A_pascal 1 (m + 1))
+    + 2 * ((m : ℤ) + 1) * (A_pascal 1 m) + (A_pascal 0 (m + 3)) - ((m : ℤ) + 8) * (A_pascal 0 (m + 2)) + (3 * (m : ℤ) + 10) * (A_pascal 0 (m + 1))
+    - 2 * ((m : ℤ) + 1) * (A_pascal 0 m)

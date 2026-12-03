@@ -194,16 +194,11 @@ private theorem cert24 : evenRoots 1107058 (inside 2200742 2200766) 22 2214116 =
   decide +kernel
 
 set_option maxRecDepth 100000 in
-private theorem cert26 : evenRoots 1207558 (inside 1610042 1610068) 22 2415116 = true := by
-  decide +kernel
 
 theorem even24 {n : ℕ} (ev : Even n) (h : n ≤ 2214116)
     (s : (∑ d ∈ n.properDivisors, d) = 1107058) : 2200742 ≤ n ∧ n ≤ 2200766 :=
   bounds ev h s (by decide) (by decide) cert24
 
-theorem even26 {n : ℕ} (ev : Even n) (h : n ≤ 2415116)
-    (s : (∑ d ∈ n.properDivisors, d) = 1207558) : 1610042 ≤ n ∧ n ≤ 1610068 :=
-  bounds ev h s (by decide) (by decide) cert26
 end AliquotSearch
 
 open Finset
@@ -286,9 +281,6 @@ theorem classify (n : ℕ) (h : (∑ d ∈ n.properDivisors, d) = 1107058) :
     (Even n ∧ n ≤ 2214116) ∨ ∃ r ≤ 12000, n = r*r :=
   classify_even (by decide : 0<1107058) (by decide) (by decide) (by norm_num1) h
 
-theorem classify26 (n : ℕ) (h : aliquot n = 1207558) :
-    (Even n ∧ n ≤ 2415116) ∨ ∃ r ≤ 12000, n = r*r :=
-  classify_even (by decide : 0<1207558) (by decide) (by decide) (by norm_num1) h
 
 end Marcus
 
@@ -419,23 +411,8 @@ theorem upperWitness : aliquot 2200766 = 1107058 :=
 private theorem ps {p : ℕ} (hp : p.Prime) : (∑ d ∈ p.divisors, d)=1+p := by
   rw [Nat.sum_divisors_eq_sum_properDivisors_add_self,Nat.sum_properDivisors_eq_one_iff_prime.mpr hp]
 
-private theorem from_sigma {n k u v : ℕ} (hn : u=n) (hv : v=k+n) (h : (∑ d ∈ u.divisors, d)=v) :
-    aliquot n = k := by
-  rw [hn,hv,Nat.sum_divisors_eq_sum_properDivisors_add_self] at h
-  exact Nat.add_right_cancel h
 
-theorem lowerWitness26 : aliquot 1610042 = 1207558 := by
-  apply from_sigma (u:=2*(7^3*2347)) (v:=3*(400*(1+2347))) (by decide) (by decide)
-  have h7 : (∑ d ∈ ((7:ℕ)^3).divisors, d)=400 := by
-    rw [Nat.sum_divisors_prime_pow (f:=fun x : ℕ => x) (k:=3) (by decide : Nat.Prime 7)]
-    decide
-  rw [(by norm_num : Nat.Coprime 2 (7^3*2347)).sum_divisors_mul,
-      (by norm_num : Nat.Coprime (7^3) 2347).sum_divisors_mul,h7,ps (by norm_num : Nat.Prime 2347),ps Nat.prime_two]
 
-theorem upperWitness26 : aliquot 1610068 = 1207558 := by
-  apply from_sigma (u:=4*402517) (v:=7*(1+402517)) (by decide) (by decide)
-  have h4 : (∑ d ∈ (4:ℕ).divisors, d)=7 := by decide
-  rw [(by norm_num : Nat.Coprime 4 402517).sum_divisors_mul, h4, ps (by norm_num : Nat.Prime 402517)]
 
 theorem extrema {k lo hi j : ℕ} (hk : 2≤k) (hj : hi-lo=j)
     (ld : aliquot lo=k) (hd : aliquot hi=k)
@@ -468,20 +445,10 @@ theorem bounds24 (n : ℕ) (s : aliquot n = 1107058) : 2200742 ≤ n ∧ n ≤ 2
       simp [z,aliquot] at s
     exact ((Square.checked r pos (by omega)).1 s).elim
 
-theorem bounds26 (n : ℕ) (s : aliquot n = 1207558) : 1610042 ≤ n ∧ n ≤ 1610068 := by
-  rcases classify26 n s with ⟨evenN, bound⟩ | ⟨r,bound,rfl⟩
-  · exact AliquotSearch.even26 evenN bound s
-  · have pos : 0<r := by
-      by_contra! h
-      have z : r=0 := by omega
-      simp [z,aliquot] at s
-    exact ((Square.checked r pos (by omega)).2 s).elim
 
 theorem source24 : a366110 1107058 = 24 ∧ 2 ≤ a 24 ∧ a 24 ≤ 1107058 :=
   extrema (by decide) (by decide) lowerWitness upperWitness bounds24
 
-theorem source26 : a366110 1207558 = 26 ∧ 2 ≤ a 26 ∧ a 26 ≤ 1207558 :=
-  extrema (by decide) (by decide) lowerWitness26 upperWitness26 bounds26
 end Marcus
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a365619.main) := by

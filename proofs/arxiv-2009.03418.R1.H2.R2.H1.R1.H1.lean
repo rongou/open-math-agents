@@ -13,13 +13,13 @@ one file. The final theorem is glue code connecting the OpenAI endpoint to the s
 
 namespace OAI
 
-theorem ite_eq_left {α : Sort _} {c : Prop} {_ : Decidable c} {a b : α} (h : c) :
+theorem Z203 {α : Sort _} {c : Prop} {_ : Decidable c} {a b : α} (h : c) :
     (if c then a else b) = a := if_pos h
 
-theorem ite_eq_right {α : Sort _} {c : Prop} {_ : Decidable c} {a b : α} (h : ¬c) :
+theorem Z137 {α : Sort _} {c : Prop} {_ : Decidable c} {a b : α} (h : ¬c) :
     (if c then a else b) = b := if_neg h
 
-theorem dite_eq_left {α : Sort _} {c : Prop} {_ : Decidable c} {a : c → α} {b : ¬c → α} (h : c) :
+theorem Z138 {α : Sort _} {c : Prop} {_ : Decidable c} {a : c → α} {b : ¬c → α} (h : c) :
     (if hc : c then a hc else b hc) = a h := dif_pos h
 
 end OAI
@@ -34,17 +34,17 @@ noncomputable section
 open scoped BigOperators Classical
 namespace Paper170
 
-def upperPairSum {α : Type*} [Fintype α] [LinearOrder α] (f : α → α → ℝ) : ℝ :=
+def Z23 {α : Type*} [Fintype α] [LinearOrder α] (f : α → α → ℝ) : ℝ :=
   ∑ i, ∑ p, if i < p then f i p else 0
 
-theorem upperPairSum_mul {α : Type*} [Fintype α] [LinearOrder α]
+theorem Z228 {α : Type*} [Fintype α] [LinearOrder α]
     (r : ℝ) (f : α → α → ℝ) :
-    upperPairSum (fun i p => r * f i p) = r * upperPairSum f := by
-  simp only [upperPairSum, Finset.mul_sum, mul_ite, mul_zero]
+    Z23 (fun i p => r * f i p) = r * Z23 f := by
+  simp only [Z23, Finset.mul_sum, mul_ite, mul_zero]
 
-theorem sum_symmetric_pair {α : Type*} [Fintype α] [LinearOrder α]
+theorem Z144 {α : Type*} [Fintype α] [LinearOrder α]
     (f : α → α → ℝ) (hsym : ∀ i p, f p i = f i p) (hdiag : ∀ i, f i i = 0) :
-    (∑ i, ∑ p, f i p) = 2 * upperPairSum f := by
+    (∑ i, ∑ p, f i p) = 2 * Z23 f := by
   have hpoint (i p : α) : f i p =
       (if i < p then f i p else 0) + (if p < i then f i p else 0) := by
     rcases lt_trichotomy i p with h | rfl | h
@@ -52,7 +52,7 @@ theorem sum_symmetric_pair {α : Type*} [Fintype α] [LinearOrder α]
     · simp [hdiag]
     · simp [h, not_lt_of_ge h.le]
   have hsum : (∑ i, ∑ p, f i p) =
-      upperPairSum f + ∑ i, ∑ p, if p < i then f i p else 0 := by
+      Z23 f + ∑ i, ∑ p, if p < i then f i p else 0 := by
     calc
       _ = ∑ i, ∑ p, ((if i < p then f i p else 0) +
           (if p < i then f i p else 0)) := by
@@ -61,10 +61,10 @@ theorem sum_symmetric_pair {α : Type*} [Fintype α] [LinearOrder α]
         apply Finset.sum_congr rfl
         intro p _
         exact hpoint i p
-      _ = _ := by simp only [upperPairSum, Finset.sum_add_distrib]
+      _ = _ := by simp only [Z23, Finset.sum_add_distrib]
   rw [hsum, Finset.sum_comm]
-  have he : (∑ p, ∑ i, if p < i then f i p else 0) = upperPairSum f := by
-    unfold upperPairSum
+  have he : (∑ p, ∑ i, if p < i then f i p else 0) = Z23 f := by
+    unfold Z23
     apply Finset.sum_congr rfl
     intro p _
     apply Finset.sum_congr rfl
@@ -73,22 +73,22 @@ theorem sum_symmetric_pair {α : Type*} [Fintype α] [LinearOrder α]
   rw [he]
   ring
 
-theorem sum_symmetric_quad {α : Type*} [Fintype α] [LinearOrder α]
+theorem Z218 {α : Type*} [Fintype α] [LinearOrder α]
     (f : α → α → α → α → ℝ)
     (hfirst : ∀ i p k q, f p i k q = f i p k q)
     (hsecond : ∀ i p k q, f i p q k = f i p k q)
     (hdiag₁ : ∀ i k q, f i i k q = 0) (hdiag₂ : ∀ i p k, f i p k k = 0) :
     (∑ i, ∑ p, ∑ k, ∑ q, f i p k q) =
-      4 * upperPairSum (fun i p => upperPairSum (f i p)) := by
+      4 * Z23 (fun i p => Z23 (f i p)) := by
   have hs (i p : α) : (∑ k, ∑ q, f p i k q) = ∑ k, ∑ q, f i p k q := by
     simp only [hfirst]
   have hd (i : α) : (∑ k, ∑ q, f i i k q) = 0 := by simp [hdiag₁]
-  rw [sum_symmetric_pair _ hs hd]
+  rw [Z144 _ hs hd]
   have he : (fun i p => ∑ k, ∑ q, f i p k q) =
-      (fun i p => 2 * upperPairSum (f i p)) := by
+      (fun i p => 2 * Z23 (f i p)) := by
     funext i p
-    exact sum_symmetric_pair _ (hsecond i p) (hdiag₂ i p)
-  rw [he, upperPairSum_mul]
+    exact Z144 _ (hsecond i p) (hdiag₂ i p)
+  rw [he, Z228]
   ring
 
 end Paper170
@@ -106,29 +106,29 @@ open Polynomial
 open scoped BigOperators
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-def nodePolynomial (node : ι → ℝ) : ℝ[X] := ∏ i, (X-C (node i))
+def Z46 (node : ι → ℝ) : ℝ[X] := ∏ i, (X-C (node i))
 
-def derivativeAtNode (node : ι → ℝ) (i : ι) : ℝ :=
-  (nodePolynomial node).derivative.eval (node i)
+def Z1 (node : ι → ℝ) (i : ι) : ℝ :=
+  (Z46 node).derivative.eval (node i)
 
-theorem derivativeAtNode_eq_prod (node : ι → ℝ) (i : ι) :
-    derivativeAtNode node i = ∏ j ∈ Finset.univ.erase i, (node i-node j) := by
-  unfold derivativeAtNode nodePolynomial
+theorem Z89 (node : ι → ℝ) (i : ι) :
+    Z1 node i = ∏ j ∈ Finset.univ.erase i, (node i-node j) := by
+  unfold Z1 Z46
   change (Lagrange.nodal Finset.univ node).derivative.eval (node i) = _
   rw [Lagrange.eval_nodal_derivative_eval_node_eq (Finset.mem_univ i), Lagrange.eval_nodal]
 
-theorem derivativeAtNode_ne_zero (node : ι → ℝ) (hn : Function.Injective node) (i : ι) :
-    derivativeAtNode node i ≠ 0 := by
-  rw [derivativeAtNode_eq_prod]
+theorem Z56 (node : ι → ℝ) (hn : Function.Injective node) (i : ι) :
+    Z1 node i ≠ 0 := by
+  rw [Z89]
   apply Finset.prod_ne_zero_iff.mpr
   intro j hj
   apply sub_ne_zero.mpr
   intro hij
   exact (Finset.mem_erase.mp hj).1 (hn hij).symm
 
-theorem node_polynomial_moment (node : ι → ℝ) (hn : Function.Injective node)
+theorem Z181 (node : ι → ℝ) (hn : Function.Injective node)
     (P : ℝ[X]) (hP : P.degree < (Fintype.card ι - 1 : ℕ)) :
-    (∑ i, P.eval (node i) / derivativeAtNode node i) = 0 := by
+    (∑ i, P.eval (node i) / Z1 node i) = 0 := by
   by_cases hcard : Fintype.card ι = 0
   · have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hcard
     simp
@@ -136,15 +136,15 @@ theorem node_polynomial_moment (node : ι → ℝ) (hn : Function.Injective node
     hP.trans_le (by exact_mod_cast Nat.sub_le (Fintype.card ι) 1)
   have he := Lagrange.coeff_eq_sum (s := Finset.univ) (v := node) hn.injOn hp'
   rw [Finset.card_univ, coeff_eq_zero_of_degree_lt hP] at he
-  simpa only [Finset.card_univ, derivativeAtNode_eq_prod] using he.symm
+  simpa only [Finset.card_univ, Z89] using he.symm
 
-theorem node_power_moment (node : ι → ℝ) (hn : Function.Injective node)
+theorem Z98 (node : ι → ℝ) (hn : Function.Injective node)
     (k : ℕ) (hk : k+1 < Fintype.card ι) :
-    (∑ i, node i ^ k / derivativeAtNode node i) = 0 := by
+    (∑ i, node i ^ k / Z1 node i) = 0 := by
   have hdeg : (X^k : ℝ[X]).degree < (Fintype.card ι - 1 : ℕ) := by
     rw [degree_X_pow]
     exact_mod_cast (show k < Fintype.card ι-1 by omega)
-  simpa only [eval_pow, eval_X] using node_polynomial_moment node hn (X^k) hdeg
+  simpa only [eval_pow, eval_X] using Z181 node hn (X^k) hdeg
 
 end Zarankiewicz
 
@@ -171,78 +171,78 @@ namespace Paper170
 abbrev Poly2 := MvPolynomial (Fin 2) ℝ
 abbrev Poly4 := MvPolynomial (Fin 4) ℝ
 
-def nodeWeight {ι : Type*} [Fintype ι] (node : ι → ℝ) (i : ι) : ℝ :=
-  (Zarankiewicz.derivativeAtNode node i)⁻¹
+def Z5 {ι : Type*} [Fintype ι] (node : ι → ℝ) (i : ι) : ℝ :=
+  (Zarankiewicz.Z1 node i)⁻¹
 
-def omittedNodePolynomial {ι : Type*} [Fintype ι] [DecidableEq ι]
+def Z37 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (node : ι → ℝ) (i : ι) : Polynomial ℝ :=
   ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (node j))
 
-def rectangle (a b : ℕ) : Submodule ℝ Poly2 :=
+def Z18 (a b : ℕ) : Submodule ℝ Poly2 :=
   MvPolynomial.degreesLE ℝ (Fin 2)
     (Multiset.replicate a 0 + Multiset.replicate b 1)
 
 def box4 (d : ℕ) : Submodule ℝ Poly4 :=
   MvPolynomial.degreesLE ℝ (Fin 4) (d • (Finset.univ : Finset (Fin 4)).val)
 
-def swapFirstPair : Poly4 →ₗ[ℝ] Poly4 :=
+def Z13 : Poly4 →ₗ[ℝ] Poly4 :=
   (MvPolynomial.rename (Equiv.swap (0 : Fin 4) 1)).toLinearMap
 
-def swapSecondPair : Poly4 →ₗ[ℝ] Poly4 :=
+def Z17 : Poly4 →ₗ[ℝ] Poly4 :=
   (MvPolynomial.rename (Equiv.swap (2 : Fin 4) 3)).toLinearMap
 
-def endpointSymmetricSpace (s : ℕ) : Submodule ℝ Poly4 :=
-  box4 (s - 2) ⊓ LinearMap.ker (swapFirstPair - LinearMap.id) ⊓
-    LinearMap.ker (swapSecondPair - LinearMap.id)
+def Z0 (s : ℕ) : Submodule ℝ Poly4 :=
+  box4 (s - 2) ⊓ LinearMap.ker (Z13 - LinearMap.id) ⊓
+    LinearMap.ker (Z17 - LinearMap.id)
 
-def evalTwo (u v : ℝ) : Poly2 →ₗ[ℝ] ℝ :=
+def Z14 (u v : ℝ) : Poly2 →ₗ[ℝ] ℝ :=
   (MvPolynomial.aeval ![u, v]).toLinearMap
 
-def evalFour (x u y v : ℝ) : Poly4 →ₗ[ℝ] ℝ :=
+def Z7 (x u y v : ℝ) : Poly4 →ₗ[ℝ] ℝ :=
   (MvPolynomial.aeval ![x, u, y, v]).toLinearMap
 
 /-- The manuscript's one-based L_s, translated to zero-based Fin indices. -/
-def evenTriangle (s : ℕ) : Finset (Fin (2 * s) × Fin (2 * s)) :=
+def Z32 (s : ℕ) : Finset (Fin (2 * s) × Fin (2 * s)) :=
   Finset.univ.filter fun pq =>
     (pq.1.val < s ∧ pq.2 < pq.1) ∨ (s ≤ pq.1.val ∧ pq.1 < pq.2)
 
-abbrev EvenTriangleCoord (s : ℕ) := ↥(evenTriangle s)
+abbrev Z11 (s : ℕ) := ↥(Z32 s)
 
-def triangleEvaluation (s a b : ℕ) (node : Fin (2 * s) → ℝ) :
-    rectangle a b →ₗ[ℝ] (EvenTriangleCoord s → ℝ) :=
+def Z61 (s a b : ℕ) (node : Fin (2 * s) → ℝ) :
+    Z18 a b →ₗ[ℝ] (Z11 s → ℝ) :=
   LinearMap.pi fun pq =>
-    (evalTwo (node pq.val.1) (node pq.val.2)).comp (rectangle a b).subtype
+    (Z14 (node pq.val.1) (node pq.val.2)).comp (Z18 a b).subtype
 
-def halfOrder {ι : Type*} (order : LinearOrder ι) (p q : ι) : ℝ :=
+def Z38 {ι : Type*} (order : LinearOrder ι) (p q : ι) : ℝ :=
   letI := order
   if p < q then 1 / 2 else if q < p then -(1 / 2) else 0
 
-def weightedPairing {ι : Type*} [Fintype ι]
+def Z15 {ι : Type*} [Fintype ι]
     (node : ι → ℝ) (K : ι → ι → ℝ) (A B : Poly2) : ℝ :=
   ∑ p, ∑ q, K p q * (node p - node q) /
-    (Zarankiewicz.derivativeAtNode node p * Zarankiewicz.derivativeAtNode node q) *
-    evalTwo (node p) (node q) A * evalTwo (node p) (node q) B
+    (Zarankiewicz.Z1 node p * Zarankiewicz.Z1 node q) *
+    Z14 (node p) (node q) A * Z14 (node p) (node q) B
 
-def orderPairing {ι : Type*} [Fintype ι]
+def Z21 {ι : Type*} [Fintype ι]
     (node : ι → ℝ) (order : LinearOrder ι) (A B : Poly2) : ℝ :=
-  weightedPairing node (halfOrder order) A B
+  Z15 node (Z38 order) A B
 
-abbrev CrossingTensor (n : ℕ) := Fin n → Fin n → Fin n → Fin n → ℝ
+abbrev Z2 (n : ℕ) := Fin n → Fin n → Fin n → Fin n → ℝ
 
-def chainBoundary {n : ℕ} (z : Fin n → Fin n → ℝ) (v : Fin n) : ℝ :=
+def Z116 {n : ℕ} (z : Fin n → Fin n → ℝ) (v : Fin n) : ℝ :=
   (∑ i, z i v) - ∑ p, z v p
 
-def chainPairing {n : ℕ} (J : CrossingTensor n)
+def Z182 {n : ℕ} (J : Z2 n)
     (z z' : Fin n → Fin n → ℝ) : ℝ :=
   ∑ i, ∑ p, ∑ k, ∑ q, J i p k q * z i p * z' k q
 
-def polynomialTest {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+def Z24 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (H : Poly4) : ℝ :=
-  ∑ i, ∑ p, ∑ k, ∑ q, J i p k q * nodeWeight node i * nodeWeight node p *
-    nodeWeight node k * nodeWeight node q * evalFour (node i) (node p) (node k) (node q) H
+  ∑ i, ∑ p, ∑ k, ∑ q, J i p k q * Z5 node i * Z5 node p *
+    Z5 node k * Z5 node q * Z7 (node i) (node p) (node k) (node q) H
 
 /-- Canonical orientation within each edge; the two edges remain ordered. -/
-def supportedPairs {n : ℕ} (J : CrossingTensor n) :
+def Z50 {n : ℕ} (J : Z2 n) :
     Finset ((Fin n × Fin n) × (Fin n × Fin n)) :=
   Finset.univ.filter fun a =>
     a.1.1 < a.1.2 ∧ a.2.1 < a.2.2 ∧
@@ -250,66 +250,66 @@ def supportedPairs {n : ℕ} (J : CrossingTensor n) :
     a.1.2 ≠ a.2.1 ∧ a.1.2 ≠ a.2.2 ∧
     J a.1.1 a.1.2 a.2.1 a.2.2 ≠ 0
 
-abbrev SupportCoord {n : ℕ} (J : CrossingTensor n) := ↥(supportedPairs J)
+abbrev Z48 {n : ℕ} (J : Z2 n) := ↥(Z50 J)
 
-def supportEvaluation {n : ℕ} (s : ℕ) (node : Fin n → ℝ) (J : CrossingTensor n) :
-    endpointSymmetricSpace s →ₗ[ℝ] (SupportCoord J → ℝ) :=
-  LinearMap.pi fun a => (evalFour (node a.val.1.1) (node a.val.1.2)
-    (node a.val.2.1) (node a.val.2.2)).comp (endpointSymmetricSpace s).subtype
+def Z4 {n : ℕ} (s : ℕ) (node : Fin n → ℝ) (J : Z2 n) :
+    Z0 s →ₗ[ℝ] (Z48 J → ℝ) :=
+  LinearMap.pi fun a => (Z7 (node a.val.1.1) (node a.val.1.2)
+    (node a.val.2.1) (node a.val.2.2)).comp (Z0 s).subtype
 
 /-- C=(x-y)(x-v)(u-y)(u-v), with coordinates x,u,y,v. -/
-def collisionFactor : Poly4 :=
+def Z6 : Poly4 :=
   (MvPolynomial.X 0 - MvPolynomial.X 2) *
   (MvPolynomial.X 0 - MvPolynomial.X 3) *
   (MvPolynomial.X 1 - MvPolynomial.X 2) *
   (MvPolynomial.X 1 - MvPolynomial.X 3)
 
 /-- The complete six-difference product in the source's stated order. -/
-def fullDifference : Poly4 :=
+def Z34 : Poly4 :=
   (MvPolynomial.X 0 - MvPolynomial.X 1) *
-  (MvPolynomial.X 2 - MvPolynomial.X 3) * collisionFactor
+  (MvPolynomial.X 2 - MvPolynomial.X 3) * Z6
 
 /-- Substitute x=y=t, leaving u,v as the two variables. -/
-def vertexSpecialization (t : ℝ) : Poly4 →ₐ[ℝ] Poly2 :=
+def Z8 (t : ℝ) : Poly4 →ₐ[ℝ] Poly2 :=
   MvPolynomial.aeval ![MvPolynomial.C t, MvPolynomial.X 0,
     MvPolynomial.C t, MvPolynomial.X 1]
 
 /-- Substitute y=x, leaving x,u,v as three variables. -/
-def diagonalSpecialization : Poly4 →ₐ[ℝ] MvPolynomial (Fin 3) ℝ :=
+def Z16 : Poly4 →ₐ[ℝ] MvPolynomial (Fin 3) ℝ :=
   MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1,
     MvPolynomial.X 0, MvPolynomial.X 2]
 
-def supportDiagonal {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
-    (a : SupportCoord J) : ℝ :=
+def Z91 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n)
+    (a : Z48 J) : ℝ :=
   J a.val.1.1 a.val.1.2 a.val.2.1 a.val.2.2 *
-    nodeWeight node a.val.1.1 * nodeWeight node a.val.1.2 *
-    nodeWeight node a.val.2.1 * nodeWeight node a.val.2.2 *
-    evalFour (node a.val.1.1) (node a.val.1.2) (node a.val.2.1) (node a.val.2.2)
-      fullDifference
+    Z5 node a.val.1.1 * Z5 node a.val.1.2 *
+    Z5 node a.val.2.1 * Z5 node a.val.2.2 *
+    Z7 (node a.val.1.1) (node a.val.1.2) (node a.val.2.1) (node a.val.2.2)
+      Z34
 
-def supportBilinear {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n) :
-    LinearMap.BilinForm ℝ (SupportCoord J → ℝ) :=
-  Matrix.toBilin' (Matrix.diagonal (supportDiagonal node J))
+def Z44 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n) :
+    LinearMap.BilinForm ℝ (Z48 J → ℝ) :=
+  Matrix.toBilin' (Matrix.diagonal (Z91 node J))
 
-def weightedChain {n : ℕ} (node : Fin n → ℝ) (a b : ℕ) (i p : Fin n) : ℝ :=
-  nodeWeight node i * nodeWeight node p * node i ^ a * node p ^ b
+def Z70 {n : ℕ} (node : Fin n → ℝ) (a b : ℕ) (i p : Fin n) : ℝ :=
+  Z5 node i * Z5 node p * node i ^ a * node p ^ b
 
-def collisionFactors : Fin 4 → Poly4 :=
+def Z25 : Fin 4 → Poly4 :=
   ![MvPolynomial.X 0 - MvPolynomial.X 2,
     MvPolynomial.X 0 - MvPolynomial.X 3,
     MvPolynomial.X 1 - MvPolynomial.X 2,
     MvPolynomial.X 1 - MvPolynomial.X 3]
 
-def liftUnivariate (i : Fin 4) (U : Polynomial ℝ) : Poly4 :=
+def Z74 (i : Fin 4) (U : Polynomial ℝ) : Poly4 :=
   Polynomial.aeval (MvPolynomial.X i) U
 
-def liftBivariate (i j : Fin 4) (B : Poly2) : Poly4 :=
+def Z90 (i j : Fin 4) (B : Poly2) : Poly4 :=
   MvPolynomial.aeval ![MvPolynomial.X i, MvPolynomial.X j] B
 
-def localTestPolynomial (P : Poly4) (U V : Polynomial ℝ) (B : Poly2) : Poly4 :=
+def Z12 (P : Poly4) (U V : Polynomial ℝ) (B : Poly2) : Poly4 :=
   P * (MvPolynomial.X 1 - MvPolynomial.X 3) *
     (MvPolynomial.X 1 - MvPolynomial.X 2) * (MvPolynomial.X 3 - MvPolynomial.X 0) *
-    liftUnivariate 0 U * liftUnivariate 2 V * liftBivariate 1 3 B
+    Z74 0 U * Z74 2 V * Z90 1 3 B
 
 end Paper170
 
@@ -325,118 +325,118 @@ namespace Zarankiewicz
 open PolynomialModule
 variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 
-def Bounded (k : ℕ) (p : PolynomialModule ℝ W) : Prop :=
+def Z33 (k : ℕ) (p : PolynomialModule ℝ W) : Prop :=
   ∀ n, k ≤ n → p.coeff n = 0
 
-theorem bounded_zero (k : ℕ) : Bounded k (0 : PolynomialModule ℝ W) := by
+theorem Z139 (k : ℕ) : Z33 k (0 : PolynomialModule ℝ W) := by
   intro n hn
   simp
 
-theorem bounded_mono {k l : ℕ} {p : PolynomialModule ℝ W}
-    (hp : Bounded k p) (hkl : k ≤ l) : Bounded l p :=
+theorem Z240 {k l : ℕ} {p : PolynomialModule ℝ W}
+    (hp : Z33 k p) (hkl : k ≤ l) : Z33 l p :=
   fun n hn => hp n (hkl.trans hn)
 
-theorem bounded_add {k : ℕ} {p q : PolynomialModule ℝ W}
-    (hp : Bounded k p) (hq : Bounded k q) : Bounded k (p + q) := by
+theorem Z204 {k : ℕ} {p q : PolynomialModule ℝ W}
+    (hp : Z33 k p) (hq : Z33 k q) : Z33 k (p + q) := by
   intro n hn
   simp [hp n hn, hq n hn]
 
-theorem bounded_sub {k : ℕ} {p q : PolynomialModule ℝ W}
-    (hp : Bounded k p) (hq : Bounded k q) : Bounded k (p - q) := by
+theorem Z231 {k : ℕ} {p q : PolynomialModule ℝ W}
+    (hp : Z33 k p) (hq : Z33 k q) : Z33 k (p - q) := by
   intro n hn
   change p.coeff n - q.coeff n = 0
   rw [hp n hn, hq n hn, sub_self]
 
-theorem bounded_single {k n : ℕ} (hn : n < k) (w : W) :
-    Bounded k (single ℝ n w) := by
+theorem Z234 {k n : ℕ} (hn : n < k) (w : W) :
+    Z33 k (single ℝ n w) := by
   intro j hj
   simp [show n ≠ j by omega]
 
-theorem bounded_zero_iff (p : PolynomialModule ℝ W) : Bounded 0 p ↔ p = 0 := by
+theorem Z110 (p : PolynomialModule ℝ W) : Z33 0 p ↔ p = 0 := by
   constructor
   · intro h
     ext n
     exact h n (Nat.zero_le n)
   · rintro rfl
-    exact bounded_zero 0
+    exact Z139 0
 
-def mulRoot (t : ℝ) (p : PolynomialModule ℝ W) : PolynomialModule ℝ W :=
+def Z36 (t : ℝ) (p : PolynomialModule ℝ W) : PolynomialModule ℝ W :=
   (Polynomial.X - Polynomial.C t) • p
 
-theorem mulRoot_coeff_zero (t : ℝ) (p : PolynomialModule ℝ W) :
-    (mulRoot t p).coeff 0 = -t • p.coeff 0 := by
-  unfold mulRoot
+theorem Z219 (t : ℝ) (p : PolynomialModule ℝ W) :
+    (Z36 t p).coeff 0 = -t • p.coeff 0 := by
+  unfold Z36
   rw [sub_smul]
   change (((Polynomial.X : Polynomial ℝ) • p).coeff 0 -
     (Polynomial.C t • p).coeff 0) = _
   simp [← Polynomial.monomial_one_one_eq_X, ← Polynomial.monomial_zero_left]
 
-theorem mulRoot_coeff_succ (t : ℝ) (p : PolynomialModule ℝ W) (n : ℕ) :
-    (mulRoot t p).coeff (n+1) = p.coeff n - t • p.coeff (n+1) := by
-  unfold mulRoot
+theorem Z51 (t : ℝ) (p : PolynomialModule ℝ W) (n : ℕ) :
+    (Z36 t p).coeff (n+1) = p.coeff n - t • p.coeff (n+1) := by
+  unfold Z36
   rw [sub_smul]
   change (((Polynomial.X : Polynomial ℝ) • p).coeff (n+1) -
     (Polynomial.C t • p).coeff (n+1)) = _
   simp [← Polynomial.monomial_one_one_eq_X, ← Polynomial.monomial_zero_left]
 
-theorem eval_mulRoot (t u : ℝ) (p : PolynomialModule ℝ W) :
-    eval u (mulRoot t p) = (u-t) • eval u p := by
-  simp [mulRoot]
+theorem Z183 (t u : ℝ) (p : PolynomialModule ℝ W) :
+    eval u (Z36 t p) = (u-t) • eval u p := by
+  simp [Z36]
 
-theorem bounded_mulRoot {k : ℕ} {p : PolynomialModule ℝ W}
-    (t : ℝ) (hp : Bounded k p) : Bounded (k+1) (mulRoot t p) := by
+theorem Z194 {k : ℕ} {p : PolynomialModule ℝ W}
+    (t : ℝ) (hp : Z33 k p) : Z33 (k+1) (Z36 t p) := by
   intro n hn
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
-  rw [mulRoot_coeff_succ, hp j (by omega), hp (j+1) (by omega)]
+  rw [Z51, hp j (by omega), hp (j+1) (by omega)]
   simp
 
-theorem eq_constant_of_bounded_one {p : PolynomialModule ℝ W} (hp : Bounded 1 p) :
+theorem Z145 {p : PolynomialModule ℝ W} (hp : Z33 1 p) :
     p = single ℝ 0 (p.coeff 0) := by
   ext n
   cases n with
   | zero => simp
   | succ n => simp [hp (n+1) (by omega)]
 
-theorem exists_mulRoot_of_eval_zero (t : ℝ) (k : ℕ) (p : PolynomialModule ℝ W)
-    (hp : Bounded (k+1) p) (he : eval t p = 0) :
-    ∃ q, Bounded k q ∧ mulRoot t q = p := by
+theorem Z71 (t : ℝ) (k : ℕ) (p : PolynomialModule ℝ W)
+    (hp : Z33 (k+1) p) (he : eval t p = 0) :
+    ∃ q, Z33 k q ∧ Z36 t q = p := by
   induction k generalizing p with
   | zero =>
-    have hc := eq_constant_of_bounded_one hp
+    have hc := Z145 hp
     have hz : p.coeff 0 = 0 := by
       rw [hc] at he
       simpa only [eval_single, pow_zero, one_smul] using he
-    refine ⟨0, bounded_zero 0, ?_⟩
+    refine ⟨0, Z139 0, ?_⟩
     have hp0 : p = 0 := hc.trans (by rw [hz, single_zero])
-    simp [mulRoot, hp0]
+    simp [Z36, hp0]
   | succ k ih =>
     let q₀ := single ℝ k (p.coeff (k+1))
-    have hq₀ : Bounded (k+1) q₀ := bounded_single (by omega) _
-    let r := p - mulRoot t q₀
-    have hr : Bounded (k+1) r := by
+    have hq₀ : Z33 (k+1) q₀ := Z234 (by omega) _
+    let r := p - Z36 t q₀
+    have hr : Z33 (k+1) r := by
       intro n hn
       rcases eq_or_lt_of_le hn with rfl | hn'
-      · change p.coeff (k+1) - (mulRoot t q₀).coeff (k+1) = 0
-        rw [mulRoot_coeff_succ]
+      · change p.coeff (k+1) - (Z36 t q₀).coeff (k+1) = 0
+        rw [Z51]
         simp [q₀]
-      · exact bounded_sub hp (bounded_mulRoot t hq₀) n (by omega)
-    have er : eval t r = 0 := by simp [r, eval_mulRoot, he]
+      · exact Z231 hp (Z194 t hq₀) n (by omega)
+    have er : eval t r = 0 := by simp [r, Z183, he]
     obtain ⟨q, hq, eq⟩ := ih r hr er
-    refine ⟨q + q₀, bounded_add (bounded_mono hq (by omega)) hq₀, ?_⟩
+    refine ⟨q + q₀, Z204 (Z240 hq (by omega)) hq₀, ?_⟩
     change (Polynomial.X - Polynomial.C t) • (q + q₀) = p
     rw [smul_add]
-    change mulRoot t q + mulRoot t q₀ = p
+    change Z36 t q + Z36 t q₀ = p
     rw [eq]
     exact sub_add_cancel p _
 
-theorem eq_zero_of_mulRoot_eq_zero (t : ℝ) (k : ℕ) (p : PolynomialModule ℝ W)
-    (hp : Bounded k p) (he : mulRoot t p = 0) : p = 0 := by
+theorem Z75 (t : ℝ) (k : ℕ) (p : PolynomialModule ℝ W)
+    (hp : Z33 k p) (he : Z36 t p = 0) : p = 0 := by
   induction k with
-  | zero => exact (bounded_zero_iff p).mp hp
+  | zero => exact (Z110 p).mp hp
   | succ k ih =>
     have hc : p.coeff k = 0 := by
       have hh := congrArg (fun q : PolynomialModule ℝ W => q.coeff (k+1)) he
-      rw [mulRoot_coeff_succ, hp (k+1) (by omega)] at hh
+      rw [Z51, hp (k+1) (by omega)] at hh
       simpa using hh
     apply ih
     intro n hn
@@ -446,13 +446,13 @@ theorem eq_zero_of_mulRoot_eq_zero (t : ℝ) (k : ℕ) (p : PolynomialModule ℝ
 
 variable {ι : Type*}
 
-def constrained (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule ℝ W)
+def Z232 (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule ℝ W)
     (k : ℕ) : Submodule ℝ (PolynomialModule ℝ Z) where
-  carrier := {p | Bounded k p ∧ ∀ i, Z.subtype (eval (node i) p) ∈ U i}
-  zero_mem' := ⟨bounded_zero k, by simp⟩
+  carrier := {p | Z33 k p ∧ ∀ i, Z.subtype (eval (node i) p) ∈ U i}
+  zero_mem' := ⟨Z139 k, by simp⟩
   add_mem' := by
     intro p q hp hq
-    refine ⟨bounded_add hp.1 hq.1, ?_⟩
+    refine ⟨Z204 hp.1 hq.1, ?_⟩
     intro i
     simpa using (U i).add_mem (hp.2 i) (hq.2 i)
   smul_mem' := by
@@ -466,13 +466,13 @@ def constrained (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule 
 
 variable (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule ℝ W)
 
-def constrainedCoefficients (k : ℕ) : constrained U node Z k →ₗ[ℝ] (Fin k → Z) where
+def Z92 (k : ℕ) : Z232 U node Z k →ₗ[ℝ] (Fin k → Z) where
   toFun p n := p.val.coeff n
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem constrainedCoefficients_injective (k : ℕ) :
-    Function.Injective (constrainedCoefficients U node Z k) := by
+theorem Z97 (k : ℕ) :
+    Function.Injective (Z92 U node Z k) := by
   intro p q he
   apply Subtype.ext
   apply PolynomialModule.ext
@@ -483,9 +483,9 @@ theorem constrainedCoefficients_injective (k : ℕ) :
   · rw [p.property.1 n (by omega), q.property.1 n (by omega)]
 
 instance constrained_finiteDimensional [FiniteDimensional ℝ W] (k : ℕ) :
-    FiniteDimensional ℝ (constrained U node Z k) :=
-  FiniteDimensional.of_injective (constrainedCoefficients U node Z k)
-    (constrainedCoefficients_injective U node Z k)
+    FiniteDimensional ℝ (Z232 U node Z k) :=
+  FiniteDimensional.of_injective (Z92 U node Z k)
+    (Z97 U node Z k)
 
 end Zarankiewicz
 
@@ -502,25 +502,25 @@ open scoped BigOperators
 variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 variable {ι : Type*}
 
-theorem eq_zero_of_node_roots (node : ι → ℝ) (hn : Function.Injective node)
-    (s : Finset ι) (p : PolynomialModule ℝ W) (hp : Bounded s.card p)
+theorem Z196 (node : ι → ℝ) (hn : Function.Injective node)
+    (s : Finset ι) (p : PolynomialModule ℝ W) (hp : Z33 s.card p)
     (he : ∀ i ∈ s, eval (node i) p = 0) : p = 0 := by
   classical
   induction s using Finset.induction_on generalizing p with
-  | empty => exact (bounded_zero_iff p).mp hp
+  | empty => exact (Z110 p).mp hp
   | @insert a s ha ih =>
-    have hp' : Bounded (s.card+1) p := by simpa [Finset.card_insert_of_notMem ha] using hp
-    obtain ⟨q, hq, eq⟩ := exists_mulRoot_of_eval_zero (node a) s.card p hp'
+    have hp' : Z33 (s.card+1) p := by simpa [Finset.card_insert_of_notMem ha] using hp
+    obtain ⟨q, hq, eq⟩ := Z71 (node a) s.card p hp'
       (he a (Finset.mem_insert_self a s))
     have hqe : ∀ i ∈ s, eval (node i) q = 0 := by
       intro i hi
       have h := he i (Finset.mem_insert_of_mem hi)
-      rw [← eq, eval_mulRoot] at h
+      rw [← eq, Z183] at h
       have hia : node i - node a ≠ 0 := sub_ne_zero.mpr (fun e => ha (hn e ▸ hi))
       exact (smul_eq_zero.mp h).resolve_left hia
     have hq0 := ih q hq hqe
     rw [← eq, hq0]
-    simp [mulRoot]
+    simp [Z36]
 
 variable [Fintype ι]
 variable (U : ι → Submodule ℝ W) (node : ι → ℝ) (Z : Submodule ℝ W)
@@ -537,33 +537,33 @@ noncomputable section
 namespace Zarankiewicz
 open PolynomialModule
 
-abbrev BiPoly := PolynomialModule ℝ (PolynomialModule ℝ ℝ)
+abbrev Z53 := PolynomialModule ℝ (PolynomialModule ℝ ℝ)
 
-def biCoeff (p : BiPoly) (a b : ℕ) : ℝ := (p.coeff a).coeff b
+def Z84 (p : Z53) (a b : ℕ) : ℝ := (p.coeff a).coeff b
 
-def biEval (u v : ℝ) : BiPoly →ₗ[ℝ] ℝ := (eval v).comp (eval u)
+def Z88 (u v : ℝ) : Z53 →ₗ[ℝ] ℝ := (eval v).comp (eval u)
 
-def BiBounded (r s : ℕ) (p : BiPoly) : Prop :=
-  Bounded r p ∧ ∀ a, Bounded s (p.coeff a)
+def Z47 (r s : ℕ) (p : Z53) : Prop :=
+  Z33 r p ∧ ∀ a, Z33 s (p.coeff a)
 
-def flattenBi : BiPoly ≃ₗ[ℝ] (ℕ × ℕ →₀ ℝ) :=
+def Z85 : Z53 ≃ₗ[ℝ] (ℕ × ℕ →₀ ℝ) :=
   ((coeffLinearEquiv ℝ ℝ).trans
     (Finsupp.mapRange.linearEquiv (coeffLinearEquiv ℝ ℝ))).trans
     (Finsupp.curryLinearEquiv ℝ).symm
 
-theorem flattenBi_apply (p : BiPoly) (a b : ℕ) : flattenBi p (a,b) = biCoeff p a b := rfl
+theorem Z195 (p : Z53) (a b : ℕ) : Z85 p (a,b) = Z84 p a b := rfl
 
-def swapBi : BiPoly ≃ₗ[ℝ] BiPoly :=
-  (flattenBi.trans (Finsupp.mapDomain.linearEquiv ℝ ℝ (Equiv.prodComm ℕ ℕ))).trans
-    flattenBi.symm
+def Z62 : Z53 ≃ₗ[ℝ] Z53 :=
+  (Z85.trans (Finsupp.mapDomain.linearEquiv ℝ ℝ (Equiv.prodComm ℕ ℕ))).trans
+    Z85.symm
 
-theorem biCoeff_swap (p : BiPoly) (a b : ℕ) : biCoeff (swapBi p) a b = biCoeff p b a := by
-  rw [← flattenBi_apply]
-  change flattenBi (flattenBi.symm _) (a,b) = _
+theorem Z99 (p : Z53) (a b : ℕ) : Z84 (Z62 p) a b = Z84 p b a := by
+  rw [← Z195]
+  change Z85 (Z85.symm _) (a,b) = _
   rw [LinearEquiv.apply_symm_apply]
-  exact Finsupp.mapDomain_equiv_apply (flattenBi p) (a,b)
+  exact Finsupp.mapDomain_equiv_apply (Z85 p) (a,b)
 
-theorem bi_ext {p q : BiPoly} (h : ∀ a b, biCoeff p a b = biCoeff q a b) : p = q := by
+theorem Z242 {p q : Z53} (h : ∀ a b, Z84 p a b = Z84 q a b) : p = q := by
   apply PolynomialModule.ext
   apply Finsupp.ext
   intro a
@@ -571,20 +571,20 @@ theorem bi_ext {p q : BiPoly} (h : ∀ a b, biCoeff p a b = biCoeff q a b) : p =
   apply Finsupp.ext
   exact h a
 
-theorem swapBi_swapBi (p : BiPoly) : swapBi (swapBi p) = p := by
-  apply bi_ext
+theorem Z237 (p : Z53) : Z62 (Z62 p) = p := by
+  apply Z242
   intro a b
-  rw [biCoeff_swap, biCoeff_swap]
+  rw [Z99, Z99]
 
-theorem swapBi_single (a b : ℕ) (c : ℝ) :
-    swapBi (single ℝ a (single ℝ b c)) = single ℝ b (single ℝ a c) := by
-  apply bi_ext
+theorem Z238 (a b : ℕ) (c : ℝ) :
+    Z62 (single ℝ a (single ℝ b c)) = single ℝ b (single ℝ a c) := by
+  apply Z242
   intro i j
-  rw [biCoeff_swap]
-  simp [biCoeff, Finsupp.single_apply]
+  rw [Z99]
+  simp [Z84, Finsupp.single_apply]
   split_ifs <;> simp_all
 
-theorem biEval_swap (p : BiPoly) (u v : ℝ) : biEval u v (swapBi p) = biEval v u p := by
+theorem Z205 (p : Z53) (u v : ℝ) : Z88 u v (Z62 p) = Z88 v u p := by
   induction p using PolynomialModule.induction_linear with
   | zero => simp
   | add p q hp hq => simp only [map_add, hp, hq]
@@ -593,37 +593,37 @@ theorem biEval_swap (p : BiPoly) (u v : ℝ) : biEval u v (swapBi p) = biEval v 
     | zero => simp
     | add p q hp hq => simp only [single_add, map_add, hp, hq]
     | single b c =>
-      rw [swapBi_single]
-      simp [biEval, eval_single, smul_eq_mul]
+      rw [Z238]
+      simp [Z88, eval_single, smul_eq_mul]
       ring
 
-theorem biBounded_swap {r s : ℕ} {p : BiPoly} (hp : BiBounded r s p) :
-    BiBounded s r (swapBi p) := by
+theorem Z76 {r s : ℕ} {p : Z53} (hp : Z47 r s p) :
+    Z47 s r (Z62 p) := by
   constructor
   · intro a ha
     apply PolynomialModule.ext
     apply Finsupp.ext
     intro b
-    change biCoeff (swapBi p) a b = 0
-    rw [biCoeff_swap]
+    change Z84 (Z62 p) a b = 0
+    rw [Z99]
     exact hp.2 b a ha
   · intro a b hb
-    change biCoeff (swapBi p) a b = 0
-    rw [biCoeff_swap]
-    simp [biCoeff, hp.1 b hb]
+    change Z84 (Z62 p) a b = 0
+    rw [Z99]
+    simp [Z84, hp.1 b hb]
 
-def boundedSpace (k : ℕ) : Submodule ℝ (PolynomialModule ℝ ℝ) where
-  carrier := {p | Bounded k p}
-  zero_mem' := bounded_zero k
-  add_mem' := bounded_add
+def Z86 (k : ℕ) : Submodule ℝ (PolynomialModule ℝ ℝ) where
+  carrier := {p | Z33 k p}
+  zero_mem' := Z139 k
+  add_mem' := Z204
   smul_mem' := by
     intro c p hp n hn
     change c • p.coeff n = 0
     rw [hp n hn, smul_zero]
 
-theorem coefficients_of_mulRoot {W : Type*} [AddCommGroup W] [Module ℝ W]
+theorem Z170 {W : Type*} [AddCommGroup W] [Module ℝ W]
     (Z : Submodule ℝ W) (t : ℝ) (k : ℕ) (q : PolynomialModule ℝ W)
-    (hq : Bounded k q) (hc : ∀ n, (mulRoot t q).coeff n ∈ Z) :
+    (hq : Z33 k q) (hc : ∀ n, (Z36 t q).coeff n ∈ Z) :
     ∀ n, q.coeff n ∈ Z := by
   have aux : ∀ d n, k-n = d → q.coeff n ∈ Z := by
     intro d
@@ -635,33 +635,33 @@ theorem coefficients_of_mulRoot {W : Type*} [AddCommGroup W] [Module ℝ W]
     | succ d ih =>
       intro n hn
       have hh := Z.add_mem (hc (n+1)) (Z.smul_mem t (ih (n+1) (by omega)))
-      simpa only [mulRoot_coeff_succ, sub_add_cancel] using hh
+      simpa only [Z51, sub_add_cancel] using hh
   intro n
   exact aux (k-n) n rfl
 
-theorem bi_factor_row (r s : ℕ) (p : BiPoly) (hp : BiBounded (r+1) s p)
+theorem Z217 (r s : ℕ) (p : Z53) (hp : Z47 (r+1) s p)
     (t : ℝ) (hz : eval t p = 0) :
-    ∃ q : BiPoly, BiBounded r s q ∧ mulRoot t q = p := by
-  obtain ⟨q, hq, he⟩ := exists_mulRoot_of_eval_zero t r p hp.1 hz
+    ∃ q : Z53, Z47 r s q ∧ Z36 t q = p := by
+  obtain ⟨q, hq, he⟩ := Z71 t r p hp.1 hz
   refine ⟨q, ⟨hq, ?_⟩, he⟩
-  apply coefficients_of_mulRoot (boundedSpace s) t r q hq
+  apply Z170 (Z86 s) t r q hq
   intro n
   rw [he]
   exact hp.2 n
 
-theorem biEval_mulRoot (t u v : ℝ) (p : BiPoly) :
-    biEval u v (mulRoot t p) = (u-t) * biEval u v p := by
-  change eval v (eval u (mulRoot t p)) = _
-  rw [eval_mulRoot, _root_.map_smul]
+theorem Z57 (t u v : ℝ) (p : Z53) :
+    Z88 u v (Z36 t p) = (u-t) * Z88 u v p := by
+  change eval v (eval u (Z36 t p)) = _
+  rw [Z183, _root_.map_smul]
   rfl
 
-theorem bounded_eval_outer {r s : ℕ} {p : BiPoly} (hp : BiBounded r s p) (u : ℝ) :
-    Bounded s (eval u p) := by
-  change eval u p ∈ boundedSpace s
-  change p.coeff.sum (fun a c => u^a • c) ∈ boundedSpace s
+theorem Z146 {r s : ℕ} {p : Z53} (hp : Z47 r s p) (u : ℝ) :
+    Z33 s (eval u p) := by
+  change eval u p ∈ Z86 s
+  change p.coeff.sum (fun a c => u^a • c) ∈ Z86 s
   apply Submodule.sum_mem
   intro a ha
-  exact (boundedSpace s).smul_mem (u^a) (hp.2 a)
+  exact (Z86 s).smul_mem (u^a) (hp.2 a)
 
 end Zarankiewicz
 
@@ -674,51 +674,51 @@ namespace OAI
 namespace Zarankiewicz
 open Finset
 
-def lowerTriangle (s : ℕ) : Finset (ℕ × ℕ) :=
+def Z159 (s : ℕ) : Finset (ℕ × ℕ) :=
   ((Icc 1 (s+1)) ×ˢ (Icc 1 (s+1))).filter (fun z => z.2 < z.1)
 
-def upperTriangle (s : ℕ) : Finset (ℕ × ℕ) :=
+def Z160 (s : ℕ) : Finset (ℕ × ℕ) :=
   ((Icc (s+2) (2*s+1)) ×ˢ (Icc (s+2) (2*s+1))).filter (fun z => z.1 < z.2)
 
-def twoTriangle (s : ℕ) : Finset (ℕ × ℕ) := lowerTriangle s ∪ upperTriangle s
+def Z93 (s : ℕ) : Finset (ℕ × ℕ) := Z159 s ∪ Z160 s
 
-theorem mem_lowerTriangle (s p q : ℕ) :
-    (p,q) ∈ lowerTriangle s ↔ 1 ≤ q ∧ q < p ∧ p ≤ s+1 := by
-  simp only [lowerTriangle, mem_filter, mem_product, mem_Icc]
+theorem Z223 (s p q : ℕ) :
+    (p,q) ∈ Z159 s ↔ 1 ≤ q ∧ q < p ∧ p ≤ s+1 := by
+  simp only [Z159, mem_filter, mem_product, mem_Icc]
   omega
 
-theorem mem_upperTriangle (s p q : ℕ) :
-    (p,q) ∈ upperTriangle s ↔ s+1 < p ∧ p < q ∧ q ≤ 2*s+1 := by
-  simp only [upperTriangle, mem_filter, mem_product, mem_Icc]
+theorem Z224 (s p q : ℕ) :
+    (p,q) ∈ Z160 s ↔ s+1 < p ∧ p < q ∧ q ≤ 2*s+1 := by
+  simp only [Z160, mem_filter, mem_product, mem_Icc]
   omega
 
-theorem mem_twoTriangle (s p q : ℕ) :
-    (p,q) ∈ twoTriangle s ↔
+theorem Z54 (s p q : ℕ) :
+    (p,q) ∈ Z93 s ↔
       (1 ≤ q ∧ q < p ∧ p ≤ s+1) ∨ (s+1 < p ∧ p < q ∧ q ≤ 2*s+1) := by
-  rw [twoTriangle, mem_union, mem_lowerTriangle, mem_upperTriangle]
+  rw [Z93, mem_union, Z223, Z224]
 
-def triangleRelabel (s k : ℕ) : ℕ := if k ≤ s then s+1+k else k-s+1
+def Z10 (s k : ℕ) : ℕ := if k ≤ s then s+1+k else k-s+1
 
-theorem triangleRelabel_injective_on (s : ℕ) :
-    Set.InjOn (triangleRelabel s) (Set.Icc 1 (2*s-1)) := by
+theorem Z126 (s : ℕ) :
+    Set.InjOn (Z10 s) (Set.Icc 1 (2*s-1)) := by
   intro p hp q hq he
   simp only [Set.mem_Icc] at hp hq
-  unfold triangleRelabel at he
+  unfold Z10 at he
   split_ifs at he <;> omega
 
-theorem triangleRelabel_range (s k : ℕ) (hk : k ∈ Icc 1 (2*s-1)) :
-    triangleRelabel s k ∈ Icc 1 (2*s+1) ∧
-      triangleRelabel s k ≠ s+1 ∧ triangleRelabel s k ≠ 1 := by
+theorem Z197 (s k : ℕ) (hk : k ∈ Icc 1 (2*s-1)) :
+    Z10 s k ∈ Icc 1 (2*s+1) ∧
+      Z10 s k ≠ s+1 ∧ Z10 s k ≠ 1 := by
   simp only [mem_Icc] at hk ⊢
-  unfold triangleRelabel
+  unfold Z10
   split_ifs <;> omega
 
-theorem relabel_twoTriangle (s : ℕ) (hs : 1 ≤ s) (p q : ℕ)
-    (hpq : (p,q) ∈ twoTriangle (s-1)) :
-    (triangleRelabel s q, triangleRelabel s p) ∈ twoTriangle s ∧
-      triangleRelabel s q ≠ s+1 ∧ triangleRelabel s p ≠ 1 := by
-  rw [mem_twoTriangle] at hpq ⊢
-  unfold triangleRelabel
+theorem Z211 (s : ℕ) (hs : 1 ≤ s) (p q : ℕ)
+    (hpq : (p,q) ∈ Z93 (s-1)) :
+    (Z10 s q, Z10 s p) ∈ Z93 s ∧
+      Z10 s q ≠ s+1 ∧ Z10 s p ≠ 1 := by
+  rw [Z54] at hpq ⊢
+  unfold Z10
   split_ifs <;> omega
 
 end Zarankiewicz
@@ -732,25 +732,25 @@ namespace Zarankiewicz
 open PolynomialModule
 open Finset
 
-theorem eq_zero_of_roots_injOn {W : Type*} [AddCommGroup W] [Module ℝ W]
+theorem Z100 {W : Type*} [AddCommGroup W] [Module ℝ W]
     (node : ℕ → ℝ) (S : Finset ℕ) (hn : Set.InjOn node (S : Set ℕ))
-    (p : PolynomialModule ℝ W) (hp : Bounded S.card p)
+    (p : PolynomialModule ℝ W) (hp : Z33 S.card p)
     (he : ∀ i ∈ S, eval (node i) p = 0) : p = 0 := by
   let x : S → ℝ := fun i => node i.val
   have hx : Function.Injective x := by
     intro i j hij
     exact Subtype.ext (hn i.property j.property hij)
-  apply eq_zero_of_node_roots x hx Finset.univ p
+  apply Z196 x hx Finset.univ p
   · simpa using hp
   · intro i hi
     exact he i.val i.property
 
-theorem twoTriangle_unisolvent (s : ℕ) (node : ℕ → ℝ)
-    (hn : Set.InjOn node (Set.Icc 1 (2*s+1))) (p : BiPoly)
-    (hp : BiBounded s s p)
-    (hv : ∀ a b, (a,b) ∈ twoTriangle s → biEval (node a) (node b) p = 0) : p = 0 := by
+theorem Z184 (s : ℕ) (node : ℕ → ℝ)
+    (hn : Set.InjOn node (Set.Icc 1 (2*s+1))) (p : Z53)
+    (hp : Z47 s s p)
+    (hv : ∀ a b, (a,b) ∈ Z93 s → Z88 (node a) (node b) p = 0) : p = 0 := by
   induction s generalizing node p with
-  | zero => exact (bounded_zero_iff p).mp hp.1
+  | zero => exact (Z110 p).mp hp.1
   | succ k ih =>
     have node_ne : ∀ a b, a ∈ Icc 1 (2*(k+1)+1) → b ∈ Icc 1 (2*(k+1)+1) →
         a ≠ b → node a ≠ node b := by
@@ -759,83 +759,83 @@ theorem twoTriangle_unisolvent (s : ℕ) (node : ℕ → ℝ)
         (by simpa only [mem_Icc, Set.mem_Icc] using hb) he)
 
     have hrow : eval (node (k+2)) p = 0 := by
-      apply eq_zero_of_roots_injOn node (Icc 1 (k+1))
+      apply Z100 node (Icc 1 (k+1))
       · intro a ha b hb he
         apply hn _ _ he <;> simp only [mem_coe, mem_Icc, Set.mem_Icc] at * <;> omega
-      · simpa using bounded_eval_outer hp (node (k+2))
+      · simpa using Z146 hp (node (k+2))
       · intro q hq
         apply hv (k+2) q
-        rw [mem_twoTriangle]
+        rw [Z54]
         simp only [mem_Icc] at hq
         left
         omega
-    obtain ⟨p₁, hp₁, he₁⟩ := bi_factor_row k (k+1) p hp (node (k+2)) hrow
+    obtain ⟨p₁, hp₁, he₁⟩ := Z217 k (k+1) p hp (node (k+2)) hrow
 
-    have hcol : eval (node 1) (swapBi p₁) = 0 := by
-      apply eq_zero_of_roots_injOn node (Icc 2 (k+1))
+    have hcol : eval (node 1) (Z62 p₁) = 0 := by
+      apply Z100 node (Icc 2 (k+1))
       · intro a ha b hb he
         apply hn _ _ he <;> simp only [mem_coe, mem_Icc, Set.mem_Icc] at * <;> omega
-      · simpa using bounded_eval_outer (biBounded_swap hp₁) (node 1)
+      · simpa using Z146 (Z76 hp₁) (node 1)
       · intro a ha
-        change biEval (node 1) (node a) (swapBi p₁) = 0
-        rw [biEval_swap]
-        have hpa : biEval (node a) (node 1) p = 0 := by
+        change Z88 (node 1) (node a) (Z62 p₁) = 0
+        rw [Z205]
+        have hpa : Z88 (node a) (node 1) p = 0 := by
           apply hv
-          rw [mem_twoTriangle]
+          rw [Z54]
           simp only [mem_Icc] at ha
           left
           omega
-        rw [← he₁, biEval_mulRoot] at hpa
+        rw [← he₁, Z57] at hpa
         apply (mul_eq_zero.mp hpa).resolve_left
         apply sub_ne_zero.mpr
         apply node_ne a (k+2) <;> simp only [mem_Icc] at * <;> omega
-    obtain ⟨r, hr, her⟩ := bi_factor_row k k (swapBi p₁) (biBounded_swap hp₁) (node 1) hcol
+    obtain ⟨r, hr, her⟩ := Z217 k k (Z62 p₁) (Z76 hp₁) (node 1) hcol
 
-    let y : ℕ → ℝ := fun i => node (triangleRelabel (k+1) i)
+    let y : ℕ → ℝ := fun i => node (Z10 (k+1) i)
     have hyrange : ∀ a, a ∈ Icc 1 (2*k+1) →
-        triangleRelabel (k+1) a ∈ Icc 1 (2*(k+1)+1) ∧
-          triangleRelabel (k+1) a ≠ k+2 ∧ triangleRelabel (k+1) a ≠ 1 := by
+        Z10 (k+1) a ∈ Icc 1 (2*(k+1)+1) ∧
+          Z10 (k+1) a ≠ k+2 ∧ Z10 (k+1) a ≠ 1 := by
       intro a ha
       simpa only [show k+1+1 = k+2 from rfl] using
-        triangleRelabel_range (k+1) a (by simp only [mem_Icc] at *; omega)
+        Z197 (k+1) a (by simp only [mem_Icc] at *; omega)
     have hyn : Set.InjOn y (Set.Icc 1 (2*k+1)) := by
       intro a ha b hb he
       have ha' : a ∈ Icc 1 (2*k+1) := by simpa only [mem_Icc, Set.mem_Icc] using ha
       have hb' : b ∈ Icc 1 (2*k+1) := by simpa only [mem_Icc, Set.mem_Icc] using hb
-      apply triangleRelabel_injective_on (k+1)
+      apply Z126 (k+1)
       · simp only [Set.mem_Icc] at *
         omega
       · simp only [Set.mem_Icc] at *
         omega
       · exact hn (by simpa only [Set.mem_Icc, mem_Icc] using (hyrange a ha').1)
           (by simpa only [Set.mem_Icc, mem_Icc] using (hyrange b hb').1) he
-    have hrv : ∀ a b, (a,b) ∈ twoTriangle k → biEval (y a) (y b) r = 0 := by
+    have hrv : ∀ a b, (a,b) ∈ Z93 k → Z88 (y a) (y b) r = 0 := by
       intro a b hab
       have ha : a ∈ Icc 1 (2*k+1) := by
-        rw [mem_twoTriangle] at hab
+        rw [Z54] at hab
         simp only [mem_Icc]
         omega
       have hb : b ∈ Icc 1 (2*k+1) := by
-        rw [mem_twoTriangle] at hab
+        rw [Z54] at hab
         simp only [mem_Icc]
         omega
-      have hpattern := relabel_twoTriangle (k+1) (by omega) a b (by simpa using hab)
-      have hval := hv (triangleRelabel (k+1) b) (triangleRelabel (k+1) a) hpattern.1
-      rw [← he₁, biEval_mulRoot] at hval
-      have hfirst : node (triangleRelabel (k+1) b) - node (k+2) ≠ 0 :=
+      have hpattern := Z211 (k+1) (by omega) a b (by simpa using hab)
+      have hval := hv (Z10 (k+1) b) (Z10 (k+1) a) hpattern.1
+      rw [← he₁, Z57] at hval
+      have hfirst : node (Z10 (k+1) b) - node (k+2) ≠ 0 :=
         sub_ne_zero.mpr (node_ne _ _ (hyrange b hb).1 (by simp) (hyrange b hb).2.1)
       have hp₁val := (mul_eq_zero.mp hval).resolve_left hfirst
-      have hswap : p₁ = swapBi (mulRoot (node 1) r) := by rw [her, swapBi_swapBi]
-      rw [hswap, biEval_swap, biEval_mulRoot] at hp₁val
+      have hswap : p₁ = Z62 (Z36 (node 1) r) := by rw [her, Z237]
+      rw [hswap, Z205, Z57] at hp₁val
       apply (mul_eq_zero.mp hp₁val).resolve_left
       exact sub_ne_zero.mpr (node_ne _ _ (hyrange a ha).1 (by simp) (hyrange a ha).2.2)
     have hr0 := ih y hyn r hr hrv
     have hp₁0 : p₁ = 0 := by
-      apply swapBi.injective
+      apply Z62.injective
       rw [← her, hr0]
-      simp [mulRoot]
+      simp [Z36]
     rw [← he₁, hp₁0]
-    simp [mulRoot]
+    simp [Z36]
 
 end Zarankiewicz
 
@@ -857,56 +857,56 @@ noncomputable section
 
 namespace Paper170
 
-theorem rectangle_membership (a b : ℕ) (P : Poly2) :
-    P ∈ rectangle a b ↔ P.degreeOf 0 ≤ a ∧ P.degreeOf 1 ≤ b := by
+theorem Z27 (a b : ℕ) (P : Poly2) :
+    P ∈ Z18 a b ↔ P.degreeOf 0 ≤ a ∧ P.degreeOf 1 ≤ b := by
   change P.degrees ≤ _ ↔ _
   rw [Multiset.le_iff_count]
   simp [← MvPolynomial.degreeOf_def, Fin.forall_fin_two, Multiset.count_replicate]
 
-theorem box4_membership (d : ℕ) (P : Poly4) :
+theorem Z40 (d : ℕ) (P : Poly4) :
     P ∈ box4 d ↔ ∀ i, P.degreeOf i ≤ d := by
   change P.degrees ≤ _ ↔ _
   rw [Multiset.le_iff_count]
   simp [← MvPolynomial.degreeOf_def]
 
-theorem symmetric_space_membership (s : ℕ) (P : Poly4) :
-    P ∈ endpointSymmetricSpace s ↔
-      (∀ i, P.degreeOf i ≤ s - 2) ∧ swapFirstPair P = P ∧ swapSecondPair P = P := by
-  simp [endpointSymmetricSpace, box4_membership, sub_eq_zero, and_assoc]
+theorem Z3 (s : ℕ) (P : Poly4) :
+    P ∈ Z0 s ↔
+      (∀ i, P.degreeOf i ≤ s - 2) ∧ Z13 P = P ∧ Z17 P = P := by
+  simp [Z0, Z40, sub_eq_zero, and_assoc]
 
-theorem weight_nonzero {ι : Type*} [Fintype ι] (node : ι → ℝ)
-    (hn : Function.Injective node) (i : ι) : nodeWeight node i ≠ 0 := by
+theorem Z77 {ι : Type*} [Fintype ι] (node : ι → ℝ)
+    (hn : Function.Injective node) (i : ι) : Z5 node i ≠ 0 := by
   classical
-  exact inv_ne_zero (Zarankiewicz.derivativeAtNode_ne_zero node hn i)
+  exact inv_ne_zero (Zarankiewicz.Z56 node hn i)
 
-theorem omitted_node_weight {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem Z212 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (node : ι → ℝ) (hn : Function.Injective node) (i p : ι) (hip : i ≠ p) :
-    (node p - node i) * nodeWeight node p =
-      ((omittedNodePolynomial node i).derivative.eval (node p))⁻¹ := by
-  have hF : Zarankiewicz.nodePolynomial node =
-      (Polynomial.X - Polynomial.C (node i)) * omittedNodePolynomial node i :=
+    (node p - node i) * Z5 node p =
+      ((Z37 node i).derivative.eval (node p))⁻¹ := by
+  have hF : Zarankiewicz.Z46 node =
+      (Polynomial.X - Polynomial.C (node i)) * Z37 node i :=
     Lagrange.nodal_eq_mul_nodal_erase (Finset.mem_univ i)
-  have hzero : (omittedNodePolynomial node i).eval (node p) = 0 :=
+  have hzero : (Z37 node i).eval (node p) = 0 :=
     Lagrange.eval_nodal_at_node (Finset.mem_erase.mpr ⟨hip.symm, Finset.mem_univ p⟩)
-  have hd : Zarankiewicz.derivativeAtNode node p = (node p - node i) *
-      (omittedNodePolynomial node i).derivative.eval (node p) := by
-    rw [Zarankiewicz.derivativeAtNode, hF, Polynomial.derivative_mul]
+  have hd : Zarankiewicz.Z1 node p = (node p - node i) *
+      (Z37 node i).derivative.eval (node p) := by
+    rw [Zarankiewicz.Z1, hF, Polynomial.derivative_mul]
     simp [hzero]
   have hdiff : node p - node i ≠ 0 := sub_ne_zero.mpr (hn.ne hip.symm)
-  rw [nodeWeight, hd, mul_inv, ← mul_assoc, mul_inv_cancel₀ hdiff, one_mul]
+  rw [Z5, hd, mul_inv, ← mul_assoc, mul_inv_cancel₀ hdiff, one_mul]
 
-theorem weighted_chain_boundary {n : ℕ} (node : Fin n → ℝ)
+theorem Z94 {n : ℕ} (node : Fin n → ℝ)
     (hn : Function.Injective node) (a b : ℕ) (ha : a + 1 < n) (hb : b + 1 < n) :
-    ∀ v, chainBoundary (weightedChain node a b) v = 0 := by
-  have hsum (k : ℕ) (hk : k + 1 < n) : ∑ i, nodeWeight node i * node i ^ k = 0 := by
-    simpa only [nodeWeight, div_eq_mul_inv, mul_comm] using
-      Zarankiewicz.node_power_moment node hn k (by simpa using hk)
-  have hz (i p : Fin n) : weightedChain node a b i p =
-      (nodeWeight node i * node i ^ a) * (nodeWeight node p * node p ^ b) := by
-    unfold weightedChain
+    ∀ v, Z116 (Z70 node a b) v = 0 := by
+  have hsum (k : ℕ) (hk : k + 1 < n) : ∑ i, Z5 node i * node i ^ k = 0 := by
+    simpa only [Z5, div_eq_mul_inv, mul_comm] using
+      Zarankiewicz.Z98 node hn k (by simpa using hk)
+  have hz (i p : Fin n) : Z70 node a b i p =
+      (Z5 node i * node i ^ a) * (Z5 node p * node p ^ b) := by
+    unfold Z70
     ring
   intro v
-  simp only [chainBoundary, hz, ← Finset.sum_mul, ← Finset.mul_sum, hsum a ha, hsum b hb,
+  simp only [Z116, hz, ← Finset.sum_mul, ← Finset.mul_sum, hsum a ha, hsum b hb,
     zero_mul, mul_zero, sub_self]
 
 end Paper170
@@ -921,14 +921,14 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem degreeOf_mul_bound {i : Fin 4} {P Q : Poly4} {a b : ℕ}
+theorem Z22 {i : Fin 4} {P Q : Poly4} {a b : ℕ}
     (hP : P.degreeOf i ≤ a) (hQ : Q.degreeOf i ≤ b) : (P*Q).degreeOf i ≤ a+b :=
   (MvPolynomial.degreeOf_mul_le i P Q).trans (Nat.add_le_add hP hQ)
 
-theorem degreeOf_liftUnivariate (i k : Fin 4) (U : Polynomial ℝ) :
-    (liftUnivariate i U).degreeOf k ≤ if k=i then U.natDegree else 0 := by
+theorem Z95 (i k : Fin 4) (U : Polynomial ℝ) :
+    (Z74 i U).degreeOf k ≤ if k=i then U.natDegree else 0 := by
   classical
-  unfold liftUnivariate
+  unfold Z74
   conv_lhs => rw [← Polynomial.sum_monomial_eq U, Polynomial.sum, map_sum]
   apply (MvPolynomial.degreeOf_sum_le k _ _).trans
   apply Finset.sup_le
@@ -939,63 +939,63 @@ theorem degreeOf_liftUnivariate (i k : Fin 4) (U : Polynomial ℝ) :
   by_cases h : k=i
   · subst k
     simpa using Polynomial.le_natDegree_of_mem_supp a ha
-  · simp only [ite_eq_right h, MvPolynomial.degreeOf_X_pow_of_ne a h]
+  · simp only [Z137 h, MvPolynomial.degreeOf_X_pow_of_ne a h]
     exact Nat.le_refl 0
 
-theorem liftBivariate_eq_rename (i j : Fin 4) (B : Poly2) :
-    liftBivariate i j B = MvPolynomial.rename ![i,j] B := by
+theorem Z171 (i j : Fin 4) (B : Poly2) :
+    Z90 i j B = MvPolynomial.rename ![i,j] B := by
   have hf : (MvPolynomial.X ∘ (![i,j] : Fin 2 → Fin 4)) =
       (![MvPolynomial.X i, MvPolynomial.X j] : Fin 2 → Poly4) := by
     funext k
     fin_cases k <;> rfl
-  simp only [liftBivariate, MvPolynomial.rename_eq_aeval, hf]
+  simp only [Z90, MvPolynomial.rename_eq_aeval, hf]
 
-theorem degreeOf_rename_zero {σ : Type*} (f : σ → Fin 4) (B : MvPolynomial σ ℝ)
+theorem Z117 {σ : Type*} (f : σ → Fin 4) (B : MvPolynomial σ ℝ)
     (k : Fin 4) (hk : ∀i, f i ≠ k) : (MvPolynomial.rename f B).degreeOf k = 0 := by
   by_contra h
   obtain ⟨i, _, hi⟩ := MvPolynomial.mem_vars_rename f B
     (MvPolynomial.mem_vars_iff_degreeOf_ne_zero.mpr h)
   exact hk i hi
 
-theorem degreeOf_liftBivariate13 (B : Poly2) (k : Fin 4) :
-    (liftBivariate 1 3 B).degreeOf k = ![0,B.degreeOf 0,0,B.degreeOf 1] k := by
+theorem Z161 (B : Poly2) (k : Fin 4) :
+    (Z90 1 3 B).degreeOf k = ![0,B.degreeOf 0,0,B.degreeOf 1] k := by
   have hi : Function.Injective (![1,3] : Fin 2 → Fin 4) := by
     intro a b h
     fin_cases a <;> fin_cases b <;> simp at h ⊢
-  rw [liftBivariate_eq_rename]
+  rw [Z171]
   fin_cases k
-  · exact degreeOf_rename_zero _ B 0 (by intro i; fin_cases i <;> decide)
+  · exact Z117 _ B 0 (by intro i; fin_cases i <;> decide)
   · exact MvPolynomial.degreeOf_rename_of_injective hi 0
-  · exact degreeOf_rename_zero _ B 2 (by intro i; fin_cases i <;> decide)
+  · exact Z117 _ B 2 (by intro i; fin_cases i <;> decide)
   · exact MvPolynomial.degreeOf_rename_of_injective hi 1
 
-theorem degreeOf_difference_bound (i j k : Fin 4) :
+theorem Z35 (i j k : Fin 4) :
     (MvPolynomial.X i - MvPolynomial.X j : Poly4).degreeOf k ≤
       max (if k=i then 1 else 0) (if k=j then 1 else 0) := by
   simpa only [MvPolynomial.degreeOf_X] using
     MvPolynomial.degreeOf_sub_le k (MvPolynomial.X i : Poly4) (MvPolynomial.X j)
 
-theorem local_test_degree (s : ℕ) (hs : 2 ≤ s) (P : Poly4)
-    (hP : P ∈ endpointSymmetricSpace s) (U V : Polynomial ℝ)
+theorem Z225 (s : ℕ) (hs : 2 ≤ s) (P : Poly4)
+    (hP : P ∈ Z0 s) (U V : Polynomial ℝ)
     (hU : U.natDegree ≤ s) (hV : V.natDegree ≤ s) (B : Poly2)
-    (hB : B ∈ rectangle (s-1) (s-1)) :
-    localTestPolynomial P U V B ∈ box4 (2*s-1) := by
-  apply (box4_membership _ _).mpr
+    (hB : B ∈ Z18 (s-1) (s-1)) :
+    Z12 P U V B ∈ box4 (2*s-1) := by
+  apply (Z40 _ _).mpr
   intro k
-  have hP := ((symmetric_space_membership s P).mp hP).1 k
-  have hB := (rectangle_membership _ _ B).mp hB
-  have h := degreeOf_mul_bound
-    (degreeOf_mul_bound
-      (degreeOf_mul_bound
-        (degreeOf_mul_bound
-          (degreeOf_mul_bound
-            (degreeOf_mul_bound hP (degreeOf_difference_bound 1 3 k))
-            (degreeOf_difference_bound 1 2 k))
-          (degreeOf_difference_bound 3 0 k))
-        (degreeOf_liftUnivariate 0 k U))
-      (degreeOf_liftUnivariate 2 k V))
-    (Nat.le_of_eq (degreeOf_liftBivariate13 B k))
-  change (localTestPolynomial P U V B).degreeOf k ≤ _ at h
+  have hP := ((Z3 s P).mp hP).1 k
+  have hB := (Z27 _ _ B).mp hB
+  have h := Z22
+    (Z22
+      (Z22
+        (Z22
+          (Z22
+            (Z22 hP (Z35 1 3 k))
+            (Z35 1 2 k))
+          (Z35 3 0 k))
+        (Z95 0 k U))
+      (Z95 2 k V))
+    (Nat.le_of_eq (Z161 B k))
+  change (Z12 P U V B).degreeOf k ≤ _ at h
   fin_cases k <;> norm_num [Fin.ext_iff] at h ⊢ <;> omega
 
 end Paper170
@@ -1010,19 +1010,19 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem evalTwo_monomial (u v : ℝ) (m : Fin 2 →₀ ℕ) (c : ℝ) :
-    evalTwo u v (MvPolynomial.monomial m c) = c*(u^m 0*v^m 1) := by
-  simp only [evalTwo, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
+theorem Z172 (u v : ℝ) (m : Fin 2 →₀ ℕ) (c : ℝ) :
+    Z14 u v (MvPolynomial.monomial m c) = c*(u^m 0*v^m 1) := by
+  simp only [Z14, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [Finsupp.prod_fintype]
   · simp [Fin.prod_univ_two]
   · intro i
     simp
 
-theorem weighted_evalTwo_second_zero {ι : Type*} [Fintype ι]
+theorem Z127 {ι : Type*} [Fintype ι]
     (node : ι → ℝ) (hn : Function.Injective node) (u : ℝ) (P : Poly2)
     (hP : P.degreeOf 1 + 1 < Fintype.card ι) :
-    (∑q, evalTwo u (node q) P / Zarankiewicz.derivativeAtNode node q) = 0 := by
+    (∑q, Z14 u (node q) P / Zarankiewicz.Z1 node q) = 0 := by
   classical
   rw [P.as_sum]
   simp only [map_sum, Finset.sum_div]
@@ -1030,22 +1030,22 @@ theorem weighted_evalTwo_second_zero {ι : Type*} [Fintype ι]
   apply Finset.sum_eq_zero
   intro m hm
   have hmdeg := MvPolynomial.le_degreeOf_of_mem_support 1 hm
-  have hz := Zarankiewicz.node_power_moment node hn (m 1) (by omega)
+  have hz := Zarankiewicz.Z98 node hn (m 1) (by omega)
   calc
-    (∑q, evalTwo u (node q) (MvPolynomial.monomial m (P.coeff m)) /
-        Zarankiewicz.derivativeAtNode node q) =
-      (P.coeff m*u^m 0) * ∑q, node q^m 1 / Zarankiewicz.derivativeAtNode node q := by
+    (∑q, Z14 u (node q) (MvPolynomial.monomial m (P.coeff m)) /
+        Zarankiewicz.Z1 node q) =
+      (P.coeff m*u^m 0) * ∑q, node q^m 1 / Zarankiewicz.Z1 node q := by
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro q _
-      rw [evalTwo_monomial]
+      rw [Z172]
       ring
     _ = 0 := by rw [hz,mul_zero]
 
-theorem weighted_evalTwo_first_zero {ι : Type*} [Fintype ι]
+theorem Z140 {ι : Type*} [Fintype ι]
     (node : ι → ℝ) (hn : Function.Injective node) (v : ℝ) (P : Poly2)
     (hP : P.degreeOf 0 + 1 < Fintype.card ι) :
-    (∑p, evalTwo (node p) v P / Zarankiewicz.derivativeAtNode node p) = 0 := by
+    (∑p, Z14 (node p) v P / Zarankiewicz.Z1 node p) = 0 := by
   classical
   rw [P.as_sum]
   simp only [map_sum, Finset.sum_div]
@@ -1053,82 +1053,82 @@ theorem weighted_evalTwo_first_zero {ι : Type*} [Fintype ι]
   apply Finset.sum_eq_zero
   intro m hm
   have hmdeg := MvPolynomial.le_degreeOf_of_mem_support 0 hm
-  have hz := Zarankiewicz.node_power_moment node hn (m 0) (by omega)
+  have hz := Zarankiewicz.Z98 node hn (m 0) (by omega)
   calc
-    (∑p, evalTwo (node p) v (MvPolynomial.monomial m (P.coeff m)) /
-        Zarankiewicz.derivativeAtNode node p) =
-      (P.coeff m*v^m 1) * ∑p, node p^m 0 / Zarankiewicz.derivativeAtNode node p := by
+    (∑p, Z14 (node p) v (MvPolynomial.monomial m (P.coeff m)) /
+        Zarankiewicz.Z1 node p) =
+      (P.coeff m*v^m 1) * ∑p, node p^m 0 / Zarankiewicz.Z1 node p := by
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro p _
-      rw [evalTwo_monomial]
+      rw [Z172]
       ring
     _ = 0 := by rw [hz,mul_zero]
 
-theorem weightedPairing_add {ι : Type*} [Fintype ι] (node : ι → ℝ)
+theorem Z133 {ι : Type*} [Fintype ι] (node : ι → ℝ)
     (K L : ι → ι → ℝ) (A B : Poly2) :
-    weightedPairing node (fun p q => K p q+L p q) A B =
-      weightedPairing node K A B + weightedPairing node L A B := by
-  simp [weightedPairing, add_mul, add_div, Finset.sum_add_distrib]
+    Z15 node (fun p q => K p q+L p q) A B =
+      Z15 node K A B + Z15 node L A B := by
+  simp [Z15, add_mul, add_div, Finset.sum_add_distrib]
 
-theorem evalTwo_difference_mul (u v : ℝ) (A B : Poly2) :
-    evalTwo u v ((MvPolynomial.X 0-MvPolynomial.X 1)*A*B) =
-      (u-v)*evalTwo u v A*evalTwo u v B := by
-  simp [evalTwo]
+theorem Z101 (u v : ℝ) (A B : Poly2) :
+    Z14 u v ((MvPolynomial.X 0-MvPolynomial.X 1)*A*B) =
+      (u-v)*Z14 u v A*Z14 u v B := by
+  simp [Z14]
 
-theorem pairing_row_column_invariant {ι : Type*} [Fintype ι]
+theorem Z128 {ι : Type*} [Fintype ι]
     (s : ℕ) (hs : 2 ≤ s) (hc : Fintype.card ι = 2*s)
     (node : ι → ℝ) (hn : Function.Injective node) (K : ι → ι → ℝ)
     (r c : ι → ℝ) (A B : Poly2)
-    (hA : A ∈ rectangle (s-1) (s-2))
-    (hB : B ∈ rectangle (s-2) (s-1)) :
-    weightedPairing node (fun p q => K p q+r p+c q) A B =
-      weightedPairing node K A B := by
+    (hA : A ∈ Z18 (s-1) (s-2))
+    (hB : B ∈ Z18 (s-2) (s-1)) :
+    Z15 node (fun p q => K p q+r p+c q) A B =
+      Z15 node K A B := by
   classical
   let C : Poly2 := (MvPolynomial.X 0-MvPolynomial.X 1)*A*B
   have hC (i : Fin 2) : C.degreeOf i + 1 < Fintype.card ι := by
-    have hA := (rectangle_membership _ _ A).mp hA
-    have hB := (rectangle_membership _ _ B).mp hB
+    have hA := (Z27 _ _ A).mp hA
+    have hB := (Z27 _ _ B).mp hB
     have h1 := MvPolynomial.degreeOf_mul_le i ((MvPolynomial.X 0-MvPolynomial.X 1)*A) B
     have h2 := MvPolynomial.degreeOf_mul_le i (MvPolynomial.X 0-MvPolynomial.X 1) A
     have h3 := MvPolynomial.degreeOf_sub_le i (MvPolynomial.X 0 : Poly2) (MvPolynomial.X 1)
     change C.degreeOf i ≤ _ at h1
     rw [hc]
     fin_cases i <;> norm_num [MvPolynomial.degreeOf_X, Fin.ext_iff] at h1 h2 h3 ⊢ <;> omega
-  have hr : weightedPairing node (fun p _ => r p) A B = 0 := by
-    unfold weightedPairing
+  have hr : Z15 node (fun p _ => r p) A B = 0 := by
+    unfold Z15
     apply Finset.sum_eq_zero
     intro p _
     calc
       (∑q, r p*(node p-node q)/
-        (Zarankiewicz.derivativeAtNode node p*Zarankiewicz.derivativeAtNode node q)*
-        evalTwo (node p) (node q) A*evalTwo (node p) (node q) B) =
-        (r p/Zarankiewicz.derivativeAtNode node p) *
-        ∑q, evalTwo (node p) (node q) C/Zarankiewicz.derivativeAtNode node q := by
+        (Zarankiewicz.Z1 node p*Zarankiewicz.Z1 node q)*
+        Z14 (node p) (node q) A*Z14 (node p) (node q) B) =
+        (r p/Zarankiewicz.Z1 node p) *
+        ∑q, Z14 (node p) (node q) C/Zarankiewicz.Z1 node q := by
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro q _
-          rw [show evalTwo (node p) (node q) C = _ from evalTwo_difference_mul _ _ A B]
+          rw [show Z14 (node p) (node q) C = _ from Z101 _ _ A B]
           ring
-      _ = 0 := by rw [weighted_evalTwo_second_zero node hn _ C (hC 1), mul_zero]
-  have hcol : weightedPairing node (fun _ q => c q) A B = 0 := by
-    unfold weightedPairing
+      _ = 0 := by rw [Z127 node hn _ C (hC 1), mul_zero]
+  have hcol : Z15 node (fun _ q => c q) A B = 0 := by
+    unfold Z15
     rw [Finset.sum_comm]
     apply Finset.sum_eq_zero
     intro q _
     calc
       (∑p, c q*(node p-node q)/
-        (Zarankiewicz.derivativeAtNode node p*Zarankiewicz.derivativeAtNode node q)*
-        evalTwo (node p) (node q) A*evalTwo (node p) (node q) B) =
-        (c q/Zarankiewicz.derivativeAtNode node q) *
-        ∑p, evalTwo (node p) (node q) C/Zarankiewicz.derivativeAtNode node p := by
+        (Zarankiewicz.Z1 node p*Zarankiewicz.Z1 node q)*
+        Z14 (node p) (node q) A*Z14 (node p) (node q) B) =
+        (c q/Zarankiewicz.Z1 node q) *
+        ∑p, Z14 (node p) (node q) C/Zarankiewicz.Z1 node p := by
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro p _
-          rw [show evalTwo (node p) (node q) C = _ from evalTwo_difference_mul _ _ A B]
+          rw [show Z14 (node p) (node q) C = _ from Z101 _ _ A B]
           ring
-      _ = 0 := by rw [weighted_evalTwo_first_zero node hn _ C (hC 0), mul_zero]
-  rw [weightedPairing_add, weightedPairing_add, hr, hcol, add_zero, add_zero]
+      _ = 0 := by rw [Z140 node hn _ C (hC 0), mul_zero]
+  rw [Z133, Z133, hr, hcol, add_zero, add_zero]
 
 end Paper170
 
@@ -1143,7 +1143,7 @@ open scoped BigOperators
 open Module
 namespace Paper170
 
-def exponentPair : (Fin 2 →₀ ℕ) ≃ ℕ × ℕ where
+def Z55 : (Fin 2 →₀ ℕ) ≃ ℕ × ℕ where
   toFun m := (m 0, m 1)
   invFun p := Finsupp.equivFunOnFinite.symm ![p.1, p.2]
   left_inv m := by
@@ -1151,81 +1151,81 @@ def exponentPair : (Fin 2 →₀ ℕ) ≃ ℕ × ℕ where
     fin_cases i <;> simp
   right_inv p := by simp
 
-@[simp] theorem exponentPair_symm_zero (a b : ℕ) : exponentPair.symm (a,b) 0 = a := rfl
-@[simp] theorem exponentPair_symm_one (a b : ℕ) : exponentPair.symm (a,b) 1 = b := rfl
+@[simp] theorem Z185 (a b : ℕ) : Z55.symm (a,b) 0 = a := rfl
+@[simp] theorem Z198 (a b : ℕ) : Z55.symm (a,b) 1 = b := rfl
 
-theorem rectangle_eq_restrictSupport (a b : ℕ) :
-    rectangle a b = MvPolynomial.restrictSupport ℝ {m | m 0 ≤ a ∧ m 1 ≤ b} := by
+theorem Z129 (a b : ℕ) :
+    Z18 a b = MvPolynomial.restrictSupport ℝ {m | m 0 ≤ a ∧ m 1 ≤ b} := by
   ext P
-  rw [rectangle_membership, MvPolynomial.mem_restrictSupport_iff]
+  rw [Z27, MvPolynomial.mem_restrictSupport_iff]
   simp only [MvPolynomial.degreeOf_le_iff, Set.subset_def, Finset.mem_coe, Set.mem_ofPred_eq]
   exact ⟨fun h m hm => ⟨h.1 m hm, h.2 m hm⟩,
     fun h => ⟨fun m hm => (h m hm).1, fun m hm => (h m hm).2⟩⟩
 
-def rectangleExponentEquiv (a b : ℕ) :
+def Z186 (a b : ℕ) :
     {m : Fin 2 →₀ ℕ // m 0 ≤ a ∧ m 1 ≤ b} ≃ Fin (a+1) × Fin (b+1) where
   toFun m := (⟨m.val 0, by omega⟩, ⟨m.val 1, by omega⟩)
-  invFun p := ⟨exponentPair.symm (p.1.val,p.2.val), by simp; omega⟩
+  invFun p := ⟨Z55.symm (p.1.val,p.2.val), by simp; omega⟩
   left_inv m := by
     apply Subtype.ext
-    exact exponentPair.symm_apply_apply m.val
+    exact Z55.symm_apply_apply m.val
   right_inv p := by rfl
 
-def rectangleBasis (a b : ℕ) : Basis (Fin (a+1) × Fin (b+1)) ℝ (rectangle a b) :=
-  ((MvPolynomial.basisRestrictSupport ℝ _).reindex (rectangleExponentEquiv a b)).map
-    (LinearEquiv.ofEq _ _ (rectangle_eq_restrictSupport a b).symm)
+def Z206 (a b : ℕ) : Basis (Fin (a+1) × Fin (b+1)) ℝ (Z18 a b) :=
+  ((MvPolynomial.basisRestrictSupport ℝ _).reindex (Z186 a b)).map
+    (LinearEquiv.ofEq _ _ (Z129 a b).symm)
 
-theorem rectangle_finite (a b : ℕ) : FiniteDimensional ℝ (rectangle a b) :=
-  Module.Finite.of_basis (rectangleBasis a b)
+theorem Z229 (a b : ℕ) : FiniteDimensional ℝ (Z18 a b) :=
+  Module.Finite.of_basis (Z206 a b)
 
-theorem rectangle_dimension (a b : ℕ) :
-    Module.finrank ℝ (rectangle a b) = (a+1)*(b+1) := by
-  rw [Module.finrank_eq_card_basis (rectangleBasis a b)]
+theorem Z213 (a b : ℕ) :
+    Module.finrank ℝ (Z18 a b) = (a+1)*(b+1) := by
+  rw [Module.finrank_eq_card_basis (Z206 a b)]
   simp
 
 /-- The coefficient-preserving bridge to the existing bivariate interpolation library. -/
-def toBiPolynomial : Poly2 ≃ₗ[ℝ] Zarankiewicz.BiPoly :=
+def Z39 : Poly2 ≃ₗ[ℝ] Zarankiewicz.Z53 :=
   ((MvPolynomial.basisMonomials (Fin 2) ℝ).repr.trans
-    (Finsupp.domLCongr exponentPair)).trans Zarankiewicz.flattenBi.symm
+    (Finsupp.domLCongr Z55)).trans Zarankiewicz.Z85.symm
 
-theorem toBiPolynomial_coeff (P : Poly2) (a b : ℕ) :
-    Zarankiewicz.biCoeff (toBiPolynomial P) a b =
-      P.coeff (exponentPair.symm (a,b)) := by
-  rw [← Zarankiewicz.flattenBi_apply]
-  change (Zarankiewicz.flattenBi (Zarankiewicz.flattenBi.symm _)) _ = _
+theorem Z78 (P : Poly2) (a b : ℕ) :
+    Zarankiewicz.Z84 (Z39 P) a b =
+      P.coeff (Z55.symm (a,b)) := by
+  rw [← Zarankiewicz.Z195]
+  change (Zarankiewicz.Z85 (Zarankiewicz.Z85.symm _)) _ = _
   rw [LinearEquiv.apply_symm_apply]
   rfl
 
-theorem toBiPolynomial_monomial (m : Fin 2 →₀ ℕ) (c : ℝ) :
-    toBiPolynomial (MvPolynomial.monomial m c) =
+theorem Z173 (m : Fin 2 →₀ ℕ) (c : ℝ) :
+    Z39 (MvPolynomial.monomial m c) =
       PolynomialModule.single ℝ (m 0) (PolynomialModule.single ℝ (m 1) c) := by
-  apply Zarankiewicz.bi_ext
+  apply Zarankiewicz.Z242
   intro a b
-  rw [toBiPolynomial_coeff]
-  simp only [MvPolynomial.coeff_monomial, Zarankiewicz.biCoeff,
+  rw [Z78]
+  simp only [MvPolynomial.coeff_monomial, Zarankiewicz.Z84,
     PolynomialModule.coeff_single, Finsupp.single_apply]
-  by_cases hm : m = exponentPair.symm (a,b)
+  by_cases hm : m = Z55.symm (a,b)
   · subst m
     simp
   · have hne : m 0 ≠ a ∨ m 1 ≠ b := by
       by_contra h
       simp only [not_or, not_not] at h
       apply hm
-      apply exponentPair.injective
+      apply Z55.injective
       exact Prod.ext h.1 h.2
     rcases hne with h | h
     · simp [hm, h]
     · by_cases ha : m 0 = a <;> simp [hm, h, ha]
 
-theorem toBiPolynomial_eval (P : Poly2) (u v : ℝ) :
-    Zarankiewicz.biEval u v (toBiPolynomial P) = evalTwo u v P := by
+theorem Z134 (P : Poly2) (u v : ℝ) :
+    Zarankiewicz.Z88 u v (Z39 P) = Z14 u v P := by
   induction P using MvPolynomial.induction_on' with
   | add P Q hP hQ => simp [hP, hQ]
   | monomial m c =>
-    rw [toBiPolynomial_monomial]
-    simp only [Zarankiewicz.biEval, LinearMap.comp_apply, PolynomialModule.eval_single,
+    rw [Z173]
+    simp only [Zarankiewicz.Z88, LinearMap.comp_apply, PolynomialModule.eval_single,
       map_smul, smul_eq_mul]
-    simp only [evalTwo, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
+    simp only [Z14, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
       Algebra.algebraMap_self, RingHom.id_apply]
     rw [Finsupp.prod_fintype]
     · simp [Fin.prod_univ_two]
@@ -1233,26 +1233,26 @@ theorem toBiPolynomial_eval (P : Poly2) (u v : ℝ) :
     · intro i
       simp
 
-theorem toBiPolynomial_bounded (a b : ℕ) (P : Poly2) (hP : P ∈ rectangle a b) :
-    Zarankiewicz.BiBounded (a+1) (b+1) (toBiPolynomial P) := by
-  obtain ⟨ha,hb⟩ := (rectangle_membership a b P).mp hP
+theorem Z102 (a b : ℕ) (P : Poly2) (hP : P ∈ Z18 a b) :
+    Zarankiewicz.Z47 (a+1) (b+1) (Z39 P) := by
+  obtain ⟨ha,hb⟩ := (Z27 a b P).mp hP
   constructor
   · intro k hk
     apply PolynomialModule.ext
     apply Finsupp.ext
     intro j
-    change Zarankiewicz.biCoeff (toBiPolynomial P) k j = 0
-    rw [toBiPolynomial_coeff]
+    change Zarankiewicz.Z84 (Z39 P) k j = 0
+    rw [Z78]
     by_contra h
     have := MvPolynomial.degreeOf_le_iff.mp ha _ (MvPolynomial.mem_support_iff.mpr h)
-    simp only [exponentPair_symm_zero] at this
+    simp only [Z185] at this
     omega
   · intro k j hj
-    change Zarankiewicz.biCoeff (toBiPolynomial P) k j = 0
-    rw [toBiPolynomial_coeff]
+    change Zarankiewicz.Z84 (Z39 P) k j = 0
+    rw [Z78]
     by_contra h
     have := MvPolynomial.degreeOf_le_iff.mp hb _ (MvPolynomial.mem_support_iff.mpr h)
-    simp only [exponentPair_symm_one] at this
+    simp only [Z198] at this
     omega
 
 end Paper170
@@ -1267,29 +1267,29 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-def polynomialTestLinear {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n) : Poly4 →ₗ[ℝ] ℝ :=
+def Z118 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n) : Poly4 →ₗ[ℝ] ℝ :=
   ∑ i, ∑ p, ∑ k, ∑ q,
-    (J i p k q * nodeWeight node i * nodeWeight node p * nodeWeight node k * nodeWeight node q) •
-      evalFour (node i) (node p) (node k) (node q)
+    (J i p k q * Z5 node i * Z5 node p * Z5 node k * Z5 node q) •
+      Z7 (node i) (node p) (node k) (node q)
 
-theorem polynomialTestLinear_apply {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n) (P : Poly4) :
-    polynomialTestLinear node J P = polynomialTest node J P := by
-  simp [polynomialTestLinear, polynomialTest]
+theorem Z79 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n) (P : Poly4) :
+    Z118 node J P = Z24 node J P := by
+  simp [Z118, Z24]
 
-theorem evalFour_monomial (x u y v : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
-    evalFour x u y v (MvPolynomial.monomial m c) = c * (x^m 0 * u^m 1 * y^m 2 * v^m 3) := by
-  simp only [evalFour, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
+theorem Z226 (x u y v : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
+    Z7 x u y v (MvPolynomial.monomial m c) = c * (x^m 0 * u^m 1 * y^m 2 * v^m 3) := by
+  simp only [Z7, AlgHom.toLinearMap_apply, MvPolynomial.aeval_monomial,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [Finsupp.prod_fintype]
   · simp [Fin.prod_univ_four]
   · intro i
     simp
 
-theorem polynomialTest_monomial {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+theorem Z174 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (m : Fin 4 →₀ ℕ) (c : ℝ) :
-    polynomialTest node J (MvPolynomial.monomial m c) = c *
-      chainPairing J (weightedChain node (m 0) (m 1)) (weightedChain node (m 2) (m 3)) := by
-  simp only [polynomialTest, evalFour_monomial, chainPairing, Finset.mul_sum, weightedChain]
+    Z24 node J (MvPolynomial.monomial m c) = c *
+      Z182 J (Z70 node (m 0) (m 1)) (Z70 node (m 2) (m 3)) := by
+  simp only [Z24, Z226, Z182, Finset.mul_sum, Z70]
   apply Finset.sum_congr rfl
   intro i _
   apply Finset.sum_congr rfl
@@ -1300,23 +1300,23 @@ theorem polynomialTest_monomial {n : ℕ} (node : Fin n → ℝ) (J : CrossingTe
   intro q _
   ring
 
-theorem polynomial_cycle_tests {n : ℕ} (hn : 2 ≤ n) (node : Fin n → ℝ)
-    (hnode : Function.Injective node) (J : CrossingTensor n)
+theorem Z187 {n : ℕ} (hn : 2 ≤ n) (node : Fin n → ℝ)
+    (hnode : Function.Injective node) (J : Z2 n)
     (hcycles : ∀ z z' : Fin n → Fin n → ℝ,
-      (∀ v, chainBoundary z v = 0) → (∀ v, chainBoundary z' v = 0) →
-        chainPairing J z z' = 0)
-    (H : Poly4) (hH : H ∈ box4 (n-2)) : polynomialTest node J H = 0 := by
-  rw [← polynomialTestLinear_apply, H.as_sum, map_sum]
+      (∀ v, Z116 z v = 0) → (∀ v, Z116 z' v = 0) →
+        Z182 J z z' = 0)
+    (H : Poly4) (hH : H ∈ box4 (n-2)) : Z24 node J H = 0 := by
+  rw [← Z79, H.as_sum, map_sum]
   apply Finset.sum_eq_zero
   intro m hm
-  rw [polynomialTestLinear_apply, polynomialTest_monomial]
+  rw [Z79, Z174]
   have hb (i : Fin 4) : m i + 1 < n := by
-    have := MvPolynomial.degreeOf_le_iff.mp ((box4_membership (n-2) H).mp hH i) m hm
+    have := MvPolynomial.degreeOf_le_iff.mp ((Z40 (n-2) H).mp hH i) m hm
     omega
-  rw [hcycles _ _ (weighted_chain_boundary node hnode _ _ (hb 0) (hb 1))
-    (weighted_chain_boundary node hnode _ _ (hb 2) (hb 3)), mul_zero]
+  rw [hcycles _ _ (Z94 node hnode _ _ (hb 0) (hb 1))
+    (Z94 node hnode _ _ (hb 2) (hb 3)), mul_zero]
 
-theorem products_span_degree (s : ℕ) :
+theorem Z207 (s : ℕ) :
     Submodule.span ℝ {P : Polynomial ℝ | ∃ U V : Polynomial ℝ,
       U.natDegree ≤ s ∧ V.natDegree ≤ s ∧ P = U * V} = Polynomial.degreeLT ℝ (2*s+1) := by
   classical
@@ -1358,7 +1358,7 @@ noncomputable section
 open MvPolynomial
 namespace Paper170
 
-lemma substitution_difference_dvd {σ : Type*} (f : MvPolynomial σ ℝ)
+lemma Z141 {σ : Type*} (f : MvPolynomial σ ℝ)
     (φ : MvPolynomial σ ℝ →ₐ[ℝ] MvPolynomial σ ℝ)
     (hX : ∀ i, f ∣ X i - φ (X i)) (P : MvPolynomial σ ℝ) : f ∣ P - φ P := by
   induction P using MvPolynomial.induction_on with
@@ -1373,23 +1373,23 @@ lemma substitution_difference_dvd {σ : Type*} (f : MvPolynomial σ ℝ)
     rw [map_mul]
     ring
 
-private def reinsertDiagonal : MvPolynomial (Fin 3) ℝ →ₐ[ℝ] Poly4 :=
+private def Z175 : MvPolynomial (Fin 3) ℝ →ₐ[ℝ] Poly4 :=
   MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, MvPolynomial.X 3]
 
-theorem diagonal_vanishing_iff_divisible (P : Poly4) :
-    diagonalSpecialization P = 0 ↔ (X 0 - X 2 : Poly4) ∣ P := by
-  let φ : Poly4 →ₐ[ℝ] Poly4 := reinsertDiagonal.comp diagonalSpecialization
+theorem Z103 (P : Poly4) :
+    Z16 P = 0 ↔ (X 0 - X 2 : Poly4) ∣ P := by
+  let φ : Poly4 →ₐ[ℝ] Poly4 := Z175.comp Z16
   have hX : ∀ i, (X 0 - X 2 : Poly4) ∣ X i - φ (X i) := by
     intro i
-    fin_cases i <;> simp [φ, reinsertDiagonal, diagonalSpecialization,
+    fin_cases i <;> simp [φ, Z175, Z16,
       Matrix.cons_val_two, Matrix.cons_val_three]
     exact ⟨-1, by ring⟩
   constructor
   · intro hP
-    have h := substitution_difference_dvd (X 0 - X 2) φ hX P
+    have h := Z141 (X 0 - X 2) φ hX P
     simpa [φ, hP] using h
   · rintro ⟨Q, rfl⟩
-    simp [diagonalSpecialization, Matrix.cons_val_two]
+    simp [Z16, Matrix.cons_val_two]
 
 end Paper170
 
@@ -1402,25 +1402,25 @@ noncomputable section
 open MvPolynomial
 namespace Paper170
 
-lemma difference_coefficient (i j : Fin 4) (hij : i ≠ j) :
+lemma Z104 (i j : Fin 4) (hij : i ≠ j) :
     (X i - X j : Poly4).coeff (Finsupp.single i 1) = 1 := by
   simp [coeff_X, Finsupp.single_left_inj, Ne.symm hij]
 
-lemma difference_degree (i j : Fin 4) (hij : i ≠ j) (k : Fin 4) :
+lemma Z157 (i j : Fin 4) (hij : i ≠ j) (k : Fin 4) :
     (X i - X j : Poly4).degreeOf k = if k = i ∨ k = j then 1 else 0 := by
   have hupper := degreeOf_sub_le k (X i : Poly4) (X j)
   simp only [degreeOf_X] at hupper
   by_cases hki : k = i
   · subst k
-    rw [ite_eq_left (Or.inl rfl)]
+    rw [Z203 (Or.inl rfl)]
     apply Nat.le_antisymm
     · simpa [hij] using hupper
     · have hm : Finsupp.single i 1 ∈ (X i - X j : Poly4).support :=
-        mem_support_iff.mpr (by rw [difference_coefficient i j hij]; norm_num)
+        mem_support_iff.mpr (by rw [Z104 i j hij]; norm_num)
       simpa using monomial_le_degreeOf i hm
   · by_cases hkj : k = j
     · subst k
-      rw [ite_eq_left (Or.inr rfl)]
+      rw [Z203 (Or.inr rfl)]
       apply Nat.le_antisymm
       · simpa [hki] using hupper
       · have hc : (X i - X j : Poly4).coeff (Finsupp.single j 1) = -1 := by
@@ -1428,54 +1428,54 @@ lemma difference_degree (i j : Fin 4) (hij : i ≠ j) (k : Fin 4) :
         have hm : Finsupp.single j 1 ∈ (X i - X j : Poly4).support :=
           mem_support_iff.mpr (by rw [hc]; norm_num)
         simpa using monomial_le_degreeOf j hm
-    · rw [ite_eq_right (not_or.mpr ⟨hki, hkj⟩)]
+    · rw [Z137 (not_or.mpr ⟨hki, hkj⟩)]
       exact Nat.eq_zero_of_le_zero (by simpa [hki, hkj] using hupper)
 
-theorem difference_prime (i j : Fin 4) (hij : i ≠ j) :
+theorem Z58 (i j : Fin 4) (hij : i ≠ j) :
     Prime (X i - X j : Poly4) := by
   apply UniqueFactorizationMonoid.irreducible_iff_prime.mp
   apply irreducible_of_totalDegree_eq_one
   · apply Nat.le_antisymm
     · simpa using totalDegree_sub (X i : Poly4) (X j)
     · have h := degreeOf_le_totalDegree (X i - X j : Poly4) i
-      simpa [difference_degree i j hij] using h
+      simpa [Z157 i j hij] using h
   · intro r hr
     apply isUnit_of_dvd_one
-    simpa only [difference_coefficient i j hij] using hr (Finsupp.single i 1)
+    simpa only [Z104 i j hij] using hr (Finsupp.single i 1)
 
-theorem collision_factors_nonassociate :
-    Pairwise (fun i j : Fin 4 => ¬ Associated (collisionFactors i) (collisionFactors j)) := by
+theorem Z111 :
+    Pairwise (fun i j : Fin 4 => ¬ Associated (Z25 i) (Z25 j)) := by
   let w : Fin 4 → Fin 4 → ℝ := ![![0, 1, 0, 2], ![0, 1, 2, 0],
     ![1, 0, 0, 2], ![1, 0, 2, 0]]
   intro i j hij ha
-  have hi : eval (w i) (collisionFactors i) = 0 := by
-    fin_cases i <;> norm_num [w, collisionFactors, Matrix.cons_val_two, Matrix.cons_val_three]
-  have hj : eval (w i) (collisionFactors j) ≠ 0 := by
+  have hi : eval (w i) (Z25 i) = 0 := by
+    fin_cases i <;> norm_num [w, Z25, Matrix.cons_val_two, Matrix.cons_val_three]
+  have hj : eval (w i) (Z25 j) ≠ 0 := by
     fin_cases i <;> fin_cases j
-    all_goals first | exact (hij rfl).elim | norm_num [w, collisionFactors,
+    all_goals first | exact (hij rfl).elim | norm_num [w, Z25,
       Matrix.cons_val_two, Matrix.cons_val_three]
   obtain ⟨Q, hQ⟩ := ha.dvd
   have h := congrArg (eval (w i)) hQ
   simp only [eval_mul, hi, zero_mul] at h
   exact hj h
 
-theorem collision_factor_properties :
-    collisionFactor ≠ 0 ∧ swapFirstPair collisionFactor = collisionFactor ∧
-      swapSecondPair collisionFactor = collisionFactor ∧
-      ∀ i : Fin 4, collisionFactor.degreeOf i = 2 := by
-  have h02 := (difference_prime 0 2 (by decide)).ne_zero
-  have h03 := (difference_prime 0 3 (by decide)).ne_zero
-  have h12 := (difference_prime 1 2 (by decide)).ne_zero
-  have h13 := (difference_prime 1 3 (by decide)).ne_zero
+theorem Z72 :
+    Z6 ≠ 0 ∧ Z13 Z6 = Z6 ∧
+      Z17 Z6 = Z6 ∧
+      ∀ i : Fin 4, Z6.degreeOf i = 2 := by
+  have h02 := (Z58 0 2 (by decide)).ne_zero
+  have h03 := (Z58 0 3 (by decide)).ne_zero
+  have h12 := (Z58 1 2 (by decide)).ne_zero
+  have h13 := (Z58 1 3 (by decide)).ne_zero
   refine ⟨mul_ne_zero (mul_ne_zero (mul_ne_zero h02 h03) h12) h13, ?_, ?_, ?_⟩
-  · norm_num [collisionFactor, swapFirstPair, Equiv.swap_apply_def, Fin.ext_iff]
+  · norm_num [Z6, Z13, Equiv.swap_apply_def, Fin.ext_iff]
     ring
-  · norm_num [collisionFactor, swapSecondPair, Equiv.swap_apply_def, Fin.ext_iff]
+  · norm_num [Z6, Z17, Equiv.swap_apply_def, Fin.ext_iff]
     ring
   · intro i
-    rw [collisionFactor, degreeOf_mul_eq (mul_ne_zero (mul_ne_zero h02 h03) h12) h13,
+    rw [Z6, degreeOf_mul_eq (mul_ne_zero (mul_ne_zero h02 h03) h12) h13,
       degreeOf_mul_eq (mul_ne_zero h02 h03) h12, degreeOf_mul_eq h02 h03]
-    fin_cases i <;> norm_num [difference_degree, Fin.ext_iff, show (0 : Fin 4) ≠ 2 by decide,
+    fin_cases i <;> norm_num [Z157, Fin.ext_iff, show (0 : Fin 4) ≠ 2 by decide,
       show (0 : Fin 4) ≠ 3 by decide, show (1 : Fin 4) ≠ 2 by decide,
       show (1 : Fin 4) ≠ 3 by decide]
 
@@ -1491,43 +1491,43 @@ open scoped BigOperators Classical
 open Module MvPolynomial
 namespace Paper170
 
-abbrev BoundedExponents (d : ℕ) := Fin 4 → Fin (d + 1)
+abbrev Z19 (d : ℕ) := Fin 4 → Fin (d + 1)
 
-def tupleExponent {d : ℕ} (t : BoundedExponents d) : Fin 4 →₀ ℕ :=
+def Z20 {d : ℕ} (t : Z19 d) : Fin 4 →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm (fun i => (t i).val)
 
-@[simp] lemma tupleExponent_apply {d : ℕ} (t : BoundedExponents d) (i : Fin 4) :
-    tupleExponent t i = (t i).val := rfl
+@[simp] lemma tupleExponent_apply {d : ℕ} (t : Z19 d) (i : Fin 4) :
+    Z20 t i = (t i).val := rfl
 
-def boxExponentEquiv (d : ℕ) :
-    {m : Fin 4 →₀ ℕ // ∀ i, m i ≤ d} ≃ BoundedExponents d where
+def Z230 (d : ℕ) :
+    {m : Fin 4 →₀ ℕ // ∀ i, m i ≤ d} ≃ Z19 d where
   toFun m i := ⟨m.val i, Nat.lt_succ_of_le (m.property i)⟩
-  invFun t := ⟨tupleExponent t, fun i => Nat.le_of_lt_succ (t i).isLt⟩
+  invFun t := ⟨Z20 t, fun i => Nat.le_of_lt_succ (t i).isLt⟩
   left_inv m := by apply Subtype.ext; ext i; rfl
   right_inv t := rfl
 
-lemma box_eq_restrictSupport (d : ℕ) :
+lemma Z188 (d : ℕ) :
     box4 d = MvPolynomial.restrictSupport ℝ {m | ∀ i, m i ≤ d} := by
   ext P
-  rw [box4_membership, MvPolynomial.mem_restrictSupport_iff]
+  rw [Z40, MvPolynomial.mem_restrictSupport_iff]
   simp only [degreeOf_le_iff, Set.subset_def, Finset.mem_coe, Set.mem_ofPred_eq]
   exact ⟨fun h m hm i => h i m hm, fun h i m hm => h m hm i⟩
 
-def boxBasis (d : ℕ) : Basis (BoundedExponents d) ℝ (box4 d) :=
-  ((MvPolynomial.basisRestrictSupport ℝ _).reindex (boxExponentEquiv d)).map
-    (LinearEquiv.ofEq _ _ (box_eq_restrictSupport d).symm)
+def Z176 (d : ℕ) : Basis (Z19 d) ℝ (box4 d) :=
+  ((MvPolynomial.basisRestrictSupport ℝ _).reindex (Z230 d)).map
+    (LinearEquiv.ofEq _ _ (Z188 d).symm)
 
-lemma box_finite (d : ℕ) : FiniteDimensional ℝ (box4 d) :=
-  Module.Finite.of_basis (boxBasis d)
+lemma Z243 (d : ℕ) : FiniteDimensional ℝ (box4 d) :=
+  Module.Finite.of_basis (Z176 d)
 
-@[simp] lemma boxBasis_repr (d : ℕ) (P : box4 d) (t : BoundedExponents d) :
-    (boxBasis d).repr P t = P.val.coeff (tupleExponent t) := by
+@[simp] lemma boxBasis_repr (d : ℕ) (P : box4 d) (t : Z19 d) :
+    (Z176 d).repr P t = P.val.coeff (Z20 t) := by
   rfl
 
-theorem symmetric_space_finite (s : ℕ) :
-    FiniteDimensional ℝ (endpointSymmetricSpace s) := by
-  let := box_finite (s - 2)
-  let f : endpointSymmetricSpace s →ₗ[ℝ] box4 (s - 2) :=
+theorem Z189 (s : ℕ) :
+    FiniteDimensional ℝ (Z0 s) := by
+  let := Z243 (s - 2)
+  let f : Z0 s →ₗ[ℝ] box4 (s - 2) :=
     Submodule.inclusion (inf_le_left.trans inf_le_left)
   exact FiniteDimensional.of_injective f (Submodule.inclusion_injective _)
 
@@ -1541,18 +1541,18 @@ section
 noncomputable section
 namespace Paper170
 
-@[simp] lemma swapFirstPair_mul (P Q : Poly4) :
-    swapFirstPair (P * Q) = swapFirstPair P * swapFirstPair Q := by
+@[simp] lemma Z105 (P Q : Poly4) :
+    Z13 (P * Q) = Z13 P * Z13 Q := by
   exact map_mul (MvPolynomial.rename (Equiv.swap (0 : Fin 4) 1)) P Q
 
-@[simp] lemma swapSecondPair_mul (P Q : Poly4) :
-    swapSecondPair (P * Q) = swapSecondPair P * swapSecondPair Q := by
+@[simp] lemma Z147 (P Q : Poly4) :
+    Z17 (P * Q) = Z17 P * Z17 Q := by
   exact map_mul (MvPolynomial.rename (Equiv.swap (2 : Fin 4) 3)) P Q
 
-theorem collision_quotient (s : ℕ) (_hs : 2 ≤ s) (P : Poly4)
-    (hP : P ∈ endpointSymmetricSpace s) (hP0 : P ≠ 0) (hdiv : collisionFactor ∣ P) :
-    ∃ Q : Poly4, Q ≠ 0 ∧ P = collisionFactor * Q ∧
-      Q ∈ endpointSymmetricSpace s ∧
+theorem Z220 (s : ℕ) (_hs : 2 ≤ s) (P : Poly4)
+    (hP : P ∈ Z0 s) (hP0 : P ≠ 0) (hdiv : Z6 ∣ P) :
+    ∃ Q : Poly4, Q ≠ 0 ∧ P = Z6 * Q ∧
+      Q ∈ Z0 s ∧
       (∀ i : Fin 4, Q.degreeOf i + 2 = P.degreeOf i) ∧
       Q.degreeOf 0 < P.degreeOf 0 := by
   obtain ⟨Q, hQ⟩ := hdiv
@@ -1560,23 +1560,23 @@ theorem collision_quotient (s : ℕ) (_hs : 2 ≤ s) (P : Poly4)
     intro h
     apply hP0
     simp [h, hQ]
-  rcases collision_factor_properties with ⟨hc, hc1, hc2, hcd⟩
-  rcases (symmetric_space_membership s P).mp hP with ⟨hpdeg, hp1, hp2⟩
+  rcases Z72 with ⟨hc, hc1, hc2, hcd⟩
+  rcases (Z3 s P).mp hP with ⟨hpdeg, hp1, hp2⟩
   have hdeg (i : Fin 4) : Q.degreeOf i + 2 = P.degreeOf i := by
     rw [hQ, MvPolynomial.degreeOf_mul_eq hc hQ0, hcd, add_comm]
-  have hfirst : swapFirstPair Q = Q := by
+  have hfirst : Z13 Q = Q := by
     apply mul_left_cancel₀ hc
     calc
-      collisionFactor * swapFirstPair Q = swapFirstPair (collisionFactor * Q) := by
-        rw [swapFirstPair_mul, hc1]
-      _ = collisionFactor * Q := by rw [← hQ, hp1, hQ]
-  have hsecond : swapSecondPair Q = Q := by
+      Z6 * Z13 Q = Z13 (Z6 * Q) := by
+        rw [Z105, hc1]
+      _ = Z6 * Q := by rw [← hQ, hp1, hQ]
+  have hsecond : Z17 Q = Q := by
     apply mul_left_cancel₀ hc
     calc
-      collisionFactor * swapSecondPair Q = swapSecondPair (collisionFactor * Q) := by
-        rw [swapSecondPair_mul, hc2]
-      _ = collisionFactor * Q := by rw [← hQ, hp2, hQ]
-  refine ⟨Q, hQ0, hQ, (symmetric_space_membership s Q).mpr ⟨?_, hfirst, hsecond⟩,
+      Z6 * Z17 Q = Z17 (Z6 * Q) := by
+        rw [Z147, hc2]
+      _ = Z6 * Q := by rw [← hQ, hp2, hQ]
+  refine ⟨Q, hQ0, hQ, (Z3 s Q).mpr ⟨?_, hfirst, hsecond⟩,
     hdeg, ?_⟩
   · intro i
     have := hdeg i
@@ -1608,13 +1608,13 @@ open scoped BigOperators Classical
 open MvPolynomial
 namespace Paper170
 
-def diagonalUnivariate (u v : ℝ) : Poly4 →ₐ[ℝ] Polynomial ℝ :=
+def Z41 (u v : ℝ) : Poly4 →ₐ[ℝ] Polynomial ℝ :=
   MvPolynomial.aeval ![Polynomial.X, Polynomial.C u, Polynomial.X, Polynomial.C v]
 
-lemma diagonalUnivariate_monomial (u v : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
-    diagonalUnivariate u v (monomial m c) =
+lemma Z142 (u v : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
+    Z41 u v (monomial m c) =
       Polynomial.C (c * u ^ m 1 * v ^ m 3) * Polynomial.X ^ (m 0 + m 2) := by
-  simp only [diagonalUnivariate, MvPolynomial.aeval_monomial,
+  simp only [Z41, MvPolynomial.aeval_monomial,
     Polynomial.algebraMap_apply]
   rw [Finsupp.prod_fintype]
   · simp [Fin.prod_univ_four, pow_add]
@@ -1622,13 +1622,13 @@ lemma diagonalUnivariate_monomial (u v : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
   · intro i
     simp
 
-lemma diagonalUnivariate_bound (s : ℕ) (P : endpointSymmetricSpace s) (u v : ℝ) :
-    (diagonalUnivariate u v P.val).natDegree ≤ 2 * (s - 2) := by
-  have hp := ((symmetric_space_membership s P.val).mp P.property).1
+lemma Z162 (s : ℕ) (P : Z0 s) (u v : ℝ) :
+    (Z41 u v P.val).natDegree ≤ 2 * (s - 2) := by
+  have hp := ((Z3 s P.val).mp P.property).1
   rw [P.val.as_sum, map_sum]
   apply Polynomial.natDegree_sum_le_of_forall_le
   intro m hm
-  rw [diagonalUnivariate_monomial]
+  rw [Z142]
   have h0 := degreeOf_le_iff.mp (hp 0) m hm
   have h2 := degreeOf_le_iff.mp (hp 2) m hm
   calc
@@ -1638,56 +1638,56 @@ lemma diagonalUnivariate_bound (s : ℕ) (P : endpointSymmetricSpace s) (u v : �
           (Polynomial.X ^ (m 0 + m 2) : Polynomial ℝ)
     _ ≤ 2 * (s - 2) := by omega
 
-lemma diagonalUnivariate_eval (u v x : ℝ) (P : Poly4) :
-    (diagonalUnivariate u v P).eval x = evalFour x u x v P := by
+lemma Z96 (u v x : ℝ) (P : Poly4) :
+    (Z41 u v P).eval x = Z7 x u x v P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [diagonalUnivariate, evalFour]
+  | C r => simp [Z41, Z7]
   | add P Q hP hQ => simpa using congrArg₂ (· + ·) hP hQ
   | mul_X P i hP =>
     simp only [map_mul, Polynomial.eval_mul]
     rw [hP]
-    fin_cases i <;> simp [diagonalUnivariate, evalFour, Matrix.cons_val_two,
+    fin_cases i <;> simp [Z41, Z7, Matrix.cons_val_two,
       Matrix.cons_val_three]
 
-lemma diagonal_eval (P : Poly4) (x u v : ℝ) :
-    MvPolynomial.eval ![x, u, v] (diagonalSpecialization P) = evalFour x u x v P := by
+lemma Z239 (P : Poly4) (x u v : ℝ) :
+    MvPolynomial.eval ![x, u, v] (Z16 P) = Z7 x u x v P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [diagonalSpecialization, evalFour]
+  | C r => simp [Z16, Z7]
   | add P Q hP hQ => simpa using congrArg₂ (· + ·) hP hQ
   | mul_X P i hP =>
     simp only [map_mul]
     rw [hP]
-    fin_cases i <;> simp [diagonalSpecialization, evalFour, Matrix.cons_val_two,
+    fin_cases i <;> simp [Z16, Z7, Matrix.cons_val_two,
       Matrix.cons_val_three]
 
-lemma vertex_eval (P : Poly4) (x u v : ℝ) :
-    evalTwo u v (vertexSpecialization x P) = evalFour x u x v P := by
+lemma Z233 (P : Poly4) (x u v : ℝ) :
+    Z14 u v (Z8 x P) = Z7 x u x v P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [vertexSpecialization, evalFour, evalTwo]
+  | C r => simp [Z8, Z7, Z14]
   | add P Q hP hQ => simpa using congrArg₂ (· + ·) hP hQ
   | mul_X P i hP =>
     change MvPolynomial.aeval ![u, v] _ = MvPolynomial.aeval ![x, u, x, v] _
     change MvPolynomial.aeval ![u, v] _ = MvPolynomial.aeval ![x, u, x, v] _ at hP
     simp only [map_mul]
     rw [hP]
-    fin_cases i <;> simp [vertexSpecialization, Matrix.cons_val_two,
+    fin_cases i <;> simp [Z8, Matrix.cons_val_two,
       Matrix.cons_val_three]
 
-lemma diagonal_zero_of_vertices (s : ℕ) (node : Fin (2 * s + 1) → ℝ)
-    (hn : Function.Injective node) (P : endpointSymmetricSpace s)
-    (hP : ∀ i, vertexSpecialization (node i) P.val = 0) :
-    diagonalSpecialization P.val = 0 := by
-  have hpoly (u v : ℝ) : diagonalUnivariate u v P.val = 0 := by
+lemma Z151 (s : ℕ) (node : Fin (2 * s + 1) → ℝ)
+    (hn : Function.Injective node) (P : Z0 s)
+    (hP : ∀ i, Z8 (node i) P.val = 0) :
+    Z16 P.val = 0 := by
+  have hpoly (u v : ℝ) : Z41 u v P.val = 0 := by
     apply Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ hn
     · intro i
-      rw [diagonalUnivariate_eval, ← vertex_eval, hP, map_zero]
-    · have h := diagonalUnivariate_bound s P u v
+      rw [Z96, ← Z233, hP, map_zero]
+    · have h := Z162 s P u v
       simp only [Fintype.card_fin]
       omega
   apply MvPolynomial.funext
   intro t
   have ht : t = ![t 0, t 1, t 2] := by ext i; fin_cases i <;> rfl
-  rw [ht, diagonal_eval, ← diagonalUnivariate_eval, hpoly]
+  rw [ht, Z239, ← Z96, hpoly]
   simp
 
 end Paper170
@@ -1702,145 +1702,145 @@ open scoped BigOperators Classical
 open MvPolynomial
 namespace Paper170
 
-theorem box_rename {d : ℕ} {P : Poly4} (hP : P ∈ box4 d) (e : Equiv.Perm (Fin 4)) :
+theorem Z235 {d : ℕ} {P : Poly4} (hP : P ∈ box4 d) (e : Equiv.Perm (Fin 4)) :
     rename e P ∈ box4 d := by
-  apply (box4_membership _ _).mpr
+  apply (Z40 _ _).mpr
   intro i
   obtain ⟨j, rfl⟩ := e.surjective i
   rw [degreeOf_rename_of_injective e.injective]
-  exact (box4_membership _ _).mp hP j
+  exact (Z40 _ _).mp hP j
 
-theorem coeff_rename_tuple {d : ℕ} (e : Equiv.Perm (Fin 4)) (P : Poly4)
-    (t : BoundedExponents d) :
-    (rename e P).coeff (tupleExponent t) =
-      P.coeff (tupleExponent (fun i => t (e i))) := by
-  have he : (tupleExponent (fun i => t (e i))).mapDomain e = tupleExponent t := by
+theorem Z63 {d : ℕ} (e : Equiv.Perm (Fin 4)) (P : Poly4)
+    (t : Z19 d) :
+    (rename e P).coeff (Z20 t) =
+      P.coeff (Z20 (fun i => t (e i))) := by
+  have he : (Z20 (fun i => t (e i))).mapDomain e = Z20 t := by
     ext i
     simp [Finsupp.mapDomain_equiv_apply]
   rw [← he, coeff_rename_mapDomain e e.injective]
 
-theorem box_coeff_ext {d : ℕ} {P Q : Poly4} (hP : P ∈ box4 d) (hQ : Q ∈ box4 d)
-    (h : ∀ t : BoundedExponents d, P.coeff (tupleExponent t) = Q.coeff (tupleExponent t)) :
+theorem Z163 {d : ℕ} {P Q : Poly4} (hP : P ∈ box4 d) (hQ : Q ∈ box4 d)
+    (h : ∀ t : Z19 d, P.coeff (Z20 t) = Q.coeff (Z20 t)) :
     P = Q := by
   have he : (⟨P, hP⟩ : box4 d) = ⟨Q, hQ⟩ := by
-    apply (boxBasis d).repr.injective
+    apply (Z176 d).repr.injective
     ext t
     exact h t
   exact congrArg Subtype.val he
 
-theorem tuple4_eta {α : Type*} (t : Fin 4 → α) : ![t 0, t 1, t 2, t 3] = t := by
+theorem Z244 {α : Type*} (t : Fin 4 → α) : ![t 0, t 1, t 2, t 3] = t := by
   funext i
   fin_cases i <;> simp
 
-abbrev SymmetricCoordinate (d : ℕ) := Sym2 (Fin (d + 1)) × Sym2 (Fin (d + 1))
+abbrev Z30 (d : ℕ) := Sym2 (Fin (d + 1)) × Sym2 (Fin (d + 1))
 
-def tupleOrbit {d : ℕ} (t : BoundedExponents d) : SymmetricCoordinate d :=
+def Z64 {d : ℕ} (t : Z19 d) : Z30 d :=
   (s(t 0, t 1), s(t 2, t 3))
 
-theorem tupleOrbit_swap_first {d : ℕ} (t : BoundedExponents d) :
-    tupleOrbit (fun i => t (Equiv.swap (0 : Fin 4) 1 i)) = tupleOrbit t := by
+theorem Z199 {d : ℕ} (t : Z19 d) :
+    Z64 (fun i => t (Equiv.swap (0 : Fin 4) 1 i)) = Z64 t := by
   change (s(t 1, t 0), s(t 2, t 3)) = (s(t 0, t 1), s(t 2, t 3))
   exact Prod.ext Sym2.eq_swap rfl
 
-theorem tupleOrbit_swap_second {d : ℕ} (t : BoundedExponents d) :
-    tupleOrbit (fun i => t (Equiv.swap (2 : Fin 4) 3 i)) = tupleOrbit t := by
+theorem Z190 {d : ℕ} (t : Z19 d) :
+    Z64 (fun i => t (Equiv.swap (2 : Fin 4) 3 i)) = Z64 t := by
   change (s(t 0, t 1), s(t 3, t 2)) = (s(t 0, t 1), s(t 2, t 3))
   exact Prod.ext rfl Sym2.eq_swap
 
-theorem symmetric_coeff_first {s : ℕ} (P : endpointSymmetricSpace s)
+theorem Z200 {s : ℕ} (P : Z0 s)
     (a b c d : Fin (s - 2 + 1)) :
-    P.val.coeff (tupleExponent ![a, b, c, d]) = P.val.coeff (tupleExponent ![b, a, c, d]) := by
-  have he : (fun i => (![a, b, c, d] : BoundedExponents (s - 2))
+    P.val.coeff (Z20 ![a, b, c, d]) = P.val.coeff (Z20 ![b, a, c, d]) := by
+  have he : (fun i => (![a, b, c, d] : Z19 (s - 2))
       (Equiv.swap (0 : Fin 4) 1 i)) = ![b, a, c, d] := by
     funext i
     fin_cases i <;> simp [Equiv.swap_apply_def]
-  have hp := ((symmetric_space_membership s P.val).mp P.property).2.1
+  have hp := ((Z3 s P.val).mp P.property).2.1
   change rename (Equiv.swap (0 : Fin 4) 1) P.val = P.val at hp
-  have hc := coeff_rename_tuple (Equiv.swap (0 : Fin 4) 1) P.val ![a, b, c, d]
+  have hc := Z63 (Equiv.swap (0 : Fin 4) 1) P.val ![a, b, c, d]
   rwa [he, hp] at hc
 
-theorem symmetric_coeff_second {s : ℕ} (P : endpointSymmetricSpace s)
+theorem Z191 {s : ℕ} (P : Z0 s)
     (a b c d : Fin (s - 2 + 1)) :
-    P.val.coeff (tupleExponent ![a, b, c, d]) = P.val.coeff (tupleExponent ![a, b, d, c]) := by
-  have he : (fun i => (![a, b, c, d] : BoundedExponents (s - 2))
+    P.val.coeff (Z20 ![a, b, c, d]) = P.val.coeff (Z20 ![a, b, d, c]) := by
+  have he : (fun i => (![a, b, c, d] : Z19 (s - 2))
       (Equiv.swap (2 : Fin 4) 3 i)) = ![a, b, d, c] := by
     funext i
     fin_cases i <;> simp [Equiv.swap_apply_def]
-  have hp := ((symmetric_space_membership s P.val).mp P.property).2.2
+  have hp := ((Z3 s P.val).mp P.property).2.2
   change rename (Equiv.swap (2 : Fin 4) 3) P.val = P.val at hp
-  have hc := coeff_rename_tuple (Equiv.swap (2 : Fin 4) 3) P.val ![a, b, c, d]
+  have hc := Z63 (Equiv.swap (2 : Fin 4) 3) P.val ![a, b, c, d]
   rwa [he, hp] at hc
 
-def symmetricCoefficients {s : ℕ} (P : endpointSymmetricSpace s) :
-    SymmetricCoordinate (s - 2) → ℝ := fun q =>
-  Sym2.lift₂ ⟨(fun a b c d => P.val.coeff (tupleExponent ![a, b, c, d])),
-    fun a b c d => ⟨symmetric_coeff_first P a b c d, symmetric_coeff_second P a b c d⟩⟩ q.1 q.2
+def Z31 {s : ℕ} (P : Z0 s) :
+    Z30 (s - 2) → ℝ := fun q =>
+  Sym2.lift₂ ⟨(fun a b c d => P.val.coeff (Z20 ![a, b, c, d])),
+    fun a b c d => ⟨Z200 P a b c d, Z191 P a b c d⟩⟩ q.1 q.2
 
-@[simp] theorem symmetricCoefficients_orbit {s : ℕ} (P : endpointSymmetricSpace s)
-    (t : BoundedExponents (s - 2)) :
-    symmetricCoefficients P (tupleOrbit t) = P.val.coeff (tupleExponent t) := by
-  simp [symmetricCoefficients, tupleOrbit, tuple4_eta]
+@[simp] theorem Z143 {s : ℕ} (P : Z0 s)
+    (t : Z19 (s - 2)) :
+    Z31 P (Z64 t) = P.val.coeff (Z20 t) := by
+  simp [Z31, Z64, Z244]
 
-def realizeBox (d : ℕ) (f : SymmetricCoordinate d → ℝ) : box4 d :=
-  (boxBasis d).equivFun.symm (fun t => f (tupleOrbit t))
+def Z65 (d : ℕ) (f : Z30 d → ℝ) : box4 d :=
+  (Z176 d).equivFun.symm (fun t => f (Z64 t))
 
-@[simp] theorem realizeBox_coeff (d : ℕ) (f : SymmetricCoordinate d → ℝ)
-    (t : BoundedExponents d) :
-    (realizeBox d f).val.coeff (tupleExponent t) = f (tupleOrbit t) := by
-  change (boxBasis d).equivFun ((boxBasis d).equivFun.symm _) t = _
+@[simp] theorem Z49 (d : ℕ) (f : Z30 d → ℝ)
+    (t : Z19 d) :
+    (Z65 d f).val.coeff (Z20 t) = f (Z64 t) := by
+  change (Z176 d).equivFun ((Z176 d).equivFun.symm _) t = _
   rw [LinearEquiv.apply_symm_apply]
 
-theorem realizeBox_symmetric (s : ℕ) (f : SymmetricCoordinate (s - 2) → ℝ) :
-    (realizeBox (s - 2) f).val ∈ endpointSymmetricSpace s := by
-  apply (symmetric_space_membership _ _).mpr
-  refine ⟨(box4_membership _ _).mp (realizeBox (s - 2) f).property, ?_, ?_⟩
-  · apply box_coeff_ext (box_rename (realizeBox (s - 2) f).property _)
-      (realizeBox (s - 2) f).property
+theorem Z208 (s : ℕ) (f : Z30 (s - 2) → ℝ) :
+    (Z65 (s - 2) f).val ∈ Z0 s := by
+  apply (Z3 _ _).mpr
+  refine ⟨(Z40 _ _).mp (Z65 (s - 2) f).property, ?_, ?_⟩
+  · apply Z163 (Z235 (Z65 (s - 2) f).property _)
+      (Z65 (s - 2) f).property
     intro t
-    change (rename (Equiv.swap (0 : Fin 4) 1) _).coeff (tupleExponent t) = _
-    rw [coeff_rename_tuple, realizeBox_coeff, realizeBox_coeff, tupleOrbit_swap_first]
-  · apply box_coeff_ext (box_rename (realizeBox (s - 2) f).property _)
-      (realizeBox (s - 2) f).property
+    change (rename (Equiv.swap (0 : Fin 4) 1) _).coeff (Z20 t) = _
+    rw [Z63, Z49, Z49, Z199]
+  · apply Z163 (Z235 (Z65 (s - 2) f).property _)
+      (Z65 (s - 2) f).property
     intro t
-    change (rename (Equiv.swap (2 : Fin 4) 3) _).coeff (tupleExponent t) = _
-    rw [coeff_rename_tuple, realizeBox_coeff, realizeBox_coeff, tupleOrbit_swap_second]
+    change (rename (Equiv.swap (2 : Fin 4) 3) _).coeff (Z20 t) = _
+    rw [Z63, Z49, Z49, Z190]
 
-def realizeSymmetric (s : ℕ) (f : SymmetricCoordinate (s - 2) → ℝ) : endpointSymmetricSpace s :=
-  ⟨(realizeBox (s - 2) f).val, realizeBox_symmetric s f⟩
+def Z177 (s : ℕ) (f : Z30 (s - 2) → ℝ) : Z0 s :=
+  ⟨(Z65 (s - 2) f).val, Z208 s f⟩
 
-def symmetricCoordinatesEquiv (s : ℕ) :
-    endpointSymmetricSpace s ≃ₗ[ℝ] (SymmetricCoordinate (s - 2) → ℝ) where
-  toFun := symmetricCoefficients
-  invFun := realizeSymmetric s
+def Z152 (s : ℕ) :
+    Z0 s ≃ₗ[ℝ] (Z30 (s - 2) → ℝ) where
+  toFun := Z31
+  invFun := Z177 s
   left_inv P := by
     apply Subtype.ext
-    apply box_coeff_ext (realizeBox (s - 2) (symmetricCoefficients P)).property
-      ((box4_membership _ _).mpr ((symmetric_space_membership _ _).mp P.property).1)
+    apply Z163 (Z65 (s - 2) (Z31 P)).property
+      ((Z40 _ _).mpr ((Z3 _ _).mp P.property).1)
     intro t
-    rw [realizeBox_coeff, symmetricCoefficients_orbit]
+    rw [Z49, Z143]
   right_inv f := by
     funext q
     rcases q with ⟨a, b⟩
     induction a using Sym2.ind
     induction b using Sym2.ind
-    simp [symmetricCoefficients, realizeSymmetric, realizeBox_coeff, tupleOrbit]
+    simp [Z31, Z177, Z49, Z64]
   map_add' P Q := by
     funext q
     rcases q with ⟨a, b⟩
     induction a using Sym2.ind
     induction b using Sym2.ind
-    simp [symmetricCoefficients]
+    simp [Z31]
   map_smul' c P := by
     funext q
     rcases q with ⟨a, b⟩
     induction a using Sym2.ind
     induction b using Sym2.ind
-    simp [symmetricCoefficients]
+    simp [Z31]
 
-theorem symmetric_space_dimension (s : ℕ) (hs : 2 ≤ s) :
-    Module.finrank ℝ (endpointSymmetricSpace s) = (Nat.choose s 2) ^ 2 := by
-  rw [(symmetricCoordinatesEquiv s).finrank_eq, Module.finrank_pi]
-  simp only [SymmetricCoordinate, Fintype.card_prod, Sym2.card, Fintype.card_fin]
+theorem Z153 (s : ℕ) (hs : 2 ≤ s) :
+    Module.finrank ℝ (Z0 s) = (Nat.choose s 2) ^ 2 := by
+  rw [(Z152 s).finrank_eq, Module.finrank_pi]
+  simp only [Z30, Fintype.card_prod, Sym2.card, Fintype.card_fin]
   have he : s - 2 + 1 + 1 = s := by omega
   rw [he]
   ring
@@ -1857,42 +1857,42 @@ open scoped BigOperators Classical
 open MvPolynomial
 namespace Paper170
 
-lemma collisionFactors_prime (i : Fin 4) : Prime (collisionFactors i) := by
-  fin_cases i <;> exact difference_prime _ _ (by decide)
+lemma Z66 (i : Fin 4) : Prime (Z25 i) := by
+  fin_cases i <;> exact Z58 _ _ (by decide)
 
-lemma collisionFactors_coprime :
-    Pairwise (fun i j : Fin 4 => IsRelPrime (collisionFactors i) (collisionFactors j)) := by
+lemma Z164 :
+    Pairwise (fun i j : Fin 4 => IsRelPrime (Z25 i) (Z25 j)) := by
   intro i j hij
-  rw [(collisionFactors_prime i).irreducible.isRelPrime_iff_not_dvd,
-    (collisionFactors_prime i).dvd_prime_iff_associated (collisionFactors_prime j)]
-  exact collision_factors_nonassociate hij
+  rw [(Z66 i).irreducible.isRelPrime_iff_not_dvd,
+    (Z66 i).dvd_prime_iff_associated (Z66 j)]
+  exact Z111 hij
 
-lemma collision_divides_of_diagonal_vanishing (s : ℕ) (P : endpointSymmetricSpace s)
-    (hP : diagonalSpecialization P.val = 0) : collisionFactor ∣ P.val := by
-  have h02 := (diagonal_vanishing_iff_divisible P.val).mp hP
-  rcases (symmetric_space_membership s P.val).mp P.property with ⟨_, hp1, hp2⟩
+lemma Z73 (s : ℕ) (P : Z0 s)
+    (hP : Z16 P.val = 0) : Z6 ∣ P.val := by
+  have h02 := (Z103 P.val).mp hP
+  rcases (Z3 s P.val).mp P.property with ⟨_, hp1, hp2⟩
   have h03 : (X 0 - X 3 : Poly4) ∣ P.val := by
     obtain ⟨Q, hQ⟩ := h02
-    refine ⟨swapSecondPair Q, ?_⟩
-    have h := congrArg swapSecondPair hQ
-    rw [hp2, swapSecondPair_mul] at h
-    simpa [swapSecondPair, Equiv.swap_apply_def,
+    refine ⟨Z17 Q, ?_⟩
+    have h := congrArg Z17 hQ
+    rw [hp2, Z147] at h
+    simpa [Z17, Equiv.swap_apply_def,
       Fin.ext_iff] using h
   have h12 : (X 1 - X 2 : Poly4) ∣ P.val := by
     obtain ⟨Q, hQ⟩ := h02
-    refine ⟨swapFirstPair Q, ?_⟩
-    have h := congrArg swapFirstPair hQ
-    rw [hp1, swapFirstPair_mul] at h
-    simpa [swapFirstPair, Equiv.swap_apply_def,
+    refine ⟨Z13 Q, ?_⟩
+    have h := congrArg Z13 hQ
+    rw [hp1, Z105] at h
+    simpa [Z13, Equiv.swap_apply_def,
       Fin.ext_iff] using h
   have h13 : (X 1 - X 3 : Poly4) ∣ P.val := by
     obtain ⟨Q, hQ⟩ := h03
-    refine ⟨swapFirstPair Q, ?_⟩
-    have h := congrArg swapFirstPair hQ
-    rw [hp1, swapFirstPair_mul] at h
-    simpa [swapFirstPair, Equiv.swap_apply_def,
+    refine ⟨Z13 Q, ?_⟩
+    have h := congrArg Z13 hQ
+    rw [hp1, Z105] at h
+    simpa [Z13, Equiv.swap_apply_def,
       Fin.ext_iff] using h
-  have hdvd (i : Fin 4) : collisionFactors i ∣ P.val := by
+  have hdvd (i : Fin 4) : Z25 i ∣ P.val := by
     fin_cases i
     · exact h02
     · exact h03
@@ -1900,8 +1900,8 @@ lemma collision_divides_of_diagonal_vanishing (s : ℕ) (P : endpointSymmetricSp
     · exact h13
   have h := Finset.prod_dvd_of_isRelPrime
     (fun i (_ : i ∈ (Finset.univ : Finset (Fin 4))) j _ hij =>
-      collisionFactors_coprime hij) (fun i _ => hdvd i)
-  simpa [Fin.prod_univ_four, collisionFactors, collisionFactor,
+      Z164 hij) (fun i _ => hdvd i)
+  simpa [Fin.prod_univ_four, Z25, Z6,
     Matrix.cons_val_two, Matrix.cons_val_three] using h
 
 end Paper170
@@ -1922,38 +1922,38 @@ open scoped BigOperators Classical
 open MvPolynomial
 namespace Paper170
 
-theorem collision_nonzero_on_support {n : ℕ} (node : Fin n → ℝ)
-    (hn : Function.Injective node) (J : CrossingTensor n) (a : SupportCoord J) :
-    evalFour (node a.val.1.1) (node a.val.1.2) (node a.val.2.1) (node a.val.2.2)
-      collisionFactor ≠ 0 := by
+theorem Z68 {n : ℕ} (node : Fin n → ℝ)
+    (hn : Function.Injective node) (J : Z2 n) (a : Z48 J) :
+    Z7 (node a.val.1.1) (node a.val.1.2) (node a.val.2.1) (node a.val.2.2)
+      Z6 ≠ 0 := by
   rcases (Finset.mem_filter.mp a.property).2 with ⟨_, _, h02, h03, h12, h13, _⟩
-  simpa [evalFour, collisionFactor, Matrix.cons_val_two, Matrix.cons_val_three] using
+  simpa [Z7, Z6, Matrix.cons_val_two, Matrix.cons_val_three] using
     mul_ne_zero (mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr (hn.ne h02))
       (sub_ne_zero.mpr (hn.ne h03))) (sub_ne_zero.mpr (hn.ne h12)))
       (sub_ne_zero.mpr (hn.ne h13))
 
-lemma support_diagonal_nonzero {n : ℕ} (node : Fin n → ℝ)
-    (hn : Function.Injective node) (J : CrossingTensor n) (a : SupportCoord J) :
-    supportDiagonal node J a ≠ 0 := by
+lemma Z165 {n : ℕ} (node : Fin n → ℝ)
+    (hn : Function.Injective node) (J : Z2 n) (a : Z48 J) :
+    Z91 node J a ≠ 0 := by
   rcases (Finset.mem_filter.mp a.property).2 with ⟨h01, h23, _, _, _, _, hJ⟩
-  have hc := collision_nonzero_on_support node hn J a
-  have hf : evalFour (node a.val.1.1) (node a.val.1.2) (node a.val.2.1)
-      (node a.val.2.2) fullDifference ≠ 0 := by
-    simpa [fullDifference, evalFour, Matrix.cons_val_two, Matrix.cons_val_three] using
+  have hc := Z68 node hn J a
+  have hf : Z7 (node a.val.1.1) (node a.val.1.2) (node a.val.2.1)
+      (node a.val.2.2) Z34 ≠ 0 := by
+    simpa [Z34, Z7, Matrix.cons_val_two, Matrix.cons_val_three] using
       mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr (hn.ne (ne_of_lt h01)))
         (sub_ne_zero.mpr (hn.ne (ne_of_lt h23)))) hc
   exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hJ
-    (weight_nonzero node hn _)) (weight_nonzero node hn _))
-      (weight_nonzero node hn _)) (weight_nonzero node hn _)) hf
+    (Z77 node hn _)) (Z77 node hn _))
+      (Z77 node hn _)) (Z77 node hn _)) hf
 
-theorem support_bilinear_nondegenerate {n : ℕ} (node : Fin n → ℝ)
-    (hn : Function.Injective node) (J : CrossingTensor n) :
-    (supportBilinear node J).Nondegenerate := by
+theorem Z112 {n : ℕ} (node : Fin n → ℝ)
+    (hn : Function.Injective node) (J : Z2 n) :
+    (Z44 node J).Nondegenerate := by
   apply LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr
   rw [Matrix.det_diagonal]
-  exact Finset.prod_ne_zero_iff.mpr fun a _ => support_diagonal_nonzero node hn J a
+  exact Finset.prod_ne_zero_iff.mpr fun a _ => Z165 node hn J a
 
-theorem isotropic_dimension {ι : Type*} [Fintype ι]
+theorem Z214 {ι : Type*} [Fintype ι]
     (B : LinearMap.BilinForm ℝ (ι → ℝ)) (hB : B.Nondegenerate)
     (W : Submodule ℝ (ι → ℝ)) (hW : W ≤ B.orthogonal W) :
     2 * Module.finrank ℝ W ≤ Fintype.card ι := by
@@ -1974,31 +1974,31 @@ section
 noncomputable section
 namespace Paper170
 
-@[simp] lemma evalFour_mul (x u y v : ℝ) (P Q : Poly4) :
-    evalFour x u y v (P * Q) = evalFour x u y v P * evalFour x u y v Q :=
+@[simp] lemma Z192 (x u y v : ℝ) (P Q : Poly4) :
+    Z7 x u y v (P * Q) = Z7 x u y v P * Z7 x u y v Q :=
   map_mul (MvPolynomial.aeval ![x, u, y, v]) P Q
 
-lemma support_evaluation_injective_of_collision {n s : ℕ} (hs : 2 ≤ s)
-    (node : Fin n → ℝ) (hn : Function.Injective node) (J : CrossingTensor n)
-    (hdiv : ∀ P : endpointSymmetricSpace s,
-      supportEvaluation s node J P = 0 → collisionFactor ∣ P.val) :
-    Function.Injective (supportEvaluation s node J) := by
-  have hzero : ∀ d (P : endpointSymmetricSpace s), P.val.degreeOf 0 = d →
-      supportEvaluation s node J P = 0 → P.val = 0 := by
+lemma Z69 {n s : ℕ} (hs : 2 ≤ s)
+    (node : Fin n → ℝ) (hn : Function.Injective node) (J : Z2 n)
+    (hdiv : ∀ P : Z0 s,
+      Z4 s node J P = 0 → Z6 ∣ P.val) :
+    Function.Injective (Z4 s node J) := by
+  have hzero : ∀ d (P : Z0 s), P.val.degreeOf 0 = d →
+      Z4 s node J P = 0 → P.val = 0 := by
     intro d
     induction d using Nat.strong_induction_on with
     | h d ih =>
       intro P hd hP
       by_contra hP0
-      obtain ⟨Q, hQ0, heq, hQmem, _, hQdeg⟩ := collision_quotient s hs P.val
+      obtain ⟨Q, hQ0, heq, hQmem, _, hQdeg⟩ := Z220 s hs P.val
         P.property hP0 (hdiv P hP)
-      have hQ : supportEvaluation s node J ⟨Q, hQmem⟩ = 0 := by
+      have hQ : Z4 s node J ⟨Q, hQmem⟩ = 0 := by
         funext a
         have hp := congrFun hP a
-        change evalFour (node a.val.1.1) (node a.val.1.2)
+        change Z7 (node a.val.1.1) (node a.val.1.2)
           (node a.val.2.1) (node a.val.2.2) P.val = 0 at hp
-        rw [heq, evalFour_mul] at hp
-        exact (mul_eq_zero.mp hp).resolve_left (collision_nonzero_on_support node hn J a)
+        rw [heq, Z192] at hp
+        exact (mul_eq_zero.mp hp).resolve_left (Z68 node hn J a)
       exact hQ0 (ih (Q.degreeOf 0) (by omega) ⟨Q, hQmem⟩ rfl hQ)
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro P hP
@@ -2014,22 +2014,22 @@ section
 noncomputable section
 namespace Paper170
 
-lemma support_cardinality_of_injective_isotropic {n s : ℕ} (hs : 2 ≤ s)
-    (node : Fin n → ℝ) (hn : Function.Injective node) (J : CrossingTensor n)
-    (hi : Function.Injective (supportEvaluation s node J))
-    (ho : ∀ P Q : endpointSymmetricSpace s,
-      supportBilinear node J (supportEvaluation s node J P) (supportEvaluation s node J Q) = 0) :
-    2 * (Nat.choose s 2) ^ 2 ≤ (supportedPairs J).card := by
-  let := symmetric_space_finite s
-  let f := supportEvaluation s node J
-  have hr : f.range ≤ (supportBilinear node J).orthogonal f.range := by
+lemma Z67 {n s : ℕ} (hs : 2 ≤ s)
+    (node : Fin n → ℝ) (hn : Function.Injective node) (J : Z2 n)
+    (hi : Function.Injective (Z4 s node J))
+    (ho : ∀ P Q : Z0 s,
+      Z44 node J (Z4 s node J P) (Z4 s node J Q) = 0) :
+    2 * (Nat.choose s 2) ^ 2 ≤ (Z50 J).card := by
+  let := Z189 s
+  let f := Z4 s node J
+  have hr : f.range ≤ (Z44 node J).orthogonal f.range := by
     rintro _ ⟨P, rfl⟩ _ ⟨Q, rfl⟩
     exact ho Q P
-  have hd := isotropic_dimension (supportBilinear node J)
-    (support_bilinear_nondegenerate node hn J) f.range hr
-  have he : Module.finrank ℝ f.range = Module.finrank ℝ (endpointSymmetricSpace s) :=
+  have hd := Z214 (Z44 node J)
+    (Z112 node hn J) f.range hr
+  have he : Module.finrank ℝ f.range = Module.finrank ℝ (Z0 s) :=
     (LinearEquiv.ofInjective f hi).finrank_eq.symm
-  rw [he, symmetric_space_dimension s hs, Fintype.card_coe] at hd
+  rw [he, Z153 s hs, Fintype.card_coe] at hd
   exact hd
 
 end Paper170
@@ -2050,81 +2050,81 @@ open scoped BigOperators Classical
 open MvPolynomial
 namespace Paper170
 
-theorem evalFour_swap_first (P : Poly4) (x u y v : ℝ) :
-    evalFour x u y v (swapFirstPair P) = evalFour u x y v P := by
+theorem Z135 (P : Poly4) (x u y v : ℝ) :
+    Z7 x u y v (Z13 P) = Z7 u x y v P := by
   change aeval ![x, u, y, v] (rename (Equiv.swap (0 : Fin 4) 1) P) = aeval ![u, x, y, v] P
   rw [aeval_rename]
   congr 2
   funext i
   fin_cases i <;> simp [Equiv.swap_apply_def]
 
-theorem evalFour_swap_second (P : Poly4) (x u y v : ℝ) :
-    evalFour x u y v (swapSecondPair P) = evalFour x u v y P := by
+theorem Z119 (P : Poly4) (x u y v : ℝ) :
+    Z7 x u y v (Z17 P) = Z7 x u v y P := by
   change aeval ![x, u, y, v] (rename (Equiv.swap (2 : Fin 4) 3) P) = aeval ![x, u, v, y] P
   rw [aeval_rename]
   congr 2
   funext i
   fin_cases i <;> simp [Equiv.swap_apply_def]
 
-theorem evalFour_fullDifference (x u y v : ℝ) :
-    evalFour x u y v fullDifference =
+theorem Z59 (x u y v : ℝ) :
+    Z7 x u y v Z34 =
       (x - u) * (y - v) * (x - y) * (x - v) * (u - y) * (u - v) := by
-  simp [evalFour, fullDifference, collisionFactor]
+  simp [Z7, Z34, Z6]
   ring
 
-def isotropicTerm {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n) (P Q : Poly4)
+def Z29 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n) (P Q : Poly4)
     (i p k q : Fin n) : ℝ :=
-  J i p k q * nodeWeight node i * nodeWeight node p * nodeWeight node k * nodeWeight node q *
-    evalFour (node i) (node p) (node k) (node q) fullDifference *
-    evalFour (node i) (node p) (node k) (node q) P *
-    evalFour (node i) (node p) (node k) (node q) Q
+  J i p k q * Z5 node i * Z5 node p * Z5 node k * Z5 node q *
+    Z7 (node i) (node p) (node k) (node q) Z34 *
+    Z7 (node i) (node p) (node k) (node q) P *
+    Z7 (node i) (node p) (node k) (node q) Q
 
-theorem isotropicTerm_first {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
-    (hJ : ∀ i p k q, J p i k q = -J i p k q) (P Q : endpointSymmetricSpace s)
+theorem Z215 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
+    (hJ : ∀ i p k q, J p i k q = -J i p k q) (P Q : Z0 s)
     (i p k q : Fin n) :
-    isotropicTerm node J P.val Q.val p i k q = isotropicTerm node J P.val Q.val i p k q := by
-  have hp := ((symmetric_space_membership s P.val).mp P.property).2.1
-  have hq := ((symmetric_space_membership s Q.val).mp Q.property).2.1
-  have hep := evalFour_swap_first P.val (node i) (node p) (node k) (node q)
-  have heq := evalFour_swap_first Q.val (node i) (node p) (node k) (node q)
+    Z29 node J P.val Q.val p i k q = Z29 node J P.val Q.val i p k q := by
+  have hp := ((Z3 s P.val).mp P.property).2.1
+  have hq := ((Z3 s Q.val).mp Q.property).2.1
+  have hep := Z135 P.val (node i) (node p) (node k) (node q)
+  have heq := Z135 Q.val (node i) (node p) (node k) (node q)
   rw [hp] at hep
   rw [hq] at heq
-  unfold isotropicTerm
+  unfold Z29
   rw [hJ i p k q, ← hep, ← heq]
-  simp only [evalFour_fullDifference]
+  simp only [Z59]
   ring
 
-theorem isotropicTerm_second {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
-    (hJ : ∀ i p k q, J i p q k = -J i p k q) (P Q : endpointSymmetricSpace s)
+theorem Z209 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
+    (hJ : ∀ i p k q, J i p q k = -J i p k q) (P Q : Z0 s)
     (i p k q : Fin n) :
-    isotropicTerm node J P.val Q.val i p q k = isotropicTerm node J P.val Q.val i p k q := by
-  have hp := ((symmetric_space_membership s P.val).mp P.property).2.2
-  have hq := ((symmetric_space_membership s Q.val).mp Q.property).2.2
-  have hep := evalFour_swap_second P.val (node i) (node p) (node k) (node q)
-  have heq := evalFour_swap_second Q.val (node i) (node p) (node k) (node q)
+    Z29 node J P.val Q.val i p q k = Z29 node J P.val Q.val i p k q := by
+  have hp := ((Z3 s P.val).mp P.property).2.2
+  have hq := ((Z3 s Q.val).mp Q.property).2.2
+  have hep := Z119 P.val (node i) (node p) (node k) (node q)
+  have heq := Z119 Q.val (node i) (node p) (node k) (node q)
   rw [hp] at hep
   rw [hq] at heq
-  unfold isotropicTerm
+  unfold Z29
   rw [hJ i p k q, ← hep, ← heq]
-  simp only [evalFour_fullDifference]
+  simp only [Z59]
   ring
 
-theorem isotropicTerm_vanish {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+theorem Z80 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (P Q : Poly4) (i p k q : Fin n)
     (h : i = p ∨ k = q ∨ i = k ∨ i = q ∨ p = k ∨ p = q ∨ J i p k q = 0) :
-    isotropicTerm node J P Q i p k q = 0 := by
+    Z29 node J P Q i p k q = 0 := by
   rcases h with h | h | h | h | h | h | h <;>
-    simp [isotropicTerm, evalFour_fullDifference, h]
+    simp [Z29, Z59, h]
 
-theorem support_sum_eq_upper {n : ℕ} (J : CrossingTensor n)
+theorem Z210 {n : ℕ} (J : Z2 n)
     (f : Fin n → Fin n → Fin n → Fin n → ℝ)
     (hzero : ∀ i p k q, i = k ∨ i = q ∨ p = k ∨ p = q ∨ J i p k q = 0 → f i p k q = 0) :
-    (∑ a : SupportCoord J, f a.val.1.1 a.val.1.2 a.val.2.1 a.val.2.2) =
-      upperPairSum (fun i p => upperPairSum (f i p)) := by
+    (∑ a : Z48 J, f a.val.1.1 a.val.1.2 a.val.2.1 a.val.2.2) =
+      Z23 (fun i p => Z23 (f i p)) := by
   let F (a : (Fin n × Fin n) × (Fin n × Fin n)) := f a.1.1 a.1.2 a.2.1 a.2.2
-  change (∑ a : SupportCoord J, F a.val) = _
-  rw [Finset.sum_coe_sort (supportedPairs J) F]
-  simp only [supportedPairs, Finset.sum_filter, Fintype.sum_prod_type, upperPairSum, F]
+  change (∑ a : Z48 J, F a.val) = _
+  rw [Finset.sum_coe_sort (Z50 J) F]
+  simp only [Z50, Finset.sum_filter, Fintype.sum_prod_type, Z23, F]
   apply Finset.sum_congr rfl
   intro i _
   apply Finset.sum_congr rfl
@@ -2144,46 +2144,46 @@ theorem support_sum_eq_upper {n : ℕ} (J : CrossingTensor n)
     · simp [hkq]
   · simp [hip]
 
-theorem supportBilinear_eq_isotropicSum {n s : ℕ} (node : Fin n → ℝ)
-    (J : CrossingTensor n) (P Q : endpointSymmetricSpace s) :
-    supportBilinear node J (supportEvaluation s node J P) (supportEvaluation s node J Q) =
-      upperPairSum (fun i p => upperPairSum (isotropicTerm node J P.val Q.val i p)) := by
+theorem Z106 {n s : ℕ} (node : Fin n → ℝ)
+    (J : Z2 n) (P Q : Z0 s) :
+    Z44 node J (Z4 s node J P) (Z4 s node J Q) =
+      Z23 (fun i p => Z23 (Z29 node J P.val Q.val i p)) := by
   calc
-    _ = ∑ a : SupportCoord J, isotropicTerm node J P.val Q.val
+    _ = ∑ a : Z48 J, Z29 node J P.val Q.val
         a.val.1.1 a.val.1.2 a.val.2.1 a.val.2.2 := by
-      simp only [supportBilinear, Matrix.toBilin'_apply, Matrix.diagonal_apply,
+      simp only [Z44, Matrix.toBilin'_apply, Matrix.diagonal_apply,
         mul_ite, ite_mul, mul_zero, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       apply Finset.sum_congr rfl
       intro a _
-      change evalFour _ _ _ _ P.val * supportDiagonal node J a * evalFour _ _ _ _ Q.val = _
-      unfold supportDiagonal isotropicTerm
+      change Z7 _ _ _ _ P.val * Z91 node J a * Z7 _ _ _ _ Q.val = _
+      unfold Z91 Z29
       ring
-    _ = _ := support_sum_eq_upper J _ (fun i p k q h =>
-      isotropicTerm_vanish node J P.val Q.val i p k q (Or.inr (Or.inr h)))
+    _ = _ := Z210 J _ (fun i p k q h =>
+      Z80 node J P.val Q.val i p k q (Or.inr (Or.inr h)))
 
-theorem isotropic_test_degree {s : ℕ} (hs : 2 ≤ s) (P Q : endpointSymmetricSpace s) :
-    P.val * Q.val * fullDifference ∈ box4 (2 * s - 1) := by
-  apply (box4_membership _ _).mpr
+theorem Z201 {s : ℕ} (hs : 2 ≤ s) (P Q : Z0 s) :
+    P.val * Q.val * Z34 ∈ box4 (2 * s - 1) := by
+  apply (Z40 _ _).mpr
   intro i
-  have hΔ : fullDifference.degreeOf i ≤ 3 := by
-    have h := degreeOf_mul_bound
-      (degreeOf_mul_bound (degreeOf_difference_bound 0 1 i) (degreeOf_difference_bound 2 3 i))
-      (le_of_eq (collision_factor_properties.2.2.2 i))
-    fin_cases i <;> norm_num [fullDifference] at h ⊢ <;> exact h
-  have hp := ((symmetric_space_membership s P.val).mp P.property).1 i
-  have hq := ((symmetric_space_membership s Q.val).mp Q.property).1 i
-  exact (degreeOf_mul_bound (degreeOf_mul_bound hp hq) hΔ).trans (by omega)
+  have hΔ : Z34.degreeOf i ≤ 3 := by
+    have h := Z22
+      (Z22 (Z35 0 1 i) (Z35 2 3 i))
+      (le_of_eq (Z72.2.2.2 i))
+    fin_cases i <;> norm_num [Z34] at h ⊢ <;> exact h
+  have hp := ((Z3 s P.val).mp P.property).1 i
+  have hq := ((Z3 s Q.val).mp Q.property).1 i
+  exact (Z22 (Z22 hp hq) hΔ).trans (by omega)
 
-theorem polynomialTest_isotropic {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+theorem Z166 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (hfirst : ∀ i p k q, J p i k q = -J i p k q)
     (hsecond : ∀ i p k q, J i p q k = -J i p k q)
-    (P Q : endpointSymmetricSpace s) :
-    polynomialTest node J (P.val * Q.val * fullDifference) =
-      4 * supportBilinear node J (supportEvaluation s node J P) (supportEvaluation s node J Q) := by
-  rw [supportBilinear_eq_isotropicSum]
-  have hterm : polynomialTest node J (P.val * Q.val * fullDifference) =
-      ∑ i, ∑ p, ∑ k, ∑ q, isotropicTerm node J P.val Q.val i p k q := by
-    unfold polynomialTest
+    (P Q : Z0 s) :
+    Z24 node J (P.val * Q.val * Z34) =
+      4 * Z44 node J (Z4 s node J P) (Z4 s node J Q) := by
+  rw [Z106]
+  have hterm : Z24 node J (P.val * Q.val * Z34) =
+      ∑ i, ∑ p, ∑ k, ∑ q, Z29 node J P.val Q.val i p k q := by
+    unfold Z24
     apply Finset.sum_congr rfl
     intro i _
     apply Finset.sum_congr rfl
@@ -2192,17 +2192,17 @@ theorem polynomialTest_isotropic {n s : ℕ} (node : Fin n → ℝ) (J : Crossin
     intro k _
     apply Finset.sum_congr rfl
     intro q _
-    rw [evalFour_mul, evalFour_mul]
-    unfold isotropicTerm
+    rw [Z192, Z192]
+    unfold Z29
     ring
   rw [hterm]
-  exact sum_symmetric_quad _ (isotropicTerm_first node J hfirst P Q)
-    (isotropicTerm_second node J hsecond P Q)
-    (fun i k q => isotropicTerm_vanish node J P.val Q.val i i k q (Or.inl rfl))
-    (fun i p k => isotropicTerm_vanish node J P.val Q.val i p k k (Or.inr (Or.inl rfl)))
+  exact Z218 _ (Z215 node J hfirst P Q)
+    (Z209 node J hsecond P Q)
+    (fun i k q => Z80 node J P.val Q.val i i k q (Or.inl rfl))
+    (fun i p k => Z80 node J P.val Q.val i p k k (Or.inr (Or.inl rfl)))
 
-theorem evaluation_image_isotropic {s : ℕ} (hs : 2 ≤ s) (node : Fin (2 * s + 1) → ℝ)
-    (_hnode : Function.Injective node) (J : CrossingTensor (2 * s + 1))
+theorem Z148 {s : ℕ} (hs : 2 ≤ s) (node : Fin (2 * s + 1) → ℝ)
+    (_hnode : Function.Injective node) (J : Z2 (2 * s + 1))
     (_orders : ∀ i : Fin (2 * s + 1), LinearOrder {j : Fin (2 * s + 1) // j ≠ i})
     (_hloopLeft : ∀ i k q, J i i k q = 0)
     (_hloopRight : ∀ i p k, J i p k k = 0)
@@ -2210,12 +2210,12 @@ theorem evaluation_image_isotropic {s : ℕ} (hs : 2 ≤ s) (node : Fin (2 * s +
     (hreverseRight : ∀ i p k q, J i p q k = -J i p k q)
     (_hskew : ∀ i p k q, J k q i p = -J i p k q)
     (_hlocal : ∀ i (p q : {j : Fin (2 * s + 1) // j ≠ i}),
-      J i p.val i q.val = halfOrder (_orders i) p q)
-    (htests : ∀ H ∈ box4 (2 * s - 1), polynomialTest node J H = 0)
-    (P Q : endpointSymmetricSpace s) :
-    supportBilinear node J (supportEvaluation s node J P) (supportEvaluation s node J Q) = 0 := by
-  have h := htests _ (isotropic_test_degree hs P Q)
-  rw [polynomialTest_isotropic node J hreverseLeft hreverseRight P Q] at h
+      J i p.val i q.val = Z38 (_orders i) p q)
+    (htests : ∀ H ∈ box4 (2 * s - 1), Z24 node J H = 0)
+    (P Q : Z0 s) :
+    Z44 node J (Z4 s node J P) (Z4 s node J Q) = 0 := by
+  have h := htests _ (Z201 hs P Q)
+  rw [Z166 node J hreverseLeft hreverseRight P Q] at h
   linarith
 
 end Paper170
@@ -2246,16 +2246,16 @@ section
 noncomputable section
 namespace Paper170
 
-theorem mem_evenTriangle (s : ℕ) (p q : Fin (2*s)) :
-    (p,q) ∈ evenTriangle s ↔
+theorem Z26 (s : ℕ) (p q : Fin (2*s)) :
+    (p,q) ∈ Z32 s ↔
       (p.val < s ∧ q < p) ∨ (s ≤ p.val ∧ p < q) := by
-  simp [evenTriangle]
+  simp [Z32]
 
-def evenTriangleOffDiagEquiv (s : ℕ) :
-    EvenTriangleCoord s ≃ ↥((Finset.univ : Finset (Fin s)).offDiag) where
+def Z167 (s : ℕ) :
+    Z11 s ≃ ↥((Finset.univ : Finset (Fin s)).offDiag) where
   toFun pq := by
     obtain ⟨⟨p,q⟩, hpq⟩ := pq
-    have hpq := (mem_evenTriangle s p q).mp hpq
+    have hpq := (Z26 s p q).mp hpq
     by_cases h : p.val < s
     · exact ⟨(⟨p.val, h⟩, ⟨q.val, by rcases hpq with hq | hq <;> omega⟩), by
         simp only [Finset.mem_offDiag, Finset.mem_univ, true_and, ne_eq, Fin.mk.injEq]
@@ -2268,15 +2268,15 @@ def evenTriangleOffDiagEquiv (s : ℕ) :
     have hpq : p ≠ q := (Finset.mem_offDiag.mp hpq).2.2
     by_cases h : q < p
     · exact ⟨(⟨p.val, by omega⟩, ⟨q.val, by omega⟩),
-        (mem_evenTriangle s _ _).mpr (Or.inl ⟨p.isLt,h⟩)⟩
+        (Z26 s _ _).mpr (Or.inl ⟨p.isLt,h⟩)⟩
     · exact ⟨(⟨p.val+s, by omega⟩, ⟨q.val+s, by omega⟩),
-        (mem_evenTriangle s _ _).mpr (Or.inr ⟨by change s ≤ p.val+s; omega,by
+        (Z26 s _ _).mpr (Or.inr ⟨by change s ≤ p.val+s; omega,by
           have hpq := Fin.val_ne_of_ne hpq
           change p.val+s < q.val+s
           omega⟩)⟩
   left_inv pq := by
     obtain ⟨⟨p,q⟩, hpq⟩ := pq
-    have hpq := (mem_evenTriangle s p q).mp hpq
+    have hpq := (Z26 s p q).mp hpq
     apply Subtype.ext
     dsimp
     split_ifs with h h' h'
@@ -2301,9 +2301,9 @@ def evenTriangleOffDiagEquiv (s : ℕ) :
       omega
     · apply Prod.ext <;> apply Fin.ext <;> dsimp <;> omega
 
-theorem even_triangle_card (s : ℕ) : (evenTriangle s).card = s*(s-1) := by
-  have hc := Fintype.card_congr (evenTriangleOffDiagEquiv s)
-  simp only [EvenTriangleCoord, Fintype.card_coe] at hc
+theorem Z221 (s : ℕ) : (Z32 s).card = s*(s-1) := by
+  have hc := Fintype.card_congr (Z167 s)
+  simp only [Z11, Fintype.card_coe] at hc
   rw [Finset.offDiag_card, Finset.card_univ, Fintype.card_fin] at hc
   simpa only [Nat.mul_sub_left_distrib, mul_one] using hc
 
@@ -2320,19 +2320,19 @@ open PolynomialModule
 open Zarankiewicz
 namespace Paper170
 
-theorem biBounded_mulRoot {r s : ℕ} {P : BiPoly} (hP : BiBounded r s P) (t : ℝ) :
-    BiBounded (r+1) s (mulRoot t P) := by
-  refine ⟨bounded_mulRoot t hP.1, ?_⟩
+theorem Z158 {r s : ℕ} {P : Z53} (hP : Z47 r s P) (t : ℝ) :
+    Z47 (r+1) s (Z36 t P) := by
+  refine ⟨Z194 t hP.1, ?_⟩
   intro a
   cases a with
   | zero =>
-    rw [mulRoot_coeff_zero]
-    exact (boundedSpace s).smul_mem _ (hP.2 0)
+    rw [Z219]
+    exact (Z86 s).smul_mem _ (hP.2 0)
   | succ a =>
-    rw [mulRoot_coeff_succ]
-    exact bounded_sub (hP.2 a) ((boundedSpace s).smul_mem _ (hP.2 (a+1)))
+    rw [Z51]
+    exact Z231 (hP.2 a) ((Z86 s).smul_mem _ (hP.2 (a+1)))
 
-theorem insertNode_injective {n : ℕ} (r : Fin (n+1)) (node : Fin n → ℝ)
+theorem Z120 {n : ℕ} (r : Fin (n+1)) (node : Fin n → ℝ)
     (hn : Function.Injective node) (t : ℝ) (ht : ∀i, node i ≠ t) :
     Function.Injective (Fin.insertNth r t node) := by
   intro a b
@@ -2351,44 +2351,44 @@ theorem insertNode_injective {n : ℕ} (r : Fin (n+1)) (node : Fin n → ℝ)
       intro h
       exact congrArg r.succAbove (hn h)
 
-theorem oddTriangle_unisolvent_fin (s : ℕ) (node : Fin (2*s+1) → ℝ)
-    (hn : Function.Injective node) (P : BiPoly) (hP : BiBounded s s P)
+theorem Z81 (s : ℕ) (node : Fin (2*s+1) → ℝ)
+    (hn : Function.Injective node) (P : Z53) (hP : Z47 s s P)
     (hv : ∀a b : Fin (2*s+1),
-      (b < a ∧ a.val ≤ s) ∨ (s < a.val ∧ a < b) → biEval (node a) (node b) P = 0) :
+      (b < a ∧ a.val ≤ s) ∨ (s < a.val ∧ a < b) → Z88 (node a) (node b) P = 0) :
     P = 0 := by
   let x : ℕ → ℝ := fun k => if h : 1 ≤ k ∧ k ≤ 2*s+1 then node ⟨k-1,by omega⟩ else 0
   have hx : Set.InjOn x (Set.Icc 1 (2*s+1)) := by
     intro a ha b hb he
     simp only [Set.mem_Icc] at ha hb
-    simp only [x, dite_eq_left ha, dite_eq_left hb] at he
+    simp only [x, Z138 ha, Z138 hb] at he
     have := congrArg Fin.val (hn he)
     dsimp at this
     omega
-  apply twoTriangle_unisolvent s x hx P hP
+  apply Z184 s x hx P hP
   intro a b hab
-  rw [mem_twoTriangle] at hab
+  rw [Z54] at hab
   have ha : 1 ≤ a ∧ a ≤ 2*s+1 := by omega
   have hb : 1 ≤ b ∧ b ≤ 2*s+1 := by omega
-  simp only [x, dite_eq_left ha, dite_eq_left hb]
+  simp only [x, Z138 ha, Z138 hb]
   apply hv
   change (b-1 < a-1 ∧ a-1 ≤ s) ∨ (s < a-1 ∧ a-1 < b-1)
   omega
 
-theorem evenTriangle_unisolvent_first (s : ℕ) (hs : 2 ≤ s)
+theorem Z121 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node)
-    (P : BiPoly) (hP : BiBounded s (s-1) P)
-    (hv : ∀a b, (a,b) ∈ evenTriangle s → biEval (node a) (node b) P = 0) : P = 0 := by
+    (P : Z53) (hP : Z47 s (s-1) P)
+    (hv : ∀a b, (a,b) ∈ Z32 s → Z88 (node a) (node b) P = 0) : P = 0 := by
   obtain ⟨t,ht⟩ := (Set.finite_range node).exists_notMem
   have hnt : ∀i, node i ≠ t := fun i h => ht ⟨i,h⟩
   let x : Fin (2*s+1) → ℝ := Fin.insertNth (0 : Fin (2*s+1)) t node
-  let Q := swapBi (mulRoot t (swapBi P))
-  have hQ : BiBounded s s Q := by
-    have hb := biBounded_swap (biBounded_mulRoot (biBounded_swap hP) t)
+  let Q := Z62 (Z36 t (Z62 P))
+  have hQ : Z47 s s Q := by
+    have hb := Z76 (Z158 (Z76 hP) t)
     simpa only [Nat.sub_add_cancel (by omega : 1 ≤ s)] using hb
-  have hev (u v : ℝ) : biEval u v Q = (v-t)*biEval u v P := by
-    simp only [Q, biEval_swap, biEval_mulRoot]
+  have hev (u v : ℝ) : Z88 u v Q = (v-t)*Z88 u v P := by
+    simp only [Q, Z205, Z57]
   have hzero : Q = 0 := by
-    apply oddTriangle_unisolvent_fin s x (insertNode_injective _ node hn t hnt) Q hQ
+    apply Z81 s x (Z120 _ node hn t hnt) Q hQ
     intro a b
     refine Fin.succAboveCases (0 : Fin (2*s+1)) ?_ (fun a => ?_) a
     · intro h
@@ -2401,33 +2401,33 @@ theorem evenTriangle_unisolvent_first (s : ℕ) (hs : 2 ≤ s)
         simp only [x, Fin.insertNth_apply_succAbove, hev]
         rw [hv a b]
         · exact mul_zero _
-        · rw [mem_evenTriangle]
+        · rw [Z26]
           simp only [Fin.succAbove_zero, Fin.val_succ, Fin.lt_def] at hab
           simp only [Fin.lt_def]
           omega
-  have hroot : mulRoot t (swapBi P) = 0 := by
-    apply swapBi.injective
+  have hroot : Z36 t (Z62 P) = 0 := by
+    apply Z62.injective
     simpa only [map_zero] using hzero
-  have hpzero := eq_zero_of_mulRoot_eq_zero t (s-1) (swapBi P) (biBounded_swap hP).1 hroot
-  apply swapBi.injective
+  have hpzero := Z75 t (s-1) (Z62 P) (Z76 hP).1 hroot
+  apply Z62.injective
   simpa only [map_zero] using hpzero
 
-theorem evenTriangle_unisolvent_second (s : ℕ) (hs : 2 ≤ s)
+theorem Z113 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node)
-    (P : BiPoly) (hP : BiBounded (s-1) s P)
-    (hv : ∀a b, (a,b) ∈ evenTriangle s → biEval (node a) (node b) P = 0) : P = 0 := by
+    (P : Z53) (hP : Z47 (s-1) s P)
+    (hv : ∀a b, (a,b) ∈ Z32 s → Z88 (node a) (node b) P = 0) : P = 0 := by
   obtain ⟨t,ht⟩ := (Set.finite_range node).exists_notMem
   have hnt : ∀i, node i ≠ t := fun i h => ht ⟨i,h⟩
   let r : Fin (2*s+1) := ⟨s,by omega⟩
   let x : Fin (2*s+1) → ℝ := Fin.insertNth r t node
-  have hQ : BiBounded s s (mulRoot t P) := by
-    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ s)] using biBounded_mulRoot hP t
-  apply eq_zero_of_mulRoot_eq_zero t (s-1) P hP.1
-  apply oddTriangle_unisolvent_fin s x (insertNode_injective r node hn t hnt) _ hQ
+  have hQ : Z47 s s (Z36 t P) := by
+    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ s)] using Z158 hP t
+  apply Z75 t (s-1) P hP.1
+  apply Z81 s x (Z120 r node hn t hnt) _ hQ
   intro a b
   refine Fin.succAboveCases r ?_ (fun a => ?_) a
   · intro _
-    simp only [biEval_mulRoot, x, Fin.insertNth_apply_same, sub_self, zero_mul]
+    simp only [Z57, x, Fin.insertNth_apply_same, sub_self, zero_mul]
   · refine Fin.succAboveCases r ?_ (fun b => ?_) b
     · intro hab
       have : False := by
@@ -2435,10 +2435,10 @@ theorem evenTriangle_unisolvent_second (s : ℕ) (hs : 2 ≤ s)
         omega
       exact this.elim
     · intro hab
-      simp only [x, Fin.insertNth_apply_succAbove, biEval_mulRoot]
+      simp only [x, Fin.insertNth_apply_succAbove, Z57]
       rw [hv a b]
       · exact mul_zero _
-      · rw [mem_evenTriangle]
+      · rw [Z26]
         simp only [Fin.lt_def, r, Fin.succAbove, Fin.val_castSucc] at hab
         simp only [Fin.lt_def]
         split_ifs at hab <;> simp only [Fin.val_castSucc, Fin.val_succ] at hab <;> omega
@@ -2454,37 +2454,37 @@ section
 noncomputable section
 namespace Paper170
 
-theorem evenTriangle_vanish_first (s : ℕ) (hs : 2 ≤ s)
+theorem Z87 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node)
-    (P : Poly2) (hP : P ∈ rectangle (s-1) (s-2))
-    (hv : ∀a b, (a,b) ∈ evenTriangle s → evalTwo (node a) (node b) P = 0) : P = 0 := by
-  apply toBiPolynomial.injective
+    (P : Poly2) (hP : P ∈ Z18 (s-1) (s-2))
+    (hv : ∀a b, (a,b) ∈ Z32 s → Z14 (node a) (node b) P = 0) : P = 0 := by
+  apply Z39.injective
   rw [map_zero]
-  apply evenTriangle_unisolvent_first s hs node hn (toBiPolynomial P)
-  · convert toBiPolynomial_bounded (s-1) (s-2) P hP using 1 <;> omega
+  apply Z121 s hs node hn (Z39 P)
+  · convert Z102 (s-1) (s-2) P hP using 1 <;> omega
   · intro a b hab
-    rw [toBiPolynomial_eval]
+    rw [Z134]
     exact hv a b hab
 
-theorem evenTriangle_vanish_second (s : ℕ) (hs : 2 ≤ s)
+theorem Z82 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node)
-    (P : Poly2) (hP : P ∈ rectangle (s-2) (s-1))
-    (hv : ∀a b, (a,b) ∈ evenTriangle s → evalTwo (node a) (node b) P = 0) : P = 0 := by
-  apply toBiPolynomial.injective
+    (P : Poly2) (hP : P ∈ Z18 (s-2) (s-1))
+    (hv : ∀a b, (a,b) ∈ Z32 s → Z14 (node a) (node b) P = 0) : P = 0 := by
+  apply Z39.injective
   rw [map_zero]
-  apply evenTriangle_unisolvent_second s hs node hn (toBiPolynomial P)
-  · convert toBiPolynomial_bounded (s-2) (s-1) P hP using 1 <;> omega
+  apply Z113 s hs node hn (Z39 P)
+  · convert Z102 (s-2) (s-1) P hP using 1 <;> omega
   · intro a b hab
-    rw [toBiPolynomial_eval]
+    rw [Z134]
     exact hv a b hab
 
-theorem triangleEvaluation_bijective_of_unisolvent (s a b : ℕ) (node : Fin (2*s) → ℝ)
+theorem Z43 (s a b : ℕ) (node : Fin (2*s) → ℝ)
     (hdim : (a+1)*(b+1) = s*(s-1))
-    (hv : ∀P ∈ rectangle a b,
-      (∀i j, (i,j) ∈ evenTriangle s → evalTwo (node i) (node j) P = 0) → P=0) :
-    Function.Bijective (triangleEvaluation s a b node) := by
-  let := rectangle_finite a b
-  have hi : Function.Injective (triangleEvaluation s a b node) := by
+    (hv : ∀P ∈ Z18 a b,
+      (∀i j, (i,j) ∈ Z32 s → Z14 (node i) (node j) P = 0) → P=0) :
+    Function.Bijective (Z61 s a b node) := by
+  let := Z229 a b
+  have hi : Function.Injective (Z61 s a b node) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro P hP
     apply Subtype.ext
@@ -2492,23 +2492,23 @@ theorem triangleEvaluation_bijective_of_unisolvent (s a b : ℕ) (node : Fin (2*
     intro i j hij
     exact congrFun hP ⟨(i,j),hij⟩
   refine ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp hi⟩
-  rw [rectangle_dimension, Module.finrank_fintype_fun_eq_card]
-  have hc : Fintype.card (EvenTriangleCoord s) = s*(s-1) := by
-    rw [Fintype.card_coe, even_triangle_card]
+  rw [Z213, Module.finrank_fintype_fun_eq_card]
+  have hc : Fintype.card (Z11 s) = s*(s-1) := by
+    rw [Fintype.card_coe, Z221]
   rw [hc,hdim]
 
-theorem two_triangle_interpolation (s : ℕ) (hs : 2 ≤ s)
+theorem Z149 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node) :
-    Function.Bijective (triangleEvaluation s (s-1) (s-2) node) ∧
-      Function.Bijective (triangleEvaluation s (s-2) (s-1) node) := by
+    Function.Bijective (Z61 s (s-1) (s-2) node) ∧
+      Function.Bijective (Z61 s (s-2) (s-1) node) := by
   constructor
-  · apply triangleEvaluation_bijective_of_unisolvent
+  · apply Z43
     · congr 1 <;> omega
-    · exact evenTriangle_vanish_first s hs node hn
-  · apply triangleEvaluation_bijective_of_unisolvent
+    · exact Z87 s hs node hn
+  · apply Z43
     · rw [Nat.mul_comm]
       congr 1 <;> omega
-    · exact evenTriangle_vanish_second s hs node hn
+    · exact Z82 s hs node hn
 
 end Paper170
 
@@ -2568,85 +2568,85 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-def evenTriangleWeight (s : ℕ) (node : Fin (2*s) → ℝ) (a : EvenTriangleCoord s) : ℝ :=
+def Z52 (s : ℕ) (node : Fin (2*s) → ℝ) (a : Z11 s) : ℝ :=
   (if a.val.1.val < s then -1 else 1) * (node a.val.1-node a.val.2) /
-    (Zarankiewicz.derivativeAtNode node a.val.1 * Zarankiewicz.derivativeAtNode node a.val.2)
+    (Zarankiewicz.Z1 node a.val.1 * Zarankiewicz.Z1 node a.val.2)
 
-theorem evenTriangleWeight_ne_zero (s : ℕ) (node : Fin (2*s) → ℝ)
-    (hn : Function.Injective node) (a : EvenTriangleCoord s) : evenTriangleWeight s node a ≠ 0 := by
-  have ha := (mem_evenTriangle s a.val.1 a.val.2).mp a.property
+theorem Z83 (s : ℕ) (node : Fin (2*s) → ℝ)
+    (hn : Function.Injective node) (a : Z11 s) : Z52 s node a ≠ 0 := by
+  have ha := (Z26 s a.val.1 a.val.2).mp a.property
   have hne : a.val.1 ≠ a.val.2 := by rcases ha with ha | ha; exact ne_of_gt ha.2; exact ne_of_lt ha.2
-  unfold evenTriangleWeight
+  unfold Z52
   apply div_ne_zero
   · apply mul_ne_zero
     · split_ifs <;> norm_num
     · exact sub_ne_zero.mpr (hn.ne hne)
-  · exact mul_ne_zero (Zarankiewicz.derivativeAtNode_ne_zero node hn _)
-      (Zarankiewicz.derivativeAtNode_ne_zero node hn _)
+  · exact mul_ne_zero (Zarankiewicz.Z56 node hn _)
+      (Zarankiewicz.Z56 node hn _)
 
-theorem shifted_halfOrder (s : ℕ) (node : Fin (2*s) → ℝ) (p q : Fin (2*s)) :
-    (halfOrder inferInstance p q + (if p.val < s then -(1/2) else 1/2)) * (node p-node q) =
-      if (p,q) ∈ evenTriangle s then
+theorem Z227 (s : ℕ) (node : Fin (2*s) → ℝ) (p q : Fin (2*s)) :
+    (Z38 inferInstance p q + (if p.val < s then -(1/2) else 1/2)) * (node p-node q) =
+      if (p,q) ∈ Z32 s then
         (if p.val < s then -1 else 1) * (node p-node q) else 0 := by
   rcases lt_trichotomy p q with hpq | rfl | hqp
   · have hqp := not_lt_of_ge (le_of_lt hpq)
     by_cases hp : p.val < s <;>
-      simp [halfOrder, hpq, hqp, mem_evenTriangle, hp, not_lt.mp]
+      simp [Z38, hpq, hqp, Z26, hp, not_lt.mp]
     ring
-  · simp [halfOrder]
+  · simp [Z38]
   · have hpq := not_lt_of_ge (le_of_lt hqp)
     by_cases hp : p.val < s <;>
-      simp [halfOrder, hpq, hqp, mem_evenTriangle, hp, not_lt.mp]
+      simp [Z38, hpq, hqp, Z26, hp, not_lt.mp]
     ring
 
-theorem orderPairing_triangle (s : ℕ) (hs : 2 ≤ s)
+theorem Z108 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node) (A B : Poly2)
-    (hA : A ∈ rectangle (s-1) (s-2)) (hB : B ∈ rectangle (s-2) (s-1)) :
-    orderPairing node inferInstance A B = ∑ a : EvenTriangleCoord s,
-      evenTriangleWeight s node a * evalTwo (node a.val.1) (node a.val.2) A *
-        evalTwo (node a.val.1) (node a.val.2) B := by
-  have hshift := pairing_row_column_invariant s hs (by simp) node hn (halfOrder inferInstance)
+    (hA : A ∈ Z18 (s-1) (s-2)) (hB : B ∈ Z18 (s-2) (s-1)) :
+    Z21 node inferInstance A B = ∑ a : Z11 s,
+      Z52 s node a * Z14 (node a.val.1) (node a.val.2) A *
+        Z14 (node a.val.1) (node a.val.2) B := by
+  have hshift := Z128 s hs (by simp) node hn (Z38 inferInstance)
     (fun p => if p.val < s then -(1/2) else 1/2) (fun _ => 0) A B hA hB
   simp only [add_zero] at hshift
-  rw [orderPairing, ← hshift]
+  rw [Z21, ← hshift]
   let F (a : Fin (2*s) × Fin (2*s)) : ℝ :=
     (if a.1.val < s then -1 else 1) * (node a.1-node a.2) /
-      (Zarankiewicz.derivativeAtNode node a.1 * Zarankiewicz.derivativeAtNode node a.2) *
-      evalTwo (node a.1) (node a.2) A * evalTwo (node a.1) (node a.2) B
-  change _ = ∑ a : EvenTriangleCoord s, F a.val
+      (Zarankiewicz.Z1 node a.1 * Zarankiewicz.Z1 node a.2) *
+      Z14 (node a.1) (node a.2) A * Z14 (node a.1) (node a.2) B
+  change _ = ∑ a : Z11 s, F a.val
   calc
-    _ = ∑ a ∈ evenTriangle s, F a := by
-      unfold weightedPairing
-      simp_rw [shifted_halfOrder]
-      rw [evenTriangle, Finset.sum_filter, Fintype.sum_prod_type]
+    _ = ∑ a ∈ Z32 s, F a := by
+      unfold Z15
+      simp_rw [Z227]
+      rw [Z32, Finset.sum_filter, Fintype.sum_prod_type]
       apply Finset.sum_congr rfl
       intro p _
       apply Finset.sum_congr rfl
       intro q _
-      by_cases ha : (p,q) ∈ evenTriangle s
-      · have hh := (mem_evenTriangle s p q).mp ha
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ite_eq_left hh, F]
-      · have hh := (mem_evenTriangle s p q).not.mp ha
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ite_eq_right hh, zero_div, zero_mul]
-    _ = ∑ a : EvenTriangleCoord s, F a.val := (Finset.sum_coe_sort (evenTriangle s) F).symm
+      by_cases ha : (p,q) ∈ Z32 s
+      · have hh := (Z26 s p q).mp ha
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Z203 hh, F]
+      · have hh := (Z26 s p q).not.mp ha
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Z137 hh, zero_div, zero_mul]
+    _ = ∑ a : Z11 s, F a.val := (Finset.sum_coe_sort (Z32 s) F).symm
 
-theorem derivativeAtNode_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem Z193 {ι κ : Type*} [Fintype ι] [Fintype κ]
     (node : ι → ℝ) (e : κ ≃ ι) (p : κ) :
-    Zarankiewicz.derivativeAtNode (node ∘ e) p = Zarankiewicz.derivativeAtNode node (e p) := by
+    Zarankiewicz.Z1 (node ∘ e) p = Zarankiewicz.Z1 node (e p) := by
   classical
-  have h : Zarankiewicz.nodePolynomial (node ∘ e) = Zarankiewicz.nodePolynomial node := by
-    unfold Zarankiewicz.nodePolynomial
+  have h : Zarankiewicz.Z46 (node ∘ e) = Zarankiewicz.Z46 node := by
+    unfold Zarankiewicz.Z46
     exact e.prod_comp (fun i => (Polynomial.X-Polynomial.C (node i) : Polynomial ℝ))
-  simp only [Zarankiewicz.derivativeAtNode, h, Function.comp_apply]
+  simp only [Zarankiewicz.Z1, h, Function.comp_apply]
 
-theorem weightedPairing_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem Z202 {ι κ : Type*} [Fintype ι] [Fintype κ]
     (node : ι → ℝ) (e : κ ≃ ι) (K : ι → ι → ℝ) (A B : Poly2) :
-    weightedPairing (node ∘ e) (fun p q => K (e p) (e q)) A B = weightedPairing node K A B := by
-  unfold weightedPairing
-  simp_rw [derivativeAtNode_equiv, Function.comp_apply]
+    Z15 (node ∘ e) (fun p q => K (e p) (e q)) A B = Z15 node K A B := by
+  unfold Z15
+  simp_rw [Z193, Function.comp_apply]
   let F (p q : ι) : ℝ := K p q * (node p-node q) /
-    (Zarankiewicz.derivativeAtNode node p*Zarankiewicz.derivativeAtNode node q) *
-    evalTwo (node p) (node q) A * evalTwo (node p) (node q) B
+    (Zarankiewicz.Z1 node p*Zarankiewicz.Z1 node q) *
+    Z14 (node p) (node q) A * Z14 (node p) (node q) B
   change (∑p : κ, ∑q : κ, F (e p) (e q)) = ∑p : ι, ∑q : ι, F p q
   calc
     _ = ∑p : κ, ∑q : ι, F (e p) q := by
@@ -2655,14 +2655,14 @@ theorem weightedPairing_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
       exact e.sum_comp (F (e p))
     _ = _ := e.sum_comp (fun p => ∑q, F p q)
 
-theorem orderPairing_orderIso {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem Z109 {ι κ : Type*} [Fintype ι] [Fintype κ]
     [LinearOrder ι] [LinearOrder κ] (node : ι → ℝ) (e : κ ≃o ι) (A B : Poly2) :
-    orderPairing (node ∘ e) inferInstance A B = orderPairing node inferInstance A B := by
-  have h : (fun p q => halfOrder inferInstance (e p) (e q)) = halfOrder (inferInstance : LinearOrder κ) := by
+    Z21 (node ∘ e) inferInstance A B = Z21 node inferInstance A B := by
+  have h : (fun p q => Z38 inferInstance (e p) (e q)) = Z38 (inferInstance : LinearOrder κ) := by
     funext p q
-    simp only [halfOrder, e.lt_iff_lt]
-  rw [orderPairing, ← h]
-  exact weightedPairing_equiv node e.toEquiv _ A B
+    simp only [Z38, e.lt_iff_lt]
+  rw [Z21, ← h]
+  exact Z202 node e.toEquiv _ A B
 
 end Paper170
 
@@ -2676,75 +2676,75 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem order_pairing_nonsingular_fin (s : ℕ) (hs : 2 ≤ s)
+theorem Z122 (s : ℕ) (hs : 2 ≤ s)
     (node : Fin (2*s) → ℝ) (hn : Function.Injective node) :
-    (∀ A ∈ rectangle (s-1) (s-2),
-      (∀ B ∈ rectangle (s-2) (s-1), orderPairing node inferInstance A B = 0) → A=0) ∧
-    (∀ B ∈ rectangle (s-2) (s-1),
-      (∀ A ∈ rectangle (s-1) (s-2), orderPairing node inferInstance A B = 0) → B=0) := by
+    (∀ A ∈ Z18 (s-1) (s-2),
+      (∀ B ∈ Z18 (s-2) (s-1), Z21 node inferInstance A B = 0) → A=0) ∧
+    (∀ B ∈ Z18 (s-2) (s-1),
+      (∀ A ∈ Z18 (s-1) (s-2), Z21 node inferInstance A B = 0) → B=0) := by
   classical
-  obtain ⟨hfirst,hsecond⟩ := two_triangle_interpolation s hs node hn
+  obtain ⟨hfirst,hsecond⟩ := Z149 s hs node hn
   constructor
   · intro A hA hz
-    apply evenTriangle_vanish_first s hs node hn A hA
+    apply Z87 s hs node hn A hA
     intro i j hij
-    let a : EvenTriangleCoord s := ⟨(i,j),hij⟩
+    let a : Z11 s := ⟨(i,j),hij⟩
     obtain ⟨B,hB⟩ := hsecond.surjective (Pi.single a (1:ℝ))
-    have he (b : EvenTriangleCoord s) : evalTwo (node b.val.1) (node b.val.2) B.val =
-        (Pi.single a (1:ℝ) : EvenTriangleCoord s → ℝ) b := congrFun hB b
+    have he (b : Z11 s) : Z14 (node b.val.1) (node b.val.2) B.val =
+        (Pi.single a (1:ℝ) : Z11 s → ℝ) b := congrFun hB b
     have hzero := hz B.val B.property
-    rw [orderPairing_triangle s hs node hn A B.val hA B.property] at hzero
+    rw [Z108 s hs node hn A B.val hA B.property] at hzero
     simp_rw [he] at hzero
-    have hv : evenTriangleWeight s node a * evalTwo (node i) (node j) A = 0 := by
+    have hv : Z52 s node a * Z14 (node i) (node j) A = 0 := by
       simpa [Pi.single_apply, mul_ite, a] using hzero
-    exact (mul_eq_zero.mp hv).resolve_left (evenTriangleWeight_ne_zero s node hn a)
+    exact (mul_eq_zero.mp hv).resolve_left (Z83 s node hn a)
   · intro B hB hz
-    apply evenTriangle_vanish_second s hs node hn B hB
+    apply Z82 s hs node hn B hB
     intro i j hij
-    let a : EvenTriangleCoord s := ⟨(i,j),hij⟩
+    let a : Z11 s := ⟨(i,j),hij⟩
     obtain ⟨A,hA⟩ := hfirst.surjective (Pi.single a (1:ℝ))
-    have he (b : EvenTriangleCoord s) : evalTwo (node b.val.1) (node b.val.2) A.val =
-        (Pi.single a (1:ℝ) : EvenTriangleCoord s → ℝ) b := congrFun hA b
+    have he (b : Z11 s) : Z14 (node b.val.1) (node b.val.2) A.val =
+        (Pi.single a (1:ℝ) : Z11 s → ℝ) b := congrFun hA b
     have hzero := hz A.val A.property
-    rw [orderPairing_triangle s hs node hn A.val B A.property hB] at hzero
+    rw [Z108 s hs node hn A.val B A.property hB] at hzero
     simp_rw [he] at hzero
-    have hv : evenTriangleWeight s node a * evalTwo (node i) (node j) B = 0 := by
+    have hv : Z52 s node a * Z14 (node i) (node j) B = 0 := by
       simpa [Pi.single_apply, mul_ite, ite_mul, a] using hzero
-    exact (mul_eq_zero.mp hv).resolve_left (evenTriangleWeight_ne_zero s node hn a)
+    exact (mul_eq_zero.mp hv).resolve_left (Z83 s node hn a)
 
-theorem order_pairing_nonsingular {ι : Type*} [Fintype ι]
+theorem Z154 {ι : Type*} [Fintype ι]
     (s : ℕ) (hs : 2 ≤ s) (hc : Fintype.card ι = 2*s)
     (node : ι → ℝ) (hn : Function.Injective node) (order : LinearOrder ι) :
-    (∀ A ∈ rectangle (s-1) (s-2),
-      (∀ B ∈ rectangle (s-2) (s-1), orderPairing node order A B = 0) → A=0) ∧
-    (∀ B ∈ rectangle (s-2) (s-1),
-      (∀ A ∈ rectangle (s-1) (s-2), orderPairing node order A B = 0) → B=0) := by
+    (∀ A ∈ Z18 (s-1) (s-2),
+      (∀ B ∈ Z18 (s-2) (s-1), Z21 node order A B = 0) → A=0) ∧
+    (∀ B ∈ Z18 (s-2) (s-1),
+      (∀ A ∈ Z18 (s-1) (s-2), Z21 node order A B = 0) → B=0) := by
   let := order
   let e : Fin (2*s) ≃o ι := Fintype.orderIsoFinOfCardEq ι hc
-  obtain ⟨hfirst,hsecond⟩ := order_pairing_nonsingular_fin s hs (node ∘ e) (hn.comp e.injective)
+  obtain ⟨hfirst,hsecond⟩ := Z122 s hs (node ∘ e) (hn.comp e.injective)
   constructor
   · intro A hA hz
     apply hfirst A hA
     intro B hB
-    rw [orderPairing_orderIso node e]
+    rw [Z109 node e]
     exact hz B hB
   · intro B hB hz
     apply hsecond B hB
     intro A hA
-    rw [orderPairing_orderIso node e]
+    rw [Z109 node e]
     exact hz A hA
 
-theorem order_detector {ι : Type*} [Fintype ι]
+theorem Z236 {ι : Type*} [Fintype ι]
     (s : ℕ) (hs : 2 ≤ s) (hc : Fintype.card ι = 2*s)
     (node : ι → ℝ) (hn : Function.Injective node) (order : LinearOrder ι)
-    (A : Poly2) (hA : A ∈ rectangle (s-2) (s-2))
-    (hzero : ∀ B ∈ rectangle (s-1) (s-1), orderPairing node order A B = 0) : A=0 := by
-  apply (order_pairing_nonsingular s hs hc node hn order).1 A
-  · rw [rectangle_membership] at hA ⊢
+    (A : Poly2) (hA : A ∈ Z18 (s-2) (s-2))
+    (hzero : ∀ B ∈ Z18 (s-1) (s-1), Z21 node order A B = 0) : A=0 := by
+  apply (Z154 s hs hc node hn order).1 A
+  · rw [Z27] at hA ⊢
     exact ⟨hA.1.trans (by omega), hA.2⟩
   · intro B hB
     apply hzero B
-    rw [rectangle_membership] at hB ⊢
+    rw [Z27] at hB ⊢
     exact ⟨hB.1.trans (by omega), hB.2⟩
 
 end Paper170
@@ -2765,51 +2765,51 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem evalFour_swapFirst (P : Poly4) (x u y v : ℝ) :
-    evalFour x u y v (swapFirstPair P) = evalFour u x y v P := by
+theorem Z222 (P : Poly4) (x u y v : ℝ) :
+    Z7 x u y v (Z13 P) = Z7 u x y v P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [swapFirstPair, evalFour]
+  | C r => simp [Z13, Z7]
   | add P Q hP hQ => simpa using congrArg₂ (·+·) hP hQ
   | mul_X P i hP =>
-    simp only [swapFirstPair, AlgHom.toLinearMap_apply, map_mul, MvPolynomial.rename_X] at hP ⊢
+    simp only [Z13, AlgHom.toLinearMap_apply, map_mul, MvPolynomial.rename_X] at hP ⊢
     change MvPolynomial.aeval ![x,u,y,v] _ = MvPolynomial.aeval ![u,x,y,v] _
     change MvPolynomial.aeval ![x,u,y,v] _ = MvPolynomial.aeval ![u,x,y,v] _ at hP
     simp only [map_mul]
     rw [hP]
     fin_cases i <;> simp [Equiv.swap_apply_def, Fin.ext_iff]
 
-theorem evalFour_swapSecond (P : Poly4) (x u y v : ℝ) :
-    evalFour x u y v (swapSecondPair P) = evalFour x u v y P := by
+theorem Z216 (P : Poly4) (x u y v : ℝ) :
+    Z7 x u y v (Z17 P) = Z7 x u v y P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [swapSecondPair, evalFour]
+  | C r => simp [Z17, Z7]
   | add P Q hP hQ => simpa using congrArg₂ (·+·) hP hQ
   | mul_X P i hP =>
-    simp only [swapSecondPair, AlgHom.toLinearMap_apply, map_mul, MvPolynomial.rename_X] at hP ⊢
+    simp only [Z17, AlgHom.toLinearMap_apply, map_mul, MvPolynomial.rename_X] at hP ⊢
     change MvPolynomial.aeval ![x,u,y,v] _ = MvPolynomial.aeval ![x,u,v,y] _
     change MvPolynomial.aeval ![x,u,y,v] _ = MvPolynomial.aeval ![x,u,v,y] _ at hP
     simp only [map_mul]
     rw [hP]
     fin_cases i <;> simp [Equiv.swap_apply_def, Fin.ext_iff]
 
-theorem vertexSpecialization_monomial (x : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
-    vertexSpecialization x (MvPolynomial.monomial m c) =
+theorem Z123 (x : ℝ) (m : Fin 4 →₀ ℕ) (c : ℝ) :
+    Z8 x (MvPolynomial.monomial m c) =
       MvPolynomial.C (c*x^m 0*x^m 2) * MvPolynomial.X 0^m 1 * MvPolynomial.X 1^m 3 := by
-  simp only [vertexSpecialization, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
+  simp only [Z8, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
   rw [Finsupp.prod_fintype]
   · simp [Fin.prod_univ_four]
     ring
   · intro i
     simp
 
-theorem vertexSpecialization_rectangle (s : ℕ) (P : endpointSymmetricSpace s) (x : ℝ) :
-    vertexSpecialization x P.val ∈ rectangle (s-2) (s-2) := by
-  have hp := ((symmetric_space_membership s P.val).mp P.property).1
-  have hb (k : Fin 2) : (vertexSpecialization x P.val).degreeOf k ≤ s-2 := by
+theorem Z114 (s : ℕ) (P : Z0 s) (x : ℝ) :
+    Z8 x P.val ∈ Z18 (s-2) (s-2) := by
+  have hp := ((Z3 s P.val).mp P.property).1
+  have hb (k : Fin 2) : (Z8 x P.val).degreeOf k ≤ s-2 := by
     rw [P.val.as_sum, map_sum]
     apply (MvPolynomial.degreeOf_sum_le k _ _).trans
     apply Finset.sup_le
     intro m hm
-    rw [vertexSpecialization_monomial]
+    rw [Z123]
     have h1 := MvPolynomial.degreeOf_le_iff.mp (hp 1) m hm
     have h3 := MvPolynomial.degreeOf_le_iff.mp (hp 3) m hm
     have hmul := MvPolynomial.degreeOf_mul_le k
@@ -2820,26 +2820,26 @@ theorem vertexSpecialization_rectangle (s : ℕ) (P : endpointSymmetricSpace s) 
     have hpow0 := MvPolynomial.degreeOf_pow_le k (MvPolynomial.X 0 : Poly2) (m 1)
     have hpow1 := MvPolynomial.degreeOf_pow_le k (MvPolynomial.X 1 : Poly2) (m 3)
     fin_cases k <;> norm_num [MvPolynomial.degreeOf_X, Fin.ext_iff] at hpow0 hpow1 hmul hC ⊢ <;> omega
-  exact (rectangle_membership _ _ _).mpr ⟨hb 0,hb 1⟩
+  exact (Z27 _ _ _).mpr ⟨hb 0,hb 1⟩
 
-theorem neighbor_nodePolynomial {n : ℕ} (node : Fin n → ℝ) (i : Fin n) :
-    Zarankiewicz.nodePolynomial (fun p : {j : Fin n // j ≠ i} => node p.val) =
-      omittedNodePolynomial node i := by
+theorem Z178 {n : ℕ} (node : Fin n → ℝ) (i : Fin n) :
+    Zarankiewicz.Z46 (fun p : {j : Fin n // j ≠ i} => node p.val) =
+      Z37 node i := by
   classical
-  unfold Zarankiewicz.nodePolynomial omittedNodePolynomial
+  unfold Zarankiewicz.Z46 Z37
   exact (Finset.prod_subtype (Finset.univ.erase i) (by simp)
     (fun j => Polynomial.X-Polynomial.C (node j))).symm
 
-theorem neighbor_nodeWeight {n : ℕ} (node : Fin n → ℝ) (hn : Function.Injective node)
+theorem Z136 {n : ℕ} (node : Fin n → ℝ) (hn : Function.Injective node)
     (i : Fin n) (p : {j : Fin n // j ≠ i}) :
-    nodeWeight (fun q : {j : Fin n // j ≠ i} => node q.val) p =
-      (node p.val-node i)*nodeWeight node p.val := by
+    Z5 (fun q : {j : Fin n // j ≠ i} => node q.val) p =
+      (node p.val-node i)*Z5 node p.val := by
   classical
-  rw [omitted_node_weight node hn i p.val p.property.symm]
-  unfold nodeWeight Zarankiewicz.derivativeAtNode
-  rw [neighbor_nodePolynomial]
+  rw [Z212 node hn i p.val p.property.symm]
+  unfold Z5 Zarankiewicz.Z1
+  rw [Z178]
 
-theorem sum_away {n : ℕ} (i : Fin n) (f : Fin n → ℝ) (hi : f i=0) :
+theorem Z241 {n : ℕ} (i : Fin n) (f : Fin n → ℝ) (hi : f i=0) :
     (∑j, f j) = ∑j : {j : Fin n // j ≠ i}, f j.val := by
   classical
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), hi, add_zero]
@@ -2856,43 +2856,43 @@ section
 noncomputable section
 namespace Paper170
 
-theorem kernel_ordered_eval_zero {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
-    (P : endpointSymmetricSpace s) (hP : supportEvaluation s node J P = 0)
+theorem Z45 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
+    (P : Z0 s) (hP : Z4 s node J P = 0)
     {i p k q : Fin n} (hip : i<p) (hkq : k<q) (hik : i≠k) (hiq : i≠q)
     (hpk : p≠k) (hpq : p≠q) (hJ : J i p k q ≠ 0) :
-    evalFour (node i) (node p) (node k) (node q) P.val = 0 := by
+    Z7 (node i) (node p) (node k) (node q) P.val = 0 := by
   classical
-  let a : SupportCoord J := ⟨((i,p),(k,q)), by
-    simp only [supportedPairs, Finset.mem_filter, Finset.mem_univ, true_and]
+  let a : Z48 J := ⟨((i,p),(k,q)), by
+    simp only [Z50, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨hip,hkq,hik,hiq,hpk,hpq,hJ⟩⟩
   exact congrFun hP a
 
-theorem kernel_independent_eval_zero {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+theorem Z130 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (hreverseLeft : ∀i p k q, J p i k q = -J i p k q)
     (hreverseRight : ∀i p k q, J i p q k = -J i p k q)
-    (P : endpointSymmetricSpace s) (hP : supportEvaluation s node J P = 0)
+    (P : Z0 s) (hP : Z4 s node J P = 0)
     {i p k q : Fin n} (hip : i≠p) (hkq : k≠q) (hik : i≠k) (hiq : i≠q)
     (hpk : p≠k) (hpq : p≠q) (hJ : J i p k q ≠ 0) :
-    evalFour (node i) (node p) (node k) (node q) P.val = 0 := by
-  have hsym := (symmetric_space_membership s P.val).mp P.property
-  have he1 (x u y v : ℝ) : evalFour x u y v P.val = evalFour u x y v P.val := by
-    rw [← evalFour_swapFirst, hsym.2.1]
-  have he2 (x u y v : ℝ) : evalFour x u y v P.val = evalFour x u v y P.val := by
-    rw [← evalFour_swapSecond, hsym.2.2]
+    Z7 (node i) (node p) (node k) (node q) P.val = 0 := by
+  have hsym := (Z3 s P.val).mp P.property
+  have he1 (x u y v : ℝ) : Z7 x u y v P.val = Z7 u x y v P.val := by
+    rw [← Z222, hsym.2.1]
+  have he2 (x u y v : ℝ) : Z7 x u y v P.val = Z7 x u v y P.val := by
+    rw [← Z216, hsym.2.2]
   rcases lt_or_gt_of_ne hip with hip | hpi
   · rcases lt_or_gt_of_ne hkq with hkq | hqk
-    · exact kernel_ordered_eval_zero node J P hP hip hkq hik hiq hpk hpq hJ
+    · exact Z45 node J P hP hip hkq hik hiq hpk hpq hJ
     · rw [he2]
-      apply kernel_ordered_eval_zero node J P hP hip hqk hiq hik hpq hpk
+      apply Z45 node J P hP hip hqk hiq hik hpq hpk
       rw [hreverseRight i p k q]
       exact neg_ne_zero.mpr hJ
   · rw [he1]
     rcases lt_or_gt_of_ne hkq with hkq | hqk
-    · apply kernel_ordered_eval_zero node J P hP hpi hkq hpk hpq hik hiq
+    · apply Z45 node J P hP hpi hkq hpk hpq hik hiq
       rw [hreverseLeft i p k q]
       exact neg_ne_zero.mpr hJ
     · rw [he2]
-      apply kernel_ordered_eval_zero node J P hP hpi hqk hpq hpk hiq hik
+      apply Z45 node J P hP hpi hqk hpq hpk hiq hik
       rw [hreverseLeft i p q k, hreverseRight i p k q, neg_neg]
       exact hJ
 
@@ -2908,14 +2908,14 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-theorem evalFour_liftUnivariate (x u y v : ℝ) (i : Fin 4) (U : Polynomial ℝ) :
-    evalFour x u y v (liftUnivariate i U) = U.eval (![x,u,y,v] i) := by
+theorem Z179 (x u y v : ℝ) (i : Fin 4) (U : Polynomial ℝ) :
+    Z7 x u y v (Z74 i U) = U.eval (![x,u,y,v] i) := by
   change MvPolynomial.aeval ![x,u,y,v] (Polynomial.aeval (MvPolynomial.X i) U) = _
   rw [← Polynomial.aeval_algHom_apply]
   simp
 
-theorem evalFour_liftBivariate13 (x u y v : ℝ) (B : Poly2) :
-    evalFour x u y v (liftBivariate 1 3 B) = evalTwo u v B := by
+theorem Z168 (x u y v : ℝ) (B : Poly2) :
+    Z7 x u y v (Z90 1 3 B) = Z14 u v B := by
   have h : (MvPolynomial.aeval ![x,u,y,v]).comp
       (MvPolynomial.aeval ![MvPolynomial.X 1,MvPolynomial.X 3] : Poly2 →ₐ[ℝ] Poly4) =
       MvPolynomial.aeval ![u,v] := by
@@ -2923,112 +2923,112 @@ theorem evalFour_liftBivariate13 (x u y v : ℝ) (B : Poly2) :
     fin_cases i <;> simp
   exact congrArg (fun f : Poly2 →ₐ[ℝ] ℝ => f B) h
 
-theorem evalFour_localTestPolynomial (x u y v : ℝ) (P : Poly4)
+theorem Z28 (x u y v : ℝ) (P : Poly4)
     (U V : Polynomial ℝ) (B : Poly2) :
-    evalFour x u y v (localTestPolynomial P U V B) =
-      evalFour x u y v P * (u-v) * (u-y) * (v-x) *
-        U.eval x * V.eval y * evalTwo u v B := by
-  have hm (Q R : Poly4) : evalFour x u y v (Q*R) = evalFour x u y v Q*evalFour x u y v R :=
+    Z7 x u y v (Z12 P U V B) =
+      Z7 x u y v P * (u-v) * (u-y) * (v-x) *
+        U.eval x * V.eval y * Z14 u v B := by
+  have hm (Q R : Poly4) : Z7 x u y v (Q*R) = Z7 x u y v Q*Z7 x u y v R :=
     map_mul (MvPolynomial.aeval ![x,u,y,v]) Q R
-  simp only [localTestPolynomial, hm, evalFour_liftUnivariate, evalFour_liftBivariate13]
-  simp [evalFour]
+  simp only [Z12, hm, Z179, Z168]
+  simp [Z7]
 
-def vertexTestSummand {n : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n) (H : Poly4)
+def Z9 {n : ℕ} (node : Fin n → ℝ) (J : Z2 n) (H : Poly4)
     (i p k q : Fin n) : ℝ :=
-  J i p k q * nodeWeight node i * nodeWeight node p * nodeWeight node k * nodeWeight node q *
-    evalFour (node i) (node p) (node k) (node q) H
+  J i p k q * Z5 node i * Z5 node p * Z5 node k * Z5 node q *
+    Z7 (node i) (node p) (node k) (node q) H
 
-theorem vertexTestSummand_offDiagonal {n s : ℕ} (node : Fin n → ℝ) (J : CrossingTensor n)
+theorem Z124 {n s : ℕ} (node : Fin n → ℝ) (J : Z2 n)
     (hloopLeft : ∀i k q, J i i k q=0) (hloopRight : ∀i p k, J i p k k=0)
     (hreverseLeft : ∀i p k q, J p i k q = -J i p k q)
     (hreverseRight : ∀i p k q, J i p q k = -J i p k q)
-    (P : endpointSymmetricSpace s) (hP : supportEvaluation s node J P=0)
+    (P : Z0 s) (hP : Z4 s node J P=0)
     (U V : Polynomial ℝ) (B : Poly2) (i p k q : Fin n) (hik : i≠k) :
-    vertexTestSummand node J (localTestPolynomial P.val U V B) i p k q = 0 := by
+    Z9 node J (Z12 P.val U V B) i p k q = 0 := by
   by_cases hip : i=p
   · subst p
-    simp [vertexTestSummand, hloopLeft]
+    simp [Z9, hloopLeft]
   by_cases hkq : k=q
   · subst q
-    simp [vertexTestSummand, hloopRight]
+    simp [Z9, hloopRight]
   by_cases hpq : p=q
   · subst q
-    simp [vertexTestSummand, evalFour_localTestPolynomial]
+    simp [Z9, Z28]
   by_cases hpk : p=k
   · subst k
-    simp [vertexTestSummand, evalFour_localTestPolynomial]
+    simp [Z9, Z28]
   by_cases hiq : i=q
   · subst q
-    simp [vertexTestSummand, evalFour_localTestPolynomial]
+    simp [Z9, Z28]
   by_cases hJ : J i p k q=0
-  · simp [vertexTestSummand, hJ]
-  have hz := kernel_independent_eval_zero node J hreverseLeft hreverseRight P hP
+  · simp [Z9, hJ]
+  have hz := Z130 node J hreverseLeft hreverseRight P hP
     hip hkq hik hiq hpk hpq hJ
-  simp [vertexTestSummand, evalFour_localTestPolynomial, hz]
+  simp [Z9, Z28, hz]
 
-theorem orderPairing_weight_form {ι : Type*} [Fintype ι] (node : ι → ℝ)
+theorem Z169 {ι : Type*} [Fintype ι] (node : ι → ℝ)
     (order : LinearOrder ι) (A B : Poly2) :
-    orderPairing node order A B = ∑p, ∑q,
-      halfOrder order p q * (node p-node q) * nodeWeight node p * nodeWeight node q *
-        evalTwo (node p) (node q) A * evalTwo (node p) (node q) B := by
-  simp only [orderPairing, weightedPairing, nodeWeight, div_eq_mul_inv, mul_inv]
+    Z21 node order A B = ∑p, ∑q,
+      Z38 order p q * (node p-node q) * Z5 node p * Z5 node q *
+        Z14 (node p) (node q) A * Z14 (node p) (node q) B := by
+  simp only [Z21, Z15, Z5, div_eq_mul_inv, mul_inv]
   apply Finset.sum_congr rfl
   intro p _
   apply Finset.sum_congr rfl
   intro q _
   ring
 
-theorem vertexTestSummand_diagonal {n : ℕ} (node : Fin n → ℝ)
-    (hn : Function.Injective node) (J : CrossingTensor n)
+theorem Z150 {n : ℕ} (node : Fin n → ℝ)
+    (hn : Function.Injective node) (J : Z2 n)
     (orders : ∀i : Fin n, LinearOrder {j : Fin n // j≠i})
-    (hlocal : ∀i (p q : {j : Fin n // j≠i}), J i p.val i q.val=halfOrder (orders i) p q)
+    (hlocal : ∀i (p q : {j : Fin n // j≠i}), J i p.val i q.val=Z38 (orders i) p q)
     (P : Poly4) (U V : Polynomial ℝ) (B : Poly2) (i : Fin n)
     (p q : {j : Fin n // j≠i}) :
-    vertexTestSummand node J (localTestPolynomial P U V B) i p.val i q.val =
-      (nodeWeight node i)^2 * U.eval (node i) * V.eval (node i) *
-      (halfOrder (orders i) p q * (node p.val-node q.val) *
-        nodeWeight (fun j : {j : Fin n // j≠i} => node j.val) p *
-        nodeWeight (fun j : {j : Fin n // j≠i} => node j.val) q *
-        evalTwo (node p.val) (node q.val) (vertexSpecialization (node i) P) *
-        evalTwo (node p.val) (node q.val) B) := by
-  rw [vertexTestSummand, evalFour_localTestPolynomial, hlocal]
-  rw [neighbor_nodeWeight node hn, neighbor_nodeWeight node hn, vertex_eval]
+    Z9 node J (Z12 P U V B) i p.val i q.val =
+      (Z5 node i)^2 * U.eval (node i) * V.eval (node i) *
+      (Z38 (orders i) p q * (node p.val-node q.val) *
+        Z5 (fun j : {j : Fin n // j≠i} => node j.val) p *
+        Z5 (fun j : {j : Fin n // j≠i} => node j.val) q *
+        Z14 (node p.val) (node q.val) (Z8 (node i) P) *
+        Z14 (node p.val) (node q.val) B) := by
+  rw [Z9, Z28, hlocal]
+  rw [Z136 node hn, Z136 node hn, Z233]
   ring
 
-theorem polynomialTest_local_reduction {n s : ℕ} (node : Fin n → ℝ)
-    (hn : Function.Injective node) (J : CrossingTensor n)
+theorem Z115 {n s : ℕ} (node : Fin n → ℝ)
+    (hn : Function.Injective node) (J : Z2 n)
     (orders : ∀i : Fin n, LinearOrder {j : Fin n // j≠i})
     (hloopLeft : ∀i k q, J i i k q=0) (hloopRight : ∀i p k, J i p k k=0)
     (hreverseLeft : ∀i p k q, J p i k q = -J i p k q)
     (hreverseRight : ∀i p k q, J i p q k = -J i p k q)
-    (hlocal : ∀i (p q : {j : Fin n // j≠i}), J i p.val i q.val=halfOrder (orders i) p q)
-    (P : endpointSymmetricSpace s) (hP : supportEvaluation s node J P=0)
+    (hlocal : ∀i (p q : {j : Fin n // j≠i}), J i p.val i q.val=Z38 (orders i) p q)
+    (P : Z0 s) (hP : Z4 s node J P=0)
     (U V : Polynomial ℝ) (B : Poly2) :
-    polynomialTest node J (localTestPolynomial P.val U V B) =
-      ∑i, (nodeWeight node i)^2 * U.eval (node i) * V.eval (node i) *
-        orderPairing (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
-          (vertexSpecialization (node i) P.val) B := by
-  change (∑i, ∑p, ∑k, ∑q, vertexTestSummand node J (localTestPolynomial P.val U V B) i p k q)=_
+    Z24 node J (Z12 P.val U V B) =
+      ∑i, (Z5 node i)^2 * U.eval (node i) * V.eval (node i) *
+        Z21 (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
+          (Z8 (node i) P.val) B := by
+  change (∑i, ∑p, ∑k, ∑q, Z9 node J (Z12 P.val U V B) i p k q)=_
   apply Finset.sum_congr rfl
   intro i _
   have hk (p : Fin n) :
-      (∑k, ∑q, vertexTestSummand node J (localTestPolynomial P.val U V B) i p k q) =
-      ∑q, vertexTestSummand node J (localTestPolynomial P.val U V B) i p i q := by
+      (∑k, ∑q, Z9 node J (Z12 P.val U V B) i p k q) =
+      ∑q, Z9 node J (Z12 P.val U V B) i p i q := by
     apply Finset.sum_eq_single i
     · intro k _ hki
       apply Finset.sum_eq_zero
       intro q _
-      exact vertexTestSummand_offDiagonal node J hloopLeft hloopRight hreverseLeft hreverseRight
+      exact Z124 node J hloopLeft hloopRight hreverseLeft hreverseRight
         P hP U V B i p k q hki.symm
     · simp
   simp_rw [hk]
-  rw [sum_away i _ (by simp [vertexTestSummand,hloopLeft])]
+  rw [Z241 i _ (by simp [Z9,hloopLeft])]
   have hq (p : {j : Fin n // j≠i}) :
-      (∑q, vertexTestSummand node J (localTestPolynomial P.val U V B) i p.val i q) =
-      ∑q : {j : Fin n // j≠i}, vertexTestSummand node J (localTestPolynomial P.val U V B) i p.val i q.val :=
-    sum_away i _ (by simp [vertexTestSummand,hloopRight])
-  simp_rw [hq, vertexTestSummand_diagonal node hn J orders hlocal]
-  rw [orderPairing_weight_form]
+      (∑q, Z9 node J (Z12 P.val U V B) i p.val i q) =
+      ∑q : {j : Fin n // j≠i}, Z9 node J (Z12 P.val U V B) i p.val i q.val :=
+    Z241 i _ (by simp [Z9,hloopRight])
+  simp_rw [hq, Z150 node hn J orders hlocal]
+  rw [Z169]
   simp only [Finset.mul_sum]
 
 end Paper170
@@ -3043,66 +3043,66 @@ noncomputable section
 open scoped BigOperators
 namespace Paper170
 
-def vertexPairingFunctional {n : ℕ} (node : Fin n → ℝ)
+def Z42 {n : ℕ} (node : Fin n → ℝ)
     (orders : ∀i : Fin n, LinearOrder {j : Fin n // j≠i}) (P : Poly4) (B : Poly2) :
     Polynomial ℝ →ₗ[ℝ] ℝ :=
-  ∑i, ((nodeWeight node i)^2 *
-    orderPairing (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
-      (vertexSpecialization (node i) P) B) • (Polynomial.aeval (node i)).toLinearMap
+  ∑i, ((Z5 node i)^2 *
+    Z21 (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
+      (Z8 (node i) P) B) • (Polynomial.aeval (node i)).toLinearMap
 
-theorem vertexPairingFunctional_apply {n : ℕ} (node : Fin n → ℝ)
+theorem Z60 {n : ℕ} (node : Fin n → ℝ)
     (orders : ∀i : Fin n, LinearOrder {j : Fin n // j≠i}) (P : Poly4) (B : Poly2)
     (W : Polynomial ℝ) :
-    vertexPairingFunctional node orders P B W =
-      ∑i, (nodeWeight node i)^2 * W.eval (node i) *
-        orderPairing (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
-          (vertexSpecialization (node i) P) B := by
-  simp only [vertexPairingFunctional, LinearMap.sum_apply, LinearMap.smul_apply,
+    Z42 node orders P B W =
+      ∑i, (Z5 node i)^2 * W.eval (node i) *
+        Z21 (fun j : {j : Fin n // j≠i} => node j.val) (orders i)
+          (Z8 (node i) P) B := by
+  simp only [Z42, LinearMap.sum_apply, LinearMap.smul_apply,
     AlgHom.toLinearMap_apply, Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id, smul_eq_mul]
   apply Finset.sum_congr rfl
   intro i _
   ring
 
-section CrossingTensor
+section Z2
 variable {s : ℕ} (hs : 2 ≤ s) (node : Fin (2*s+1) → ℝ)
-    (hnode : Function.Injective node) (J : CrossingTensor (2*s+1))
+    (hnode : Function.Injective node) (J : Z2 (2*s+1))
     (orders : ∀i : Fin (2*s+1), LinearOrder {j : Fin (2*s+1) // j≠i})
     (hloopLeft : ∀i k q, J i i k q=0) (hloopRight : ∀i p k, J i p k k=0)
     (hreverseLeft : ∀i p k q, J p i k q = -J i p k q)
     (hreverseRight : ∀i p k q, J i p q k = -J i p k q)
     (hskew : ∀i p k q, J k q i p = -J i p k q)
-    (hlocal : ∀i (p q : {j : Fin (2*s+1) // j≠i}), J i p.val i q.val=halfOrder (orders i) p q)
-    (htests : ∀H ∈ box4 (2*s-1), polynomialTest node J H=0)
+    (hlocal : ∀i (p q : {j : Fin (2*s+1) // j≠i}), J i p.val i q.val=Z38 (orders i) p q)
+    (htests : ∀H ∈ box4 (2*s-1), Z24 node J H=0)
 
 include hs hnode hloopLeft hloopRight hreverseLeft hreverseRight hlocal htests in
-theorem vertexPairingFunctional_zero (P : endpointSymmetricSpace s)
-    (hP : supportEvaluation s node J P=0) (B : Poly2) (hB : B∈rectangle (s-1) (s-1))
+theorem Z131 (P : Z0 s)
+    (hP : Z4 s node J P=0) (B : Poly2) (hB : B∈Z18 (s-1) (s-1))
     (W : Polynomial ℝ) (hW : W∈Polynomial.degreeLT ℝ (2*s+1)) :
-    vertexPairingFunctional node orders P.val B W=0 := by
+    Z42 node orders P.val B W=0 := by
   have hspan : Submodule.span ℝ {Q : Polynomial ℝ | ∃U V : Polynomial ℝ,
       U.natDegree ≤ s ∧ V.natDegree ≤ s ∧ Q=U*V} ≤
-        LinearMap.ker (vertexPairingFunctional node orders P.val B) := by
+        LinearMap.ker (Z42 node orders P.val B) := by
     rw [Submodule.span_le]
     rintro Q ⟨U,V,hU,hV,rfl⟩
-    change vertexPairingFunctional node orders P.val B (U*V)=0
-    have hz := htests (localTestPolynomial P.val U V B) (local_test_degree s hs P.val P.property U V hU hV B hB)
-    rw [polynomialTest_local_reduction node hnode J orders hloopLeft hloopRight
+    change Z42 node orders P.val B (U*V)=0
+    have hz := htests (Z12 P.val U V B) (Z225 s hs P.val P.property U V hU hV B hB)
+    rw [Z115 node hnode J orders hloopLeft hloopRight
       hreverseLeft hreverseRight hlocal P hP U V B] at hz
-    rw [vertexPairingFunctional_apply]
+    rw [Z60]
     convert hz using 1
     apply Finset.sum_congr rfl
     intro i _
     rw [Polynomial.eval_mul]
     ring
-  rw [products_span_degree] at hspan
+  rw [Z207] at hspan
   exact hspan hW
 
 include hs hnode hloopLeft hloopRight hreverseLeft hreverseRight hlocal htests in
-theorem kernel_local_pairing_zero (P : endpointSymmetricSpace s)
-    (hP : supportEvaluation s node J P=0) (i : Fin (2*s+1)) (B : Poly2)
-    (hB : B∈rectangle (s-1) (s-1)) :
-    orderPairing (fun j : {j : Fin (2*s+1) // j≠i} => node j.val) (orders i)
-      (vertexSpecialization (node i) P.val) B = 0 := by
+theorem Z155 (P : Z0 s)
+    (hP : Z4 s node J P=0) (i : Fin (2*s+1)) (B : Poly2)
+    (hB : B∈Z18 (s-1) (s-1)) :
+    Z21 (fun j : {j : Fin (2*s+1) // j≠i} => node j.val) (orders i)
+      (Z8 (node i) P.val) B = 0 := by
   classical
   let W := Lagrange.basis Finset.univ node i
   have hW : W∈Polynomial.degreeLT ℝ (2*s+1) := by
@@ -3110,15 +3110,15 @@ theorem kernel_local_pairing_zero (P : endpointSymmetricSpace s)
     rw [Lagrange.degree_basis hnode.injOn (Finset.mem_univ i)]
     simp only [Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel_right]
     exact_mod_cast (show 2*s < 2*s+1 by omega)
-  have hz := vertexPairingFunctional_zero hs node hnode J orders hloopLeft hloopRight
+  have hz := Z131 hs node hnode J orders hloopLeft hloopRight
     hreverseLeft hreverseRight hlocal htests P hP B hB W hW
-  rw [vertexPairingFunctional_apply] at hz
-  have heq : (∑j, (nodeWeight node j)^2 * W.eval (node j) *
-      orderPairing (fun k : {k : Fin (2*s+1) // k≠j} => node k.val) (orders j)
-        (vertexSpecialization (node j) P.val) B) =
-      (nodeWeight node i)^2 *
-        orderPairing (fun j : {j : Fin (2*s+1) // j≠i} => node j.val) (orders i)
-          (vertexSpecialization (node i) P.val) B := by
+  rw [Z60] at hz
+  have heq : (∑j, (Z5 node j)^2 * W.eval (node j) *
+      Z21 (fun k : {k : Fin (2*s+1) // k≠j} => node k.val) (orders j)
+        (Z8 (node j) P.val) B) =
+      (Z5 node i)^2 *
+        Z21 (fun j : {j : Fin (2*s+1) // j≠i} => node j.val) (orders i)
+          (Z8 (node i) P.val) B := by
     rw [Finset.sum_eq_single i]
     · rw [show W.eval (node i)=1 from Lagrange.eval_basis_self hnode.injOn (Finset.mem_univ i), mul_one]
     · intro j _ hji
@@ -3126,30 +3126,30 @@ theorem kernel_local_pairing_zero (P : endpointSymmetricSpace s)
       simp
     · simp
   rw [heq] at hz
-  exact (mul_eq_zero.mp hz).resolve_left (pow_ne_zero 2 (weight_nonzero node hnode i))
+  exact (mul_eq_zero.mp hz).resolve_left (pow_ne_zero 2 (Z77 node hnode i))
 
 include hs hnode orders hloopLeft hloopRight hreverseLeft hreverseRight hskew hlocal htests in
-theorem kernel_vertex_vanishing (P : endpointSymmetricSpace s)
-    (hP : supportEvaluation s node J P=0) : ∀i, vertexSpecialization (node i) P.val=0 := by
+theorem Z180 (P : Z0 s)
+    (hP : Z4 s node J P=0) : ∀i, Z8 (node i) P.val=0 := by
   have hlocal' : ∀j (p q : {j' : Fin (2*s+1) // j'≠j}),
-      J j p.val j q.val=halfOrder (orders j) p q := by
+      J j p.val j q.val=Z38 (orders j) p q := by
     intro j p q
     by_cases hpq : p=q
     · subst q
       have hh := hskew j p.val j p.val
       have hz : J j p.val j p.val=0 := by linarith
       have hpp := @lt_irrefl _ (orders j).toPartialOrder.toPreorder p
-      simp only [hz,halfOrder,ite_eq_right hpp]
+      simp only [hz,Z38,Z137 hpp]
     · exact hlocal j p q
   intro i
-  apply order_detector s hs (by simp [Fintype.card_subtype_compl])
+  apply Z236 s hs (by simp [Fintype.card_subtype_compl])
     (fun j : {j : Fin (2*s+1) // j≠i} => node j.val)
-    (hnode.comp Subtype.val_injective) (orders i) _ (vertexSpecialization_rectangle s P (node i))
+    (hnode.comp Subtype.val_injective) (orders i) _ (Z114 s P (node i))
   intro B hB
-  exact kernel_local_pairing_zero hs node hnode J orders hloopLeft hloopRight
+  exact Z155 hs node hnode J orders hloopLeft hloopRight
     hreverseLeft hreverseRight hlocal' htests P hP i B hB
 
-end CrossingTensor
+end Z2
 end Paper170
 
 end
@@ -3166,10 +3166,10 @@ section
 /-! The polynomial lower-bound argument for complete graphs. -/
 noncomputable section
 namespace Paper170
-section CrossingTensor
+section Z2
 
 variable {s : ℕ} (hs : 2 ≤ s) (node : Fin (2 * s + 1) → ℝ)
-    (hnode : Function.Injective node) (J : CrossingTensor (2 * s + 1))
+    (hnode : Function.Injective node) (J : Z2 (2 * s + 1))
     (orders : ∀ i : Fin (2 * s + 1), LinearOrder {j : Fin (2 * s + 1) // j ≠ i})
     (hloopLeft : ∀ i k q, J i i k q = 0)
     (hloopRight : ∀ i p k, J i p k k = 0)
@@ -3177,36 +3177,36 @@ variable {s : ℕ} (hs : 2 ≤ s) (node : Fin (2 * s + 1) → ℝ)
     (hreverseRight : ∀ i p k q, J i p q k = -J i p k q)
     (hskew : ∀ i p k q, J k q i p = -J i p k q)
     (hlocal : ∀ i (p q : {j : Fin (2 * s + 1) // j ≠ i}),
-      J i p.val i q.val = halfOrder (orders i) p q)
-    (htests : ∀ H ∈ box4 (2 * s - 1), polynomialTest node J H = 0)
+      J i p.val i q.val = Z38 (orders i) p q)
+    (htests : ∀ H ∈ box4 (2 * s - 1), Z24 node J H = 0)
 
 include hs hnode orders hloopLeft hloopRight hreverseLeft hreverseRight hskew hlocal htests
 
-theorem kernel_diagonal_vanishing (P : endpointSymmetricSpace s)
-    (hP : supportEvaluation s node J P = 0) :
-    diagonalSpecialization P.val = 0 :=
-  diagonal_zero_of_vertices s node hnode P (kernel_vertex_vanishing hs node hnode J orders
+theorem Z156 (P : Z0 s)
+    (hP : Z4 s node J P = 0) :
+    Z16 P.val = 0 :=
+  Z151 s node hnode P (Z180 hs node hnode J orders
     hloopLeft hloopRight hreverseLeft hreverseRight hskew hlocal htests P hP)
 
-theorem kernel_collision_divisibility (P : endpointSymmetricSpace s)
-    (hP : supportEvaluation s node J P = 0) : collisionFactor ∣ P.val :=
-  collision_divides_of_diagonal_vanishing s P (kernel_diagonal_vanishing hs node hnode J orders
+theorem Z125 (P : Z0 s)
+    (hP : Z4 s node J P = 0) : Z6 ∣ P.val :=
+  Z73 s P (Z156 hs node hnode J orders
     hloopLeft hloopRight hreverseLeft hreverseRight hskew hlocal htests P hP)
 
-theorem support_evaluation_injective : Function.Injective (supportEvaluation s node J) :=
-  support_evaluation_injective_of_collision hs node hnode J
-    (kernel_collision_divisibility hs node hnode J orders hloopLeft hloopRight
+theorem Z132 : Function.Injective (Z4 s node J) :=
+  Z69 hs node hnode J
+    (Z125 hs node hnode J orders hloopLeft hloopRight
       hreverseLeft hreverseRight hskew hlocal htests)
 
-theorem support_cardinality_lower_bound :
-    2 * (Nat.choose s 2) ^ 2 ≤ (supportedPairs J).card :=
-  support_cardinality_of_injective_isotropic hs node hnode J
-    (support_evaluation_injective hs node hnode J orders hloopLeft hloopRight
+theorem Z107 :
+    2 * (Nat.choose s 2) ^ 2 ≤ (Z50 J).card :=
+  Z67 hs node hnode J
+    (Z132 hs node hnode J orders hloopLeft hloopRight
       hreverseLeft hreverseRight hskew hlocal htests)
-    (evaluation_image_isotropic hs node hnode J orders hloopLeft hloopRight
+    (Z148 hs node hnode J orders hloopLeft hloopRight
       hreverseLeft hreverseRight hskew hlocal htests)
 
-end CrossingTensor
+end Z2
 end Paper170
 
 end
@@ -3220,12 +3220,12 @@ theorem OMA.solution : OMA.R_arxiv_2009_03418_R1_H2_R2_H1_R1.H1 := by
   let node : Fin (2 * s + 1) → ℝ := fun i => (i.val : ℝ)
   have hn : Function.Injective node := fun i j h => Fin.ext (Nat.cast_injective h)
   have ht : ∀ H ∈ OAI.Paper170.box4 (2 * s - 1),
-      OAI.Paper170.polynomialTest node J H = 0 := by
+      OAI.Paper170.Z24 node J H = 0 := by
     intro H hH
     have he : 2 * s + 1 - 2 = 2 * s - 1 := by omega
-    exact OAI.Paper170.polynomial_cycle_tests (by omega) node hn J hcyc H (he ▸ hH)
-  have hl := OAI.Paper170.support_cardinality_lower_bound hs node hn J orders hll hlr hrl hrr
+    exact OAI.Paper170.Z187 (by omega) node hn J hcyc H (he ▸ hH)
+  have hl := OAI.Paper170.Z107 hs node hn J orders hll hlr hrl hrr
     hsk (fun i p q => by rw [hloc]; rfl) ht
   refine le_of_le_of_eq hl ?_
-  unfold OAI.Paper170.supportedPairs
+  unfold OAI.Paper170.Z50
   congr 1

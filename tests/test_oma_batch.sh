@@ -426,6 +426,18 @@ for st in 429 507; do
   OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=1$st tools/oma.sh send 2>&1)"; RC=$?
   check "OMA_SUBMIT: a site that refuses with HTTP $st falls back to the pull request" '[ $RC -eq 0 ] && [[ "$OUT" == *"the site answered HTTP '$st'"*"sending the pull request"* ]] && [[ "$OUT" == *"/pull/1'$st'"* ]] && grep -qx "\[batch\] 1 files: s-lim'$st'" "$GH_LOG"'
 done
+# the body as UTF-8, not \uXXXX escapes (which would double a Lean file past the site's body cap)
+echo 'theorem s_uni : True := trivial -- ⟨x, hx⟩ ↦ ∀' > proofs/s-uni.lean; lease s-uni; tools/oma.sh submit s-uni > /dev/null 2>&1
+: > "$MOCK_LOG"; : > "$GH_LOG"; echo shadow > "$T/submit_mode"
+OMA_SUBMIT=shadow OMA_SSH_KEY="$T/sshkey" PR_NUMBER=120 tools/oma.sh send > /dev/null 2>&1
+utf8=$(python3 -I -c 'import json, sys
+b = [json.loads(l)["body"] for l in open(sys.argv[1], encoding="utf-8") if json.loads(l)["path"] == "/api/submit"]
+print("yes" if b and "\u27e8" in b[0] and "\\u27e8" not in b[0] else "no")' "$MOCK_LOG")
+check "OMA_SUBMIT: the files go as UTF-8 (ensure_ascii=False), not as \\u escapes" '[ "$utf8" = yes ]'
+# a body larger than the site reads (OMA_SITE_BODY_MAX, the site's SUBMIT_BODY_MAX): by pull request, the site not asked
+site_files big; : > "$MOCK_LOG"; : > "$GH_LOG"
+OUT="$(OMA_SUBMIT=site OMA_SITE_BODY_MAX=100 OMA_SSH_KEY="$T/sshkey" PR_NUMBER=121 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT: a body over the site's cap goes by pull request" '[ $RC -eq 0 ] && [ "$(site_calls)" = 0 ] && [[ "$OUT" == *"larger than the site reads"*"/pull/121"* ]]'
 site_files f; : > "$GH_LOG"; : > "$MOCK_LOG"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/no-such-key" PR_NUMBER=100 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT: without a key, the pull request" '[ $RC -eq 0 ] && [ "$(site_calls)" = 0 ] && [[ "$OUT" == *"no SSH key"* ]] && [[ "$OUT" == *"/pull/100"* ]]'

@@ -69,11 +69,11 @@ theorem OMA.solution : type_of% @Erdos1129.erdos_1129.variants.three_nodes := by
     have hb : 0 ≤ 1 - t ^ 2 := by nlinarith [mul_nonneg (by linarith : 0 ≤ 1 - t) (by linarith : 0 ≤ 1 + t)]
     rw [hcf, abs_of_nonneg hb]
     by_cases h : t ≤ 0
-    · rw [abs_of_nonneg (div_nonneg (mul_nonneg_of_nonpos_of_nonpos h (by linarith)) (by norm_num)),
-        abs_of_nonpos (div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg h (by linarith)) (by norm_num))]
+    · rw [abs_of_nonneg (by nlinarith : 0 ≤ t * (t - 1) / 2),
+        abs_of_nonpos (by nlinarith : t * (t + 1) / 2 ≤ 0)]
       nlinarith [sq_nonneg (t + 1 / 2)]
-    · rw [abs_of_nonpos (div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)) (by norm_num)),
-        abs_of_nonneg (div_nonneg (mul_nonneg (by linarith) (by linarith)) (by norm_num))]
+    · rw [abs_of_nonpos (by nlinarith : t * (t - 1) / 2 ≤ 0),
+        abs_of_nonneg (by nlinarith : 0 ≤ t * (t + 1) / 2)]
       nlinarith [sq_nonneg (t - 1 / 2)]
   have hcan : IsCanonical (![(-1 : ℝ), 0, 1] : Fin 3 → ℝ) :=
     ⟨⟨fun i j hij => by fin_cases i <;> fin_cases j <;> norm_num at *, fun i => by fin_cases i <;> norm_num⟩, ⟨0, rfl⟩, ⟨2, rfl⟩⟩

@@ -1,20 +1,14 @@
 import OMAReductions.R_oeis_a256174_R1
 import Mathlib
-
-/-! Structural obstructions for short boomerang returns, OEIS A256174. -/
-
 namespace Boomerang
 open OMA.S_oeis_a256174
-
 /-- Adding on the reciprocal side sends a positive value x to x/(1+t*x). -/
 private def damp (t x : ℚ) := x / (1 + t * x)
-
 private lemma damp_mono {t x y : ℚ} (ht : 0 < t) (hx : 0 ≤ x) (hxy : x ≤ y) :
     damp t x ≤ damp t y := by
   unfold damp
   apply (div_le_div_iff₀ (by positivity) (by have : 0 ≤ y := le_trans hx hxy; positivity)).2
   nlinarith
-
 private lemma damp_shift {t h d : ℚ} (ht : 0 < t) (hh : 0 ≤ h) (hd : 0 ≤ d) :
     damp t (h + d) ≤ damp t h + d := by
   have h1 : 0 < 1 + t*h := by positivity
@@ -24,15 +18,12 @@ private lemma damp_shift {t h d : ℚ} (ht : 0 < t) (hh : 0 ≤ h) (hd : 0 ≤ d
   calc
     _ = damp t h + d / ((1+t*h)*(1+t*(h+d))) := by unfold damp; field_simp; ring
     _ ≤ _ := by linarith [div_le_self hd hu]
-
 /-- Count additions on both sides, exchanging sides at a reciprocal. -/
 def counts : List Bool → ℕ → ℕ → ℕ × ℕ
   | [], u, l => (u,l)
   | true :: w, u, l => counts w (u+1) l
   | false :: w, u, l => counts w l u
-
 private def bound (t : ℚ) (u l : ℕ) : ℚ := 1 / (1 + (l : ℚ)*t) + u*t
-
 private lemma bound_add {t x : ℚ} {u l : ℕ} (ht : 0 < t) (hx : 0 < x)
     (h : x⁻¹ ≤ bound t l u) : (x+t)⁻¹ ≤ bound t l (u+1) := by
   have he : (x+t)⁻¹ = damp t x⁻¹ := by
@@ -48,7 +39,6 @@ private lemma bound_add {t x : ℚ} {u l : ℕ} (ht : 0 < t) (hx : 0 < x)
     _ ≤ damp t (bound t l u) := damp_mono ht (by positivity) h
     _ ≤ damp t (1/(1+(u:ℚ)*t)) + l*t := damp_shift ht (by positivity) (by positivity)
     _ = _ := by rw [hs]; simp [bound]
-
 private lemma evolve (w : List Bool) {t x : ℚ} (u l : ℕ) (ht : 0 < t) (hx : 0 < x)
     (h : x ≤ bound t u l) (hi : x⁻¹ ≤ bound t l u) :
     let y := w.foldl (fun x op => if op then x+t else x⁻¹) x
@@ -64,7 +54,6 @@ private lemma evolve (w : List Bool) {t x : ℚ} (u l : ℕ) (ht : 0 < t) (hx : 
         push_cast
         linarith
       · exact bound_add ht hx hi
-
 lemma return_inequalities {n : ℕ} (hn : 0 < n) (w : List Bool) (hw : run n w = 1) :
     let c := counts w 0 0
     n*c.1 ≤ n*c.2 + c.1*c.2 ∧ n*c.2 ≤ n*c.1 + c.1*c.2 := by
@@ -80,14 +69,12 @@ lemma return_inequalities {n : ℕ} (hn : 0 < n) (w : List Bool) (hw : run n w =
     field_simp at h
     exact_mod_cast (show (n:ℚ)*l ≤ n*u+u*l by nlinarith)
   exact ⟨by simpa [Nat.mul_comm c.2 c.1] using aux _ _ hh.2, aux _ _ hh.1⟩
-
 lemma counts_length (w : List Bool) (u l : ℕ) :
     (counts w u l).1 + (counts w u l).2 ≤ w.count true + u+l := by
   induction w generalizing u l with
   | nil => simp [counts]
   | cons op w ih =>
     cases op <;> simp [counts,List.count_cons] <;> first | omega | (specialize ih l u; omega) | (specialize ih (u+1) l; omega)
-
 lemma balanced {b : ℕ} (hb : 0 < b) {w : List Bool} (hw : run (b*(b+1)) w = 1)
     (hcount : w.count true ≤ 2*b) : (counts w 0 0).1 = (counts w 0 0).2 := by
   obtain ⟨h1,h2⟩ := return_inequalities (by positivity : 0 < b*(b+1)) w hw
@@ -104,13 +91,10 @@ lemma balanced {b : ℕ} (hb : 0 < b) {w : List Bool} (hw : run (b*(b+1)) w = 1)
   · exact he
   · have hh := Nat.mul_le_mul_left (b*(b+1)) (show l+1 ≤ u by omega)
     nlinarith
-
 end Boomerang
 namespace Boomerang
 open OMA.S_oeis_a256174
-
 def adds (i : ℕ) := List.replicate i true
-
 private lemma perform_adds (t x : ℚ) (i : ℕ) :
     (adds i).foldl (fun z (op : Bool) => if op then z+t else z⁻¹) x = x + (i:ℚ)*t := by
   induction i generalizing x with
@@ -119,22 +103,18 @@ private lemma perform_adds (t x : ℚ) (i : ℕ) :
     simp only [adds,List.replicate_succ,List.foldl_cons,if_true]
     change (adds i).foldl _ (x+t) = _
     rw [ih]; push_cast; ring
-
 private lemma counts_app (v w : List Bool) (u l : ℕ) :
     counts (v++w) u l = counts w (counts v u l).1 (counts v u l).2 := by
   induction v generalizing u l with
   | nil => rfl
   | cons c v ih => cases c <;> simp [counts,ih]
-
 private lemma counts_adds (u l i : ℕ) : counts (adds i) u l = (u+i,l) := by
   induction i generalizing u l with
   | zero => simp [adds,counts]
   | succ i ih =>
     change counts (true :: adds i) u l = _
     rw [counts,ih]; congr 1 <;> omega
-
 def twoFlips (i j k : ℕ) := adds i ++ [false] ++ adds j ++ [false] ++ adds k
-
 theorem no_short_two_flips {b i j k : ℕ} (hb : 0 < b) (hi : 0 < i)
     (hshort : i+j+k+2 < 2*(b+1)) : run (b*(b+1)) (twoFlips i j k) ≠ 1 := by
   intro hw
@@ -175,24 +155,12 @@ theorem no_short_two_flips {b i j k : ℕ} (hb : 0 < b) (hi : 0 < i)
     nlinarith
   have hlarge := Nat.mul_le_mul_left n (show k+1 ≤ i by omega)
   nlinarith
-
-theorem explicit_return {b : ℕ} (hb : 0 < b) :
-    run (b*(b+1)) (adds (b+1) ++ [false] ++ adds b) = 1 := by
-  simp only [run,List.foldl_append,perform_adds,List.foldl_cons,List.foldl_nil,
-    Bool.false_eq_true,if_false]
-  push_cast
-  have h : 0 < (b:ℚ) := by positivity
-  field_simp
-  <;> ring
-
 end Boomerang
 namespace Boomerang
 open OMA.S_oeis_a256174
-
 /-- The current value multiplied by n is p-adically close to the run length k. -/
 private def residue (n p k : ℕ) (x : ℚ) :=
   padicNorm p ((n:ℚ)*x-k) ≤ padicNorm p n
-
 private lemma gap {n p e k : ℕ} [Fact p.Prime] (hpn : p^e ∣ n)
     (hk : 0 < k) (hkp : k < p^e) : padicNorm p n < padicNorm p k := by
   have hd : ((p^e : ℕ):ℤ) ∣ (n:ℤ) := by exact_mod_cast hpn
@@ -200,7 +168,6 @@ private lemma gap {n p e k : ℕ} [Fact p.Prime] (hpn : p^e ∣ n)
   have hk' : ¬ ((p^e : ℕ):ℤ) ∣ (k:ℤ) := by exact_mod_cast (show ¬p^e ∣ k from fun d => (Nat.le_of_dvd hk d).not_gt hkp)
   have hl := lt_of_not_ge (mt (padicNorm.dvd_iff_norm_le (p:=p) (n:=e) (z:=(k:ℤ))).mpr hk')
   exact_mod_cast hn.trans_lt hl
-
 private lemma residue_large {n p k : ℕ} [Fact p.Prime] {x : ℚ}
     (hgap : padicNorm p n < padicNorm p k) (hm : residue n p k x) :
     padicNorm p n < padicNorm p ((n:ℚ)*x) := by
@@ -208,13 +175,11 @@ private lemma residue_large {n p k : ℕ} [Fact p.Prime] {x : ℚ}
   nth_rw 1 [he]
   rw [padicNorm.add_eq_max_of_ne (lt_of_le_of_lt hm hgap).ne]
   exact lt_of_lt_of_le hgap (le_max_right _ _)
-
 private lemma residue_add {n p k : ℕ} (hn : 0 < n) {x : ℚ} (hm : residue n p k x) :
     residue n p (k+1) (x+1/n) := by
   unfold residue at *
   have he : (n:ℚ)*(x+1/n) - (k+1:ℕ) = n*x-k := by push_cast; field_simp; ring
   rwa [he]
-
 private lemma residue_switch {n p k : ℕ} [Fact p.Prime] (hn : 0 < n)
     (hgap : padicNorm p n < padicNorm p k) {x : ℚ} (hm : residue n p k x⁻¹) :
     residue n p 1 (x+1/n) := by
@@ -226,7 +191,6 @@ private lemma residue_switch {n p k : ℕ} [Fact p.Prime] (hn : 0 < n)
   have he : (n:ℚ)*(x+1/n)-1 = (n*n:ℚ)/(n*x⁻¹) := by field_simp; ring
   unfold residue; simp only [Nat.cast_one,he,padicNorm.div,padicNorm.mul (n:ℚ) (n:ℚ)]
   exact (div_le_iff₀ hd).2 (mul_le_mul_of_nonneg_left hx.le ha)
-
 private lemma max_counts (w : List Bool) (u l : ℕ) :
     max u l ≤ max (counts w u l).1 (counts w u l).2 := by
   induction w generalizing u l with
@@ -235,11 +199,9 @@ private lemma max_counts (w : List Bool) (u l : ℕ) :
     cases op
     · simpa [counts,max_comm] using ih l u
     · exact le_trans (max_le_max (Nat.le_succ u) le_rfl) (ih (u+1) l)
-
 private def cert (n p u l : ℕ) (x : ℚ) :=
   (∃ k, 0 < k ∧ k ≤ u ∧ residue n p k x) ∨
   (∃ k, 0 < k ∧ k ≤ l ∧ residue n p k x⁻¹)
-
 private lemma keep_cert (n p e : ℕ) [Fact p.Prime] (hn : 0 < n) (hpn : p^e ∣ n)
     (w : List Bool) (u l : ℕ) (x : ℚ) (h : cert n p u l x)
     (hmax : max (counts w u l).1 (counts w u l).2 < p^e) :
@@ -260,7 +222,6 @@ private lemma keep_cert (n p e : ℕ) [Fact p.Prime] (hn : 0 < n) (hpn : p^e ∣
       · have hlt := lt_of_le_of_lt (max_counts w (u+1) l) hmax
         have hk' : k < p^e := lt_of_le_of_lt (le_trans hkl (le_max_right _ _)) hlt
         exact ⟨1,by omega,by omega,residue_switch hn (gap hpn hk hk') hm⟩
-
 theorem prime_power_obstruction {n p e : ℕ} (hn : 0 < n) (hp : p.Prime) (hpn : p^e ∣ n)
     (w : List Bool) (hw : run n (true::w) = 1) :
     p^e ≤ max (counts (true::w) 0 0).1 (counts (true::w) 0 0).2 := by
@@ -278,16 +239,13 @@ theorem prime_power_obstruction {n p e : ℕ} (hn : 0 < n) (hp : p.Prime) (hpn :
   · simp only [inv_one] at hm
     have hl := residue_large (gap hpn hk (lt_of_le_of_lt (le_trans hkl (le_max_right _ _)) hmax)) hm
     simpa using hl
-
 end Boomerang
 namespace Boomerang
 open OMA.S_oeis_a256174
-
 private theorem counts_total (w : List Bool) : w.count true + w.count false = w.length := by
   induction w with
   | nil => rfl
   | cons op w ih => cases op <;> simp [List.count_cons] <;> omega
-
 private theorem no_flips (w : List Bool) (hw : w.count false = 0) : w = adds w.length := by
   induction w with
   | nil => rfl
@@ -297,7 +255,6 @@ private theorem no_flips (w : List Bool) (hw : w.count false = 0) : w = adds w.l
     | true =>
       have hz : w.count false = 0 := by simpa using hw
       exact congrArg (List.cons true) (ih hz)
-
 private lemma one_flip (w : List Bool) (hw : w.count false = 1) :
     ∃ i j, w = adds i ++ [false] ++ adds j := by
   induction w with
@@ -308,15 +265,6 @@ private lemma one_flip (w : List Bool) (hw : w.count false = 1) :
       exact ⟨0,w.length, by simpa [adds] using congrArg (List.cons false) (no_flips w hz)⟩
     · obtain ⟨i,j,rfl⟩ := ih (by simpa using hw)
       exact ⟨i+1,j,by simp [adds,List.replicate_succ]⟩
-
-def allowed (n : ℕ) : Set ℕ :=
-  {k | ∃ w : List Bool, w.length = k ∧ w.head? = some true ∧ run n w = 1}
-
-private theorem basic_upper {b : ℕ} (hb : 0 < b) : 2*(b+1) ∈ allowed (b*(b+1)) := by
-  refine ⟨adds (b+1) ++ [false] ++ adds b, ?_, ?_, explicit_return hb⟩
-  · simp [adds]; omega
-  · simp [adds,List.replicate_succ]
-
 private theorem two_or_more {b : ℕ} (hb : 0 < b) (w : List Bool) (head : w.head? = some true)
     (hw : run (b*(b+1)) w = 1) (hs : w.length < 2*(b+1)) :
     2 ≤ w.count false := by
@@ -344,34 +292,9 @@ private theorem two_or_more {b : ℕ} (hb : 0 < b) (w : List Bool) (head : w.hea
     subst j
     field_simp at hw
     nlinarith [sq_pos_of_pos hi']
-
-/-- Wu’s predicted minimum holds if n has a prime-power divisor at least b. -/
-theorem prime_power_case {b p e : ℕ} (hb : 0 < b) (hp : p.Prime) (hd : p^e ∣ b*(b+1))
-    (hlarge : b ≤ p^e) : a (b*(b+1)) = 2*(b+1) := by
-  change sInf (allowed _) = _
-  apply le_antisymm (Nat.sInf_le (basic_upper hb))
-  have hk := Nat.sInf_mem (s:=allowed (b*(b+1))) ⟨_,basic_upper hb⟩
-  obtain ⟨w,hlen,head,hw⟩ := hk
-  rw [← hlen]
-  by_contra! hs
-  have hf := two_or_more hb w head hw hs
-  have ht := counts_total w
-  have hc : w.count true < 2*b := by omega
-  have hbal := balanced hb hw hc.le
-  have hsum := counts_length w 0 0
-  cases w with
-  | nil => simp at head
-  | cons op w =>
-    cases op with
-    | false => simp at head
-    | true =>
-      have hmax := prime_power_obstruction (by positivity) hp hd w hw
-      omega
-
 end Boomerang
 namespace Boomerang
 open OMA.S_oeis_a256174
-
 private theorem two_flip_word (w : List Bool) (hw : w.count false = 2) :
     ∃ i j k, w = twoFlips i j k := by
   induction w with
@@ -383,14 +306,12 @@ private theorem two_flip_word (w : List Bool) (hw : w.count false = 2) :
       exact ⟨0,j,k,by simp [twoFlips,adds]⟩
     · obtain ⟨i,j,k,rfl⟩ := ih (by simpa using hw)
       exact ⟨i+1,j,k,by simp [twoFlips,adds,List.replicate_succ]⟩
-
 theorem count_fold (w : List Bool) (u l : ℕ) :
     counts w u l = w.foldl (fun (s : ℕ × ℕ) (op : Bool) =>
       if op then (s.1+1,s.2) else (s.2,s.1)) (u,l) := by
   induction w generalizing u l with
   | nil => rfl
   | cons op w ih => cases op <;> simp [counts,ih]
-
 theorem short_structure {b : ℕ} (hb : 0 < b) (w : List Bool)
     (head : w.head? = some true) (hs : w.length < 2*(b+1)) (hw : run (b*(b+1)) w = 1) :
     (counts w 0 0).1 = (counts w 0 0).2 ∧ 3 ≤ w.count false ∧
@@ -414,9 +335,7 @@ theorem short_structure {b : ℕ} (hb : 0 < b) (w : List Bool)
       | true =>
         have hmax := prime_power_obstruction (by positivity) hp hd w hw
         omega
-
 end Boomerang
-
 theorem OMA.solution : OMA.R_oeis_a256174_R1.H1 := by
   intro b hb w head hs hw
   simpa only [Boomerang.count_fold] using Boomerang.short_structure hb w head hs hw

@@ -109,47 +109,6 @@ lemma E_bound (n : ℕ) : |E n| ≤ Nat.log 2 n + 1 := by
         have : |(1 : ℤ)| = 1 := by norm_num
         linarith
 
-/-- The number of j < n with t(j) t(j+1) = 01. -/
-def c01 (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 0 ∧ tm (j + 1) = 1 then 1 else 0
-
-lemma c01_succ (n : ℕ) : c01 (n + 1) = c01 n + if tm n = 0 ∧ tm (n + 1) = 1 then 1 else 0 :=
-  Finset.sum_range_succ _ _
-
-/-- The number of j < n with t(j) t(j+1) = 10. -/
-def c10 (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 1 ∧ tm (j + 1) = 0 then 1 else 0
-
-lemma c10_succ (n : ℕ) : c10 (n + 1) = c10 n + if tm n = 1 ∧ tm (n + 1) = 0 then 1 else 0 :=
-  Finset.sum_range_succ _ _
-
-lemma two_c01 (n : ℕ) : 2 * c01 n = ch n + tm n := by
-  induction n with
-  | zero => simp [c01, ch, tm]
-  | succ n ih =>
-    rw [c01_succ, ch_succ]
-    have := tm_le n
-    have := tm_le (n + 1)
-    split_ifs <;> omega
-
-lemma c01_add_c10 (n : ℕ) : c01 n + c10 n = ch n := by
-  induction n with
-  | zero => simp [c01, c10, ch]
-  | succ n ih =>
-    rw [c01_succ, c10_succ, ch_succ]
-    have := tm_le n
-    have := tm_le (n + 1)
-    split_ifs <;> omega
-
-lemma c01_bound (m : ℕ) : |6 * (c01 m : ℤ) - 2 * m| ≤ Nat.log 2 m + 4 := by
-  have h2 := two_c01 m
-  have hE := E_bound m
-  have := tm_le m
-  unfold E at hE
-  rw [abs_le] at hE ⊢
-  push_cast at h2
-  constructor <;> omega
-
-/-! ### Generic limit lemma -/
-
 lemma tendsto_log_div (K C : ℝ) :
     Tendsto (fun n : ℕ => (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
   have hlog : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by

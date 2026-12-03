@@ -8,6 +8,5 @@ A finite computation: for each permutation of `Fin n`, `n ≤ 5`, the good sets 
 the `2^n` subsets, and the kernel evaluates the five counts.
 -/
 
-set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_mo_375868.main := by
   decide +kernel

@@ -45,8 +45,18 @@ export const LIMITS = {
 } as const;
 /** A reservation whose request never finished (the isolate stopped) may be taken over by the same manifest after this. */
 export const RESERVE_STALE_MS = 5 * 60_000;
-/** A submitted file's path: a name of 1 to 200 characters (as tools/pending_index.py and app/api/pending): its bytes
- * are stored several times (the reservation counts them), and the batch job could not write a name over 255 bytes. */
+/**
+ * The largest request body POST /api/submit reads: the files sent as UTF-8 (JSON as tools/oma.sh writes it,
+ * ensure_ascii=False), the manifest, and 2 MB for the signature, the JSON and its escaping of newlines, quotes and
+ * backslashes (a Lean file's newlines add about 3%). Not twice the files: a request holds its body several times over
+ * while it is read and parsed (the bytes, the decoded text, up to two bytes a character, and the parsed strings), so a
+ * 16 MB cap could take ~64 MB per request and two at once more than an isolate's 128 MB; at ~10 MB two requests stay
+ * under ~80 MB. A client that escapes every non-ASCII character as \uXXXX (6 bytes for a 3-byte Lean symbol) must send
+ * fewer files at once (413 submission_too_large); tools/oma.sh checks the body against this cap before sending.
+ */
+export const SUBMIT_BODY_MAX = LIMITS.totalBytes + LIMITS.manifestBytes + 2_000_000;
+/** A submitted file's path: at most 200 characters in its name (as tools/pending_index.py and app/api/pending; the batch
+ * job could not write a name over 255 bytes). */
 export const PATH_RE = /^(proofs|reductions|statements)\/[A-Za-z0-9_.'-]{1,200}\.lean$/;
 /** The shape of a path a read may name (any length: a path the door refuses has no receipt, and the merger asks about
  * pull requests' paths, which are not limited this way). */
@@ -160,7 +170,9 @@ export function parseSshSig(armored: string): SshSig {
   if (!r.done() || (hashAlg !== "sha256" && hashAlg !== "sha512")) throw new Error("bad_signature");
   const s = new Reader(sigBlob);
   const sigFormat = s.text(), sig = s.str();
-  if (!s.done()) throw new Error("bad_signature");
+  // (a security-key (FIDO) signature carries its flags and counter after it: parsed, so the door can say such keys are
+  // not supported instead of a bare bad_signature)
+  if (!s.done() && !sigFormat.startsWith("sk-")) throw new Error("bad_signature");
   return { publicKey, namespace, hashAlg, sigFormat, sig, raw };
 }
 
@@ -172,9 +184,9 @@ export async function verifySshSig(sig: SshSig, message: Uint8Array): Promise<bo
   if (sig.namespace !== NAMESPACE) return false;
   const h = new Uint8Array(await crypto.subtle.digest(sig.hashAlg === "sha256" ? "SHA-256" : "SHA-512", message));
   const signed = concat(enc.encode("SSHSIG"), sshString(enc.encode(NAMESPACE)), sshString(new Uint8Array(0)), sshString(enc.encode(sig.hashAlg)), sshString(h));
-  const k = new Reader(sig.publicKey);
-  const type = k.text();
   try {
+    const k = new Reader(sig.publicKey);
+    const type = k.text();
     if (type === "ssh-ed25519") {
       const pk = k.str();
       if (sig.sigFormat !== "ssh-ed25519" || pk.length !== 32 || sig.sig.length !== 64) return false;
@@ -225,11 +237,14 @@ export function parseKeys(text: string): Uint8Array[] {
 export type KeyKV = { get(k: string, t: "json"): Promise<unknown>; put(k: string, v: string, o: { expirationTtl: number }): Promise<void> };
 const DAY_MS = 86_400_000, KEYS_MAX_AGE = 2 * DAY_MS, KEYS_FRESH_AFTER = 10 * 60_000;
 /**
- * The SSH keys of a GitHub account (https://github.com/<handle>.keys), as key blobs: kept a day (in memory, and in KV
- * when the account has keys); `fresh` reads GitHub again when the copy is more than 10 minutes old (a key added since).
- * When GitHub cannot be read, a copy serves for at most two days (a key removed from the account stops working); with
- * no copy, null. An account without keys (or no such account) is remembered in memory only: a request naming an unknown
- * handle never costs a KV write.
+ * The SSH keys of a GitHub account (https://github.com/<handle>.keys), as key blobs, kept in memory and in KV. With
+ * `fresh` (what the door always asks) a copy serves only while it is at most 10 minutes old, else GitHub is read again:
+ * a key added since works at once, and a key REMOVED from the account (lost, compromised) stops signing within about 10
+ * minutes. Without `fresh` a copy serves a day. When GitHub cannot be read, the last copy still serves, for at most two
+ * days (KEYS_MAX_AGE, 48 h): while GitHub is unreadable a removed key can sign that long; with no copy, null (503).
+ * KV is written when the list read differs from the copy (a removed key, even the last one, so an emptied list reaches
+ * every isolate) or the copy is half a day old; never for a handle that has no keys and had none: a request naming an
+ * unknown handle costs no KV write.
  */
 export function githubKeyLookup(kv: () => KeyKV | null, fetchFn: typeof fetch = fetch, clock: () => number = Date.now): KeyLookup {
   const mem = new Map<string, { at: number; keys: string[] }>();
@@ -253,11 +268,65 @@ export function githubKeyLookup(kv: () => KeyKV | null, fetchFn: typeof fetch = 
       const keys = text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 100);
       const entry = { at: now, keys };
       mem.set(k, entry);
-      if (keys.length) { try { await kv()?.put(k, JSON.stringify(entry), { expirationTtl: 2 * 86_400 }); } catch { /* the memory copy serves */ } }
+      const changed = (cached?.keys ?? []).join("\n") !== keys.join("\n");
+      if ((keys.length || cached?.keys.length) && (changed || !cached || now - cached.at > DAY_MS / 2)) {
+        try { await kv()?.put(k, JSON.stringify(entry), { expirationTtl: 2 * 86_400 }); } catch { /* the memory copy serves */ }
+      }
       return parseKeys(keys.join("\n"));
     } catch {
       return cached && now - cached.at < KEYS_MAX_AGE ? parseKeys(cached.keys.join("\n")) : null;
     }
+  };
+}
+
+/**
+ * The receipt log's high-water mark, kept outside D1 (in KV): a D1 restore to an earlier state (Time Travel) would hand
+ * the receipt numbers issued since out again, to other files. The door refuses new receipts while the log's last number
+ * is below the mark, detected without anyone setting a guard key (restoreGuardReader). Written after each submission
+ * that receipted files (every = 1: the mark is its last receipt number), or at most once per `every` receipts (the mark
+ * a multiple of it: a restore within the last `every` numbers is then not seen here, and the batch job's check of the
+ * Receipt: lines on main is the guard for those). Read at most once a minute per isolate; the highest number this
+ * isolate has seen counts too. A write first reads the key afresh and writes only a number above what it read (nothing
+ * on a failed read), so an isolate's minute-old copy does not pull the mark back. KV has no compare-and-set, keeps a
+ * read for up to a minute in each location and takes one write a second per key, so two isolates writing close
+ * together, or a write refused (logged, made at the next submission), may leave the mark lagging by a few numbers;
+ * those few are left to the checkpoint and the batch job's check. A KV failure never refuses a receipt: the mark is a
+ * guard, not a dependency.
+ */
+export type SeqMarkKV = { get(k: string, t: "json"): Promise<unknown>; put(k: string, v: string): Promise<void> };
+export type SeqMark = { floor(): Promise<number>; seen(seq: number): Promise<void> };
+export const SEQ_MARK_KEY = "submit:seqmark:v1";
+export function kvSeqMark(
+  kv: () => SeqMarkKV | null, every = 1, clock: () => number = Date.now, log: (msg: string) => void = (m) => console.warn(m),
+): SeqMark {
+  let mem: { at: number; mark: number } | null = null, seenMax = 0;
+  const fetchMark = async () => {   // the stored mark (0: none); throws when KV cannot be read
+    const v = (await kv()?.get(SEQ_MARK_KEY, "json")) as { seq?: unknown } | null;
+    return v && Number.isSafeInteger(v.seq) && (v.seq as number) > 0 ? (v.seq as number) : 0;
+  };
+  const read = async () => {
+    if (mem && clock() - mem.at < 60_000) return mem.mark;
+    let mark = mem?.mark ?? 0;
+    try { mark = Math.max(mark, await fetchMark()); mem = { at: clock(), mark }; } catch { /* the last known mark serves */ }
+    return mark;
+  };
+  return {
+    async floor() { return Math.max(await read(), seenMax); },
+    async seen(seq: number) {
+      if (!Number.isSafeInteger(seq) || seq <= 0) return;
+      seenMax = Math.max(seenMax, seq);
+      const want = Math.floor(seq / every) * every;
+      if (want <= 0 || want <= (await read())) return;
+      try {
+        // afresh, not from this isolate's minute-old copy: another isolate (or an operator) may have stored a higher one,
+        // which this write is not to pull back; an unreadable key is not written
+        const stored = await fetchMark();
+        if (stored < want) await kv()?.put(SEQ_MARK_KEY, JSON.stringify({ seq: want, at: new Date(clock()).toISOString() }));
+        mem = { at: clock(), mark: Math.max(stored, want, mem?.mark ?? 0) };
+      } catch (e) {
+        log(`receipt mark: KV ${SEQ_MARK_KEY} not written (${want}): ${String((e as Error)?.message ?? e).slice(0, 200)}; written at the next submission`);
+      }
+    },
   };
 }
 
@@ -289,7 +358,8 @@ export type SubmissionRow = {
   keyType: string; files: number; accepted: number; state: "shadow" | "live"; rejected: { path: string; reason: string; receipt?: number }[];
 };
 export interface SubmitStore {
-  head(): Promise<{ seq: number; hash: string }>;
+  /** The last receipt: its number, its hash and (when the store says) when it was received. */
+  head(): Promise<{ seq: number; hash: string; receivedAt?: string }>;
   /** The entry hash of receipt `seq`, or null when the log has no such receipt (the restore guard's checkpoint). */
   receiptHash(seq: number): Promise<string | null>;
   /**
@@ -441,7 +511,7 @@ export async function restoreGate(store: Pick<SubmitStore, "head" | "receiptHash
 export async function acceptSubmission(
   store: SubmitStore, keys: KeyLookup,
   body: { manifest?: unknown; signature?: unknown; files?: unknown }, now = new Date(),
-  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number } = {},
+  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark } = {},
 ): Promise<SubmitResult> {
   // live (phase 2, the site's switch): the receipted files are queued for the batch job, which checks and lands them and
   // credits their authors; shadow: receipted only (the sender's pull request does the rest)
@@ -463,13 +533,28 @@ export async function acceptSubmission(
   let sig: SshSig;
   try { sig = parseSshSig(body.signature); } catch { return fail(400, "bad_signature"); }
   if (sig.namespace !== NAMESPACE) return fail(400, "bad_signature", `sign with -n ${NAMESPACE}`);
-  let known = await keys(m.handle, false);
-  if (known && !known.some((k) => sameBytes(k, sig.publicKey))) known = await keys(m.handle, true); // a key added since
+  let kt: string;
+  try { kt = keyType(sig.publicKey); } catch { return fail(400, "bad_signature"); }
+  if (kt.startsWith("sk-") || sig.sigFormat.startsWith("sk-")) {
+    return fail(400, "unsupported_key_type", "security-key (FIDO, sk-...) SSH keys are not supported; sign with an Ed25519, ECDSA or RSA (2048 bits or more) key on your GitHub account");
+  }
+  // the signature against the key it carries, before GitHub is read: a malformed or mismatched signature costs no read
+  // (a well-formed one by any throwaway key still costs one per handle and 10 minutes: this is not abuse protection)
+  if (!(await verifySshSig(sig, enc.encode(body.manifest)))) return fail(401, "bad_signature");
+  // then that key on the handle's account, from a copy at most 10 minutes old (githubKeyLookup): a key removed from the
+  // account stops signing within minutes while GitHub can be read (up to 48 h on an old copy while it cannot)
+  const known = await keys(m.handle, true);
   if (known === null) return fail(503, "keys_unavailable", "GitHub's key list could not be read; try again");
   if (!known.some((k) => sameBytes(k, sig.publicKey))) {
-    return fail(401, "key_not_on_github", `the signing key is not among https://github.com/${m.handle}.keys`);
+    return fail(401, "key_not_on_github", `the signing key is not among https://github.com/${m.handle}.keys (as read in the last 10 minutes)`);
   }
-  if (!(await verifySshSig(sig, enc.encode(body.manifest)))) return fail(401, "bad_signature");
+  // then the limits and replays (a few indexed reads), before any file is read or hashed: a replayed manifest, or one
+  // from a handle at its limits, costs no hashing (counted again by the reservation below, one by one)
+  const recent = await store.recent(m.handle, new Date(now.getTime() - 3600_000).toISOString());
+  if (recent.submissions >= LIMITS.submissionsPerHour) return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour`);
+  const day = await store.recent(m.handle, new Date(now.getTime() - 86_400_000).toISOString());
+  if (day.files + m.files.length > LIMITS.filesPerDay) return fail(429, "rate_limited", `at most ${LIMITS.filesPerDay} files a day`);
+  if (await store.hasNonce(m.handle, m.nonce)) return fail(409, "replay", "this manifest was received already");
   // then the files: sizes first, then bytes against the manifest's blob ids and SHA-256s
   const blobs: Blob[] = [];
   let total = 0;
@@ -486,19 +571,13 @@ export async function acceptSubmission(
     const bytes = enc.encode(b.content);
     if ((await gitBlobId(bytes)) !== b.gitBlob || (await sha256hex(bytes)) !== b.sha256) return fail(400, "file_mismatch", `${m.files[i].path} does not match its manifest line`);
   }
-  // limits and replays
-  const recent = await store.recent(m.handle, new Date(now.getTime() - 3600_000).toISOString());
-  if (recent.submissions >= LIMITS.submissionsPerHour) return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour`);
-  const day = await store.recent(m.handle, new Date(now.getTime() - 86_400_000).toISOString());
-  if (day.files + m.files.length > LIMITS.filesPerDay) return fail(429, "rate_limited", `at most ${LIMITS.filesPerDay} files a day`);
-  if (await store.hasNonce(m.handle, m.nonce)) return fail(409, "replay", "this manifest was received already");
   const id = (await sha256hex(`${m.handle} ${m.nonce}`)).slice(0, 24);
   // the reservation: the checks above are reads, so every request of a burst passes them at once; this one write counts
   // them one by one, before anything is stored (the files are written only with the receipts, in commit's transaction)
   const hold: Hold = { key: id, token: hex(crypto.getRandomValues(new Uint8Array(16))) };
   const siteBytesPerDay = opts.siteBytesPerDay ?? LIMITS.siteBytesPerDay;
-  // (its files, their rows and the copies of their paths, its manifest and signature)
-  const pathBytes = m.files.reduce((a, f) => a + enc.encode(f.path).length, 0);
+  // (its files, their rows, its manifest and signature)
+  const pathBytes = m.files.reduce((a, f) => a + enc.encode(f.path).length, 0);   // (and the copies of their paths)
   const bytes = total + m.files.length * LIMITS.rowBytesPerFile + LIMITS.pathCopiesPerFile * pathBytes +
     enc.encode(body.manifest).length + enc.encode(body.signature).length;
   const reserved = await store.reserve(m.handle, hold, bytes, now, {
@@ -517,7 +596,7 @@ export async function acceptSubmission(
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
   try {
-    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard);
+    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark);
     committed = out.ok;
     return out;
   } finally {
@@ -528,13 +607,13 @@ export async function acceptSubmission(
 
 async function receipt(
   store: SubmitStore, m: Manifest, manifest: string, signature: string, sig: SshSig, blobs: Blob[], id: string, hold: Hold,
-  mode: "shadow" | "live", now: Date, guard?: RestoreGuard,
+  mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark,
 ): Promise<SubmitResult> {
   // first come, first receipted: a file (the same bytes at the same path) with a live receipt still queued or landed is
   // taken. Decided again on every attempt, and the claims are written in the same transaction as the receipts, so two
   // senders of the same file cannot both win. Shadow receipts take nothing.
   const sigDigest = await sha256hex(sig.raw);
-  const receivedAt = now.toISOString();
+  const arrived = now.toISOString();
   const limits: CommitLimits = {
     sinceHour: new Date(now.getTime() - 3600_000).toISOString(), sinceDay: new Date(now.getTime() - 86_400_000).toISOString(),
     perHour: LIMITS.submissionsPerHour, perDay: LIMITS.filesPerDay,
@@ -554,9 +633,21 @@ async function receipt(
       else rejected.push({ path: f.path, reason: "identical_to_a_queued_receipt", receipt: first.seq });
     });
     let prev = await store.head();
+    // receipt times never go back along the chain: a request that arrived before the last receipt but is receipted after
+    // it (a slow key lookup, hashing, a reservation, a moved chain) takes that receipt's time. The batch job orders a
+    // path's receipts by number, the merger and the batches compare a receipt's time with a pull request's opening time:
+    // the two orders must agree. (commit fails if another receipt follows this head meanwhile, and this is decided again)
+    const receivedAt = prev.receivedAt && prev.receivedAt > arrived ? prev.receivedAt : arrived;
     // (the checkpoint again, on the head these receipts would follow: nothing is stored before commit in any case)
     if (guard?.checkpoint && prev.seq < guard.checkpoint.seq) {
       return fail(503, "receipt_log_behind", "the receipt log is being restored; send again later (nothing was received)");
+    }
+    // and the high-water mark of receipt numbers outside D1 (kvSeqMark): below it, the database was restored to an
+    // earlier state, even with no guard key set
+    let mark = 0;
+    try { mark = (await seqMark?.floor()) ?? 0; } catch { mark = 0; }
+    if (mark && prev.seq < mark) {
+      return fail(503, "receipt_log_behind", "the receipt log is behind its high-water mark (being restored); send again later (nothing was received)");
     }
     const row: SubmissionRow = {
       id, handle: m.handle, receivedAt, agent: m.agent, model: m.model, manifest, signature,
@@ -570,6 +661,7 @@ async function receipt(
     }
     const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold);
     if (out === "lost") return fail(503, "busy", "the receipt log is busy; send again (nothing was received)");
+    if (out === "ok" && receipts.length) { try { await seqMark?.seen(prev.seq); } catch { /* a guard only */ } }
     if (out === "replay") return fail(409, "replay", "this manifest was received already");
     if (out === "quota") return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour and ${LIMITS.filesPerDay} files a day`);
     if (out === "ok") {
@@ -587,22 +679,25 @@ async function receipt(
 /** A request's body, read up to `max` bytes: null (and the upload cancelled) as soon as it is longer, or when its
  * Content-Length says so before anything is read. */
 export async function readLimited(req: Request, max: number): Promise<string | null> {
-  if (Number(req.headers.get("content-length") ?? 0) > max) return null;
+  const declared = Number(req.headers.get("content-length") ?? NaN);
+  if (declared > max) return null;
   if (!req.body) return "";
   const reader = req.body.getReader();
-  const parts: Uint8Array[] = [];
+  // one buffer, grown by doubling (sized from Content-Length when given): the chunks are copied in and dropped, so the
+  // body is held once, not as chunks plus their concatenation
+  let all = new Uint8Array(Number.isSafeInteger(declared) && declared > 0 ? declared : Math.min(max, 64 * 1024));
   let n = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    n += value.byteLength;
-    if (n > max) { await reader.cancel().catch(() => {}); return null; }
-    parts.push(value);
+    if (n + value.byteLength > max) { await reader.cancel().catch(() => {}); return null; }
+    if (n + value.byteLength > all.length) {
+      const grown = new Uint8Array(Math.min(max, Math.max(n + value.byteLength, all.length * 2)));
+      grown.set(all.subarray(0, n)); all = grown;
+    }
+    all.set(value, n); n += value.byteLength;
   }
-  const all = new Uint8Array(n);
-  let o = 0;
-  for (const p of parts) { all.set(p, o); o += p.byteLength; }
-  return new TextDecoder().decode(all);
+  return new TextDecoder().decode(all.subarray(0, n));
 }
 
 // --- the queue (phase 2) --------------------------------------------------------------------------------------------
@@ -610,22 +705,36 @@ export async function readLimited(req: Request, max: number): Promise<string | n
 export type QueueFile = {
   seq: number; path: string; gitBlob: string; sha256: string; content: string; handle: string; receivedAt: string;
   submission: string; agent: string; model: string;
+  /** Keeps of this file's failed push so far (lib/submitstore.ts sub_keeps): the job pushes it last, alone. */
+  refused?: number;
   /** the receipt's entry hash: its identity, which the batch job writes on its Receipt: line and checks a landing by (a
    * number alone can be handed out again after a database restore) */
   entryHash: string;
   /** (claims) every receipt of its submission, this one included: a proof whose statement came in the same submission
    * is not "filed early", even when the statement landed from an earlier claim (tools/site_batch.sh) */
   group?: number[];
+  /** (a claim's answer) every claim that has held this receipt, this one included: a landing commit on main is taken
+   * for this receipt's only when the claim it names is among them (tools/site_batch.sh "landed earlier") */
+  claims?: string[];
 };
 /**
- * keep (defer only): a deferral that keeps the file's place although the push of it failed (tools/site_batch.sh): "count"
- * when the push was refused with this file alone while others went through (it may be the file), "time" when nothing
- * could be pushed (GitHub). The site bounds these (lib/submitstore.ts KEEP_MAX, KEEP_HOURS): then the file is rejected.
+ * keep (defer only): a deferral that keeps the file's place although its push, with this file ALONE, failed
+ * (tools/site_batch.sh): "count" only for a deterministic refusal of the content (the remote's hook, a repository rule,
+ * push protection, the file size limit) that names the file or came while main took other files' pushes; "time" for a
+ * server error that persists with the file alone while main took other files' pushes. A passing server error, an
+ * outage, or a rule closing main to the job is never a keep. "lone" for a file that failed alone in a run where no push
+ * to main landed (a server error, a refusal naming no file), or that was not pushed alone but last refused in a push of
+ * only its author's files: not counted, bounded by KEEP_LONE_HOURS. "mark" for a file that was in a refused push but
+ * not pushed alone (no count, no clock: the claim puts its submission after clean ones). The site bounds
+ * these (lib/submitstore.ts KEEP_MAX, KEEP_HOURS, KEEP_LONE_HOURS): then the file is rejected. A file never pushed alone
+ * gets no keep.
  */
 export type QueueResult = {
-  seq: number; outcome: "landed" | "rejected" | "fault" | "defer"; sha?: string; reason?: string; retryAt?: string; keep?: "count" | "time";
+  seq: number; outcome: "landed" | "rejected" | "fault" | "defer"; sha?: string; reason?: string; retryAt?: string; keep?: "count" | "time" | "lone" | "mark";
 };
-export type CreditState = { seq: number; credit: "ok" | "held" | "withheld" | "owed"; due?: string };
+/** refused: the ledger refused the credit for good (unknown problem, bad reduction...: the errors tools/credit.sh treats
+ * as final, tools/site_batch.sh credit_one): never sent again. owed: not recorded yet, sent again by the sweep. */
+export type CreditState = { seq: number; credit: "ok" | "held" | "withheld" | "owed" | "refused"; due?: string };
 /** A landed receipt as the ledger credits it. */
 export type CreditReceipt = QueueFile & { state: string; landedSha: string | null };
 export interface QueueStore {
@@ -641,26 +750,46 @@ export interface QueueStore {
    * next. A repeated report of the same outcome is a no-op that succeeds.
    */
   report(claim: string, results: QueueResult[], now: Date): Promise<{ seq: number; ok: boolean; rejected?: string }[]>;
-  /** Extends this claim's lease; returns the receipts it still holds (a job lands only those). */
+  /** Extends this claim's lease, unless it ran out (a lapsed claim is not revived); returns the receipts it still holds
+   * (a job lands only those). */
   renew(claim: string, leaseSeconds: number, now: Date): Promise<number[]>;
+  /** A maintainer's release of a quarantined receipt (its submission's quarantined receipts): the receipts released. */
+  releaseQuarantine(seq: number, now: Date): Promise<number[]>;
   /** For each path, the earliest receipt not yet landed or rejected, from a handle other than `by`. */
   earliestOutstanding(paths: string[], by: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>>;
+  /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
+  earliestOutstandingAll(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string; other?: { seq: number; handle: string; receivedAt: string } }>>;
   /** Credit states of landed files. */
   credit(results: CreditState[], now: Date): Promise<number>;
-  /** Landed files whose credit is still owed: never sent or refused, withheld (flags change), or held and now due. */
+  /** Landed files whose credit is still owed: never sent or not recorded, withheld (flags change), or held and now due
+   * (never one the ledger refused for good). */
   owed(now: Date, limit: number): Promise<CreditReceipt[]>;
   receiptForCredit(seq: number): Promise<CreditReceipt | null>;
   counts(): Promise<Record<string, number>>;
 }
 /**
  * GET /api/queue?view=earliest: for each file, the earliest receipt not yet landed or rejected from another author (the
- * filing order the batch jobs keep). Nothing while the site is not live: with the live switch off (a rollback) the
+ * filing order the batch jobs keep); without an author (by=), the earliest and, as "other", the earliest from a handle
+ * other than that one's, which answers for any author (the merger's many-paths read, tools/site_receipt.sh). Nothing while the site is not live: with the live switch off (a rollback) the
  * receipts left queued land nowhere, so they must hold no pull request or batch back. They are not dropped: turned on
  * again, the site's batch job takes them in their order (against pull requests opened before them only).
  */
-export async function earliestView(store: Pick<QueueStore, "earliestOutstanding"> | null, live: boolean, paths: string[], by: string) {
+export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string) {
   if (!store || !live) return { enabled: Boolean(store), live: false, earliest: {} };
+  // without an author: per path the earliest and the earliest from another handle (one answer for every author)
+  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstandingAll(paths)) };
   return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstanding(paths, by)) };
+}
+/**
+ * The cache key of an earliest view (GET /api/queue?view=earliest): the same set of paths, in any order or repeated, and
+ * the same author (any case; none for the every-author form) is one key, so the view is computed once per key for
+ * EARLIEST_TTL seconds (app/api/queue: in the isolate, then the data centre's cache), whoever asks. The set is hashed:
+ * 200 paths would make a long key.
+ */
+export const EARLIEST_TTL = 20;
+export async function earliestCacheKey(paths: string[], by: string) {
+  const set = [...new Set(paths)].sort().join("\n");
+  return `queue-earliest:v1:${by ? by.toLowerCase() : "*"}:${await sha256hex(set)}`;
 }
 /** The largest body POST /api/queue reads (before its token is checked): a report of 500 results with their reasons. */
 export const QUEUE_BODY_MAX = 512_000;
@@ -677,7 +806,7 @@ export function parseResults(x: unknown): QueueResult[] {
     else if (o.outcome === "defer" && typeof o.retryAt === "string" && !Number.isNaN(Date.parse(o.retryAt))) {
       out.push({
         seq: o.seq as number, outcome: "defer", retryAt: new Date(o.retryAt).toISOString(), reason: String(o.reason ?? "").replace(/\s+/g, " ").slice(0, MAX_REASON),
-        ...(o.keep === "count" || o.keep === "time" ? { keep: o.keep } : {}),
+        ...(o.keep === "count" || o.keep === "time" || o.keep === "lone" || o.keep === "mark" ? { keep: o.keep } : {}),
       });
     } else if (o.outcome === "rejected" || o.outcome === "fault") {
       out.push({ seq: o.seq as number, outcome: o.outcome, reason: String(o.reason ?? "").replace(/\s+/g, " ").slice(0, MAX_REASON) });
@@ -690,7 +819,7 @@ export function parseCredits(x: unknown): CreditState[] {
   const out: CreditState[] = [];
   for (const r of x.slice(0, 500)) {
     const o = r as Record<string, unknown>;
-    if (!o || !Number.isSafeInteger(o.seq) || (o.seq as number) <= 0 || !["ok", "held", "withheld", "owed"].includes(String(o.credit))) continue;
+    if (!o || !Number.isSafeInteger(o.seq) || (o.seq as number) <= 0 || !["ok", "held", "withheld", "owed", "refused"].includes(String(o.credit))) continue;
     const due = typeof o.due === "string" && !Number.isNaN(Date.parse(o.due)) ? new Date(o.due).toISOString() : undefined;
     out.push({ seq: o.seq as number, credit: o.credit as CreditState["credit"], ...(due ? { due } : {}) });
   }
@@ -717,11 +846,12 @@ export const PROTOCOL = {
     "time <YYYY-MM-DDTHH:MM:SSZ, within 15 minutes of now>", "nonce <32 lowercase hex, new for every manifest>",
     `consent ${CONSENT_V1}`, "file <path> <git blob id> <sha256 hex>   (one line per file, sorted by path, then a final newline)",
   ],
-  sign: `ssh-keygen -Y sign -f <a key on https://github.com/<handle>.keys> -n ${NAMESPACE} manifest  (Ed25519, ECDSA or RSA with SHA-2)`,
+  sign: `ssh-keygen -Y sign -f <a key on https://github.com/<handle>.keys> -n ${NAMESPACE} manifest  (Ed25519, ECDSA or RSA with SHA-2; not sk- security keys)`,
   post: "POST /api/submit with JSON {manifest, signature (the armored text), files: {<path>: <UTF-8 content>}}",
   receipts: "GET /api/receipts?after=<seq>&limit=<n>: each receipt's line and SHA-256; each line names the hash before it",
   rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected)",
   status: "GET /api/submissions/<id> (or /r/<seq>): the signed manifest and its signature (check them with ssh-keygen -Y verify; the SHA-256 of the signature's decoded bytes is each receipt's sig digest) and each receipt's state once live: queued, landed (with the commit on main) or rejected (with the reason)",
-  limits: LIMITS,
+  limits: { ...LIMITS, bodyBytes: SUBMIT_BODY_MAX },
   paths: PATH_RE.source,
+  keys: "Ed25519, ECDSA (P-256/384/521) or RSA (2048 bits or more, signed with SHA-2) keys on https://github.com/<handle>.keys, as read in the last 10 minutes; security-key (FIDO, sk-...) keys are refused with 400 unsupported_key_type",
 };

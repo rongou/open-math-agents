@@ -5,7 +5,7 @@ import Mathlib
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# The arithmetic skeleton for Erdős Problem 486
+ The arithmetic skeleton for Erdős Problem 486
 
 This file formalizes the elementary number-theoretic construction in the
 arithmetic-skeleton lemma of the proposed solution.  Rational inequalities
@@ -43,24 +43,6 @@ theorem skeletonPrime_spec (k : ℕ) (i : Fin k) :
       skeletonPrime k i ≤ 2 * 4 ^ (k + i.val + 1) := by
   exact Classical.choose_spec
     (Nat.exists_prime_lt_and_le_two_mul (4 ^ (k + i.val + 1)) (by positivity))
-
-theorem skeletonPrime_lt_two_mul (k : ℕ) (i : Fin k) :
-    skeletonPrime k i < 2 * 4 ^ (k + i.val + 1) := by
-  let n := 4 ^ (k + i.val + 1)
-  have hnFour : 4 ≤ n := by
-    have hexp : 1 ≤ k + i.val + 1 := by omega
-    simpa [n] using Nat.pow_le_pow_right (by norm_num : 0 < (4 : ℕ)) hexp
-  have hpPrime : (skeletonPrime k i).Prime := (skeletonPrime_spec k i).1
-  have hnlt : n < skeletonPrime k i := (skeletonPrime_spec k i).2.1
-  have hple : skeletonPrime k i ≤ 2 * n := (skeletonPrime_spec k i).2.2
-  apply lt_of_le_of_ne hple
-  intro hEq
-  have hnDvd : n ∣ skeletonPrime k i := by
-    refine ⟨2, ?_⟩
-    omega
-  rcases (Nat.dvd_prime hpPrime).mp hnDvd with hnOne | hnEq
-  · omega
-  · omega
 
 theorem skeletonPrime_strictMono (k : ℕ) : StrictMono (skeletonPrime k) := by
   intro i i' hii'
@@ -125,110 +107,6 @@ theorem skeletonProduct_le (k : ℕ) :
   rw [hpow, skeleton_exponent_sum] at hprod
   exact hprod
 
-/-- The squared version `P² ≤ 2^(6k²+4k)` of the paper's product estimate. -/
-theorem skeletonProduct_sq_le (k : ℕ) :
-    skeletonProduct k ^ 2 ≤ 2 ^ (6 * k ^ 2 + 4 * k) := by
-  have h := Nat.pow_le_pow_left (skeletonProduct_le k) 2
-  calc
-    skeletonProduct k ^ 2 ≤ (2 ^ (3 * k ^ 2 + 2 * k)) ^ 2 := h
-    _ = 2 ^ (6 * k ^ 2 + 4 * k) := by
-      rw [← pow_mul]
-      congr 2
-      omega
-
-theorem skeletonK_even (j : ℕ) : Even (skeletonK j) := by
-  exact ⟨Nat.sqrt j / 8, by simp [skeletonK, two_mul]⟩
-
-theorem four_mul_skeletonK_le_sqrt (j : ℕ) :
-    4 * skeletonK j ≤ Nat.sqrt j := by
-  have h := Nat.div_mul_le_self (Nat.sqrt j) 8
-  calc
-    4 * skeletonK j = (Nat.sqrt j / 8) * 8 := by
-      simp only [skeletonK]
-      ring
-    _ ≤ Nat.sqrt j := h
-
-theorem skeletonK_ge_two {j : ℕ} (hj : 64 ≤ j) : 2 ≤ skeletonK j := by
-  have hsqrt : 8 ≤ Nat.sqrt j := by
-    have hsqrt64 : Nat.sqrt 64 = 8 := by norm_num
-    rw [← hsqrt64]
-    exact Nat.sqrt_le_sqrt hj
-  have hdiv : 1 ≤ Nat.sqrt j / 8 := (Nat.le_div_iff_mul_le (by norm_num)).2 hsqrt
-  simp only [skeletonK]
-  omega
-
-/-- For the explicit cutoff `j ≥ 64`, the exponent in the squared product
-bound, plus the five bits needed to dominate the factor `20`, is at most
-`j`. -/
-theorem skeleton_exponent_sq_add_five_le {j : ℕ} (hj : 64 ≤ j) :
-    6 * skeletonK j ^ 2 + 4 * skeletonK j + 5 ≤ j := by
-  let k := skeletonK j
-  have hk : 2 ≤ k := skeletonK_ge_two hj
-  have hfour : 4 * k ≤ Nat.sqrt j := four_mul_skeletonK_le_sqrt j
-  have hsqrt := Nat.sqrt_le j
-  dsimp only [k] at hk hfour ⊢
-  nlinarith
-
-/-- The quantitative smallness needed by the construction, entirely in
-cross-multiplied natural-number form: `20 P² ≤ Q`. -/
-theorem twenty_mul_skeletonProduct_sq_le (j : ℕ) (hj : 64 ≤ j) :
-    20 * skeletonProduct (skeletonK j) ^ 2 ≤ 2 ^ j := by
-  let k := skeletonK j
-  have hP : skeletonProduct k ^ 2 ≤ 2 ^ (6 * k ^ 2 + 4 * k) :=
-    skeletonProduct_sq_le k
-  have hexp : 6 * k ^ 2 + 4 * k + 5 ≤ j := by
-    simpa [k] using skeleton_exponent_sq_add_five_le hj
-  calc
-    20 * skeletonProduct k ^ 2 ≤ 2 ^ 5 * 2 ^ (6 * k ^ 2 + 4 * k) :=
-      Nat.mul_le_mul (by norm_num) hP
-    _ = 2 ^ (6 * k ^ 2 + 4 * k + 5) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hexp
-
-/-- A positive representative in the progression `d * (1 + Pℤ)`.  This is
-the floor-based analogue of the paper's closest representative. -/
-def progressionApprox (Q P d : ℕ) : ℕ :=
-  d * (1 + P * (Q / (d * P)))
-
-theorem progressionApprox_pos {Q P d : ℕ} (hd : 0 < d) :
-    0 < progressionApprox Q P d := by
-  simp only [progressionApprox]
-  positivity
-
-theorem progressionApprox_le_add_sq {Q P d : ℕ} (hP : 0 < P) (hdP : d ≤ P) :
-    progressionApprox Q P d ≤ Q + P ^ 2 := by
-  have hdiv := Nat.div_mul_le_self Q (d * P)
-  have hPsq : P ≤ P ^ 2 := by
-    nlinarith
-  calc
-    progressionApprox Q P d = d + (Q / (d * P)) * (d * P) := by
-      simp only [progressionApprox]
-      ring
-    _ ≤ d + Q := Nat.add_le_add_left hdiv d
-    _ ≤ Q + P ^ 2 := by omega
-
-theorem le_progressionApprox_add_sq {Q P d : ℕ}
-    (hP : 0 < P) (hd : 0 < d) (hdP : d ≤ P) :
-    Q ≤ progressionApprox Q P d + P ^ 2 := by
-  have hden : 0 < d * P := Nat.mul_pos hd hP
-  have hdiv : Q < d * P * (Q / (d * P) + 1) := Nat.lt_mul_div_succ Q hden
-  have hdp : d * P ≤ P ^ 2 := by
-    nlinarith
-  rw [progressionApprox]
-  nlinarith
-
-/-- If `20P² ≤ Q`, the floor-based progression representative lies in the
-paper's window `[19Q/20, 21Q/20]`, stated by cross multiplication. -/
-theorem progressionApprox_bounds {Q P d : ℕ}
-    (hP : 0 < P) (hd : 0 < d) (hdP : d ≤ P) (hsmall : 20 * P ^ 2 ≤ Q) :
-    19 * Q ≤ 20 * progressionApprox Q P d ∧
-      20 * progressionApprox Q P d ≤ 21 * Q := by
-  have hlower := le_progressionApprox_add_sq (Q := Q) hP hd hdP
-  have hupper := progressionApprox_le_add_sq (Q := Q) hP hdP
-  constructor <;> nlinarith
-
 /-- The product `d_S` of the selected primes indexed by `S`. -/
 noncomputable def skeletonSubsetProduct (k : ℕ) (S : Finset (Fin k)) : ℕ :=
   ∏ i ∈ S, skeletonPrime k i
@@ -250,12 +128,6 @@ theorem skeletonSubsetProduct_le_product (k : ℕ) (S : Finset (Fin k)) :
     unfold skeletonProduct
     exact Finset.prod_pos fun i _ ↦ (skeletonPrime_spec k i).1.pos)
     (skeletonSubsetProduct_dvd_product k S)
-
-/-- The modulus attached to a subset.  It is constructed for every subset;
-the final theorem restricts it to the paper's central family. -/
-noncomputable def skeletonModulus (j : ℕ) (S : Finset (Fin (skeletonK j))) : ℕ :=
-  progressionApprox (2 ^ j) (skeletonProduct (skeletonK j))
-    (skeletonSubsetProduct (skeletonK j) S)
 
 theorem skeletonProduct_pos (k : ℕ) : 0 < skeletonProduct k := by
   unfold skeletonProduct
@@ -290,81 +162,6 @@ theorem skeletonPrime_dvd_subsetProduct_iff (k : ℕ) (S : Finset (Fin k))
         · exact Or.inl (congrArg (skeletonPrime k) hiEq)
         · exact Or.inr hiS
 
-theorem skeletonPrime_not_dvd_progressionFactor
-    (Q k d : ℕ) (i : Fin k) :
-    ¬skeletonPrime k i ∣
-      1 + skeletonProduct k * (Q / (d * skeletonProduct k)) := by
-  intro hdiv
-  have hterm : skeletonPrime k i ∣
-      skeletonProduct k * (Q / (d * skeletonProduct k)) :=
-    (skeletonPrime_dvd_product k i).mul_right _
-  have hone : skeletonPrime k i ∣ 1 :=
-    (Nat.dvd_add_iff_right hterm).mpr (by simpa [Nat.add_comm] using hdiv)
-  exact (skeletonPrime_spec k i).1.not_dvd_one hone
-
-/-- The divisibility encoding asserted in the paper: the `i`th selected
-prime divides `q_S` exactly when `i ∈ S`. -/
-theorem skeletonPrime_dvd_modulus_iff (j : ℕ)
-    (S : Finset (Fin (skeletonK j))) (i : Fin (skeletonK j)) :
-    skeletonPrime (skeletonK j) i ∣ skeletonModulus j S ↔ i ∈ S := by
-  let k := skeletonK j
-  let P := skeletonProduct k
-  let d := skeletonSubsetProduct k S
-  have hprime := (skeletonPrime_spec k i).1
-  change skeletonPrime k i ∣
-      d * (1 + P * (2 ^ j / (d * P))) ↔ i ∈ S
-  constructor
-  · intro hdiv
-    rcases hprime.dvd_mul.mp hdiv with hd | hfactor
-    · exact (skeletonPrime_dvd_subsetProduct_iff k S i).mp hd
-    · exact (skeletonPrime_not_dvd_progressionFactor (2 ^ j) k d i hfactor).elim
-  · intro hiS
-    exact ((skeletonPrime_dvd_subsetProduct_iff k S i).mpr hiS).mul_right _
-
-theorem skeletonModulus_pos (j : ℕ) (S : Finset (Fin (skeletonK j))) :
-    0 < skeletonModulus j S := by
-  exact progressionApprox_pos (skeletonSubsetProduct_pos (skeletonK j) S)
-
-/-- The cross-multiplied window bounds for every subset (and hence for every
-member of the central family). -/
-theorem skeletonModulus_bounds (j : ℕ) (hj : 64 ≤ j)
-    (S : Finset (Fin (skeletonK j))) :
-    19 * 2 ^ j ≤ 20 * skeletonModulus j S ∧
-      20 * skeletonModulus j S ≤ 21 * 2 ^ j := by
-  apply progressionApprox_bounds
-  · exact skeletonProduct_pos (skeletonK j)
-  · exact skeletonSubsetProduct_pos (skeletonK j) S
-  · exact skeletonSubsetProduct_le_product (skeletonK j) S
-  · exact twenty_mul_skeletonProduct_sq_le j hj
-
-/-- Distinct subsets receive distinct moduli. -/
-theorem skeletonModulus_injective (j : ℕ) : Function.Injective (skeletonModulus j) := by
-  intro S T hST
-  ext i
-  rw [← skeletonPrime_dvd_modulus_iff j S i,
-    ← skeletonPrime_dvd_modulus_iff j T i, hST]
-
-/-- The paper's interval containment follows formally from the
-cross-multiplied modulus window. -/
-theorem inSkeletonInterval_between_modulus {Q q m : ℕ} (hQ : 0 < Q)
-    (hqLower : 19 * Q ≤ 20 * q) (hqUpper : 20 * q ≤ 21 * Q)
-    (hm : InSkeletonInterval Q m) : q < m ∧ m ≤ 2 * q := by
-  unfold InSkeletonInterval at hm
-  omega
-
-/-- Any two integers in `[11Q/10,19Q/10]` are less than `q` apart whenever
-`19Q/20 ≤ q`.  This is the diameter assertion in natural-number form. -/
-theorem inSkeletonInterval_dist_lt_modulus {Q q m n : ℕ} (hQ : 0 < Q)
-    (hqLower : 19 * Q ≤ 20 * q)
-    (hm : InSkeletonInterval Q m) (hn : InSkeletonInterval Q n) :
-    Nat.dist m n < q := by
-  unfold InSkeletonInterval at hm hn
-  rcases le_total m n with hmn | hnm
-  · rw [Nat.dist_eq_sub_of_le hmn]
-    omega
-  · rw [Nat.dist_eq_sub_of_le_right hnm]
-    omega
-
 /-- All conclusions of the paper's arithmetic-skeleton lemma, including the
 quantitative estimates used in its proof.  Here `Q` is definitionally `2^j`
 and `k` is definitionally `skeletonK j`. -/
@@ -389,64 +186,13 @@ structure ArithmeticSkeleton (j : ℕ) where
   interval_diameter : ∀ S m n, InSkeletonInterval (2 ^ j) m →
     InSkeletonInterval (2 ^ j) n → Nat.dist m n < q S
 
-/-- A complete arithmetic skeleton exists for every `j ≥ 64`.  This explicit
-cutoff is stronger than the paper's qualitative “for all sufficiently large
-integers `j`.” -/
-theorem arithmetic_skeleton (j : ℕ) (hj : 64 ≤ j) :
-    Nonempty (ArithmeticSkeleton j) := by
-  let q : SkeletonCentralFamily (skeletonK j) → ℕ :=
-    fun S ↦ skeletonModulus j S.1
-  refine ⟨{
-    p := skeletonPrime (skeletonK j)
-    q := q
-    k_even := skeletonK_even j
-    k_pos := lt_of_lt_of_le (by norm_num) (skeletonK_ge_two hj)
-    p_prime := fun i ↦ (skeletonPrime_spec (skeletonK j) i).1
-    p_lower := fun i ↦ (skeletonPrime_spec (skeletonK j) i).2.1
-    p_upper := fun i ↦ skeletonPrime_lt_two_mul (skeletonK j) i
-    p_injective := skeletonPrime_injective (skeletonK j)
-    product_bound := by
-      simpa only [skeletonProduct] using skeletonProduct_le (skeletonK j)
-    product_square_small := by
-      simpa only [skeletonProduct] using twenty_mul_skeletonProduct_sq_le j hj
-    q_pos := fun S ↦ by
-      simpa only [q] using skeletonModulus_pos j S.1
-    q_lower := fun S ↦ by
-      simpa only [q] using (skeletonModulus_bounds j hj S.1).1
-    q_upper := fun S ↦ by
-      simpa only [q] using (skeletonModulus_bounds j hj S.1).2
-    prime_dvd_q_iff := fun S i ↦ by
-      simpa only [q] using skeletonPrime_dvd_modulus_iff j S.1 i
-    q_injective := by
-      intro S T hST
-      apply Subtype.ext
-      apply skeletonModulus_injective j
-      simpa only [q] using hST
-    interval_subset := fun S m hm ↦ by
-      have hbounds := skeletonModulus_bounds j hj S.1
-      simpa only [q] using
-        (inSkeletonInterval_between_modulus (Q := 2 ^ j)
-          (q := skeletonModulus j S.1) (by positivity) hbounds.1 hbounds.2 hm)
-    interval_diameter := fun S m n hm hn ↦ by
-      have hlower := (skeletonModulus_bounds j hj S.1).1
-      simpa only [q] using
-        (inSkeletonInterval_dist_lt_modulus (Q := 2 ^ j)
-          (q := skeletonModulus j S.1) (by positivity) hlower hm hn)
-  }⟩
-
-/-- The literal filter formulation of “for all sufficiently large `j`.” -/
-theorem arithmetic_skeleton_eventually :
-    ∀ᶠ j : ℕ in Filter.atTop, Nonempty (ArithmeticSkeleton j) := by
-  filter_upwards [Filter.eventually_ge_atTop (64 : ℕ)] with j hj
-  exact arithmetic_skeleton j hj
-
 end Erdos486
 
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# A biased-colouring arithmetic skeleton for Erdős Problem 486
+ A biased-colouring arithmetic skeleton for Erdős Problem 486
 
 This is a formalization-friendly strengthening of the finite arithmetic
 block.  The endpoint interval is deterministic.  A later finite-colouring
@@ -538,13 +284,6 @@ theorem skeletonPrime_dvd_biasedModulus_iff (j : ℕ)
     (skeletonPrime_dvd_biasedBase j i),
     skeletonPrime_dvd_subsetProduct_iff]
 
-theorem biasedModulus_injective (j : ℕ) :
-    Function.Injective (biasedModulus j) := by
-  intro S T hST
-  ext i
-  rw [← skeletonPrime_dvd_biasedModulus_iff,
-    hST, skeletonPrime_dvd_biasedModulus_iff]
-
 theorem biasedModulus_pos (j : ℕ) (S : Finset (Fin (biasedK j))) :
     0 < biasedModulus j S := by
   unfold biasedModulus
@@ -608,7 +347,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Finite colourings for the biased Erdős 486 block
+ Finite colourings for the biased Erdős 486 block
 
 The colour set has four elements; colour zero is called black.  Thus uniform
 enumeration of all colourings gives black probability exactly `1/4`, without
@@ -662,36 +401,6 @@ theorem mem_selectedPrimes_iff (j : ℕ) (c : BiasedColoring j)
 /-- The endpoint modulus selected by a colouring. -/
 noncomputable def colouredModulus (j : ℕ) (c : BiasedColoring j) (m : ℕ) : ℕ :=
   biasedModulus j (selectedPrimes j c m)
-
-theorem colouredModulus_pos (j : ℕ) (c : BiasedColoring j) (m : ℕ) :
-    0 < colouredModulus j c m :=
-  biasedModulus_pos _ _
-
-theorem colouredModulus_bounds {j : ℕ} (hj : 400 ≤ j)
-    (c : BiasedColoring j) (m : ℕ) :
-    19 * 2 ^ j ≤ 20 * colouredModulus j c m ∧
-      20 * colouredModulus j c m ≤ 21 * 2 ^ j :=
-  biasedModulus_bounds hj _
-
-/-- An endpoint lies strictly after its selected modulus. -/
-theorem colouredModulus_lt_endpoint {j m : ℕ} (hj : 400 ≤ j)
-    (c : BiasedColoring j) (hm : m ∈ biasedEndpoints j) :
-    colouredModulus j c m < m := by
-  have hq := (colouredModulus_bounds hj c m).2
-  have hm' := (biasedEndpoint_bounds hj hm).1
-  have hQ : 0 < 2 ^ j := by positivity
-  omega
-
-/-- An endpoint lies strictly before twice its selected modulus. -/
-theorem endpoint_lt_two_colouredModulus {j m : ℕ} (hj : 400 ≤ j)
-    (c : BiasedColoring j) (hm : m ∈ biasedEndpoints j) :
-    m < 2 * colouredModulus j c m := by
-  have hq := (colouredModulus_bounds hj c m).1
-  have hQ := twoPow_eq_eight_mul_blockUnit (show 3 ≤ j by omega)
-  have hunit : 0 < blockUnit j := by simp [blockUnit]
-  rw [mem_biasedEndpoints_iff] at hm
-  rw [hQ] at hq
-  omega
 
 /-- The endpoint interval has diameter smaller than every subset modulus. -/
 theorem biasedEndpoint_dist_lt_modulus {j m n : ℕ} (hj : 400 ≤ j)
@@ -810,11 +519,6 @@ theorem biasedFootprintCount_le_period (j : ℕ) (c : BiasedColoring j) :
     (s := (Finset.univ : Finset (ZMod (biasedPeriod j))))
     (p := IsBiasedCovered j c))
 
-theorem biasedFootprint_nonneg (j : ℕ) (c : BiasedColoring j) :
-    0 ≤ biasedFootprint j c := by
-  unfold biasedFootprint
-  positivity
-
 theorem biasedFootprint_le_one (j : ℕ) (c : BiasedColoring j) :
     biasedFootprint j c ≤ 1 := by
   rw [biasedFootprint, div_le_one (by exact_mod_cast biasedPeriod_pos j)]
@@ -826,7 +530,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Arithmetic collision counts for the biased-colouring block
+ Arithmetic collision counts for the biased-colouring block
 
 For a subset `S` and an index `i ∉ S`, reduction modulo `q_S` and modulo
 `p_i` is independent: the two moduli are coprime.  We choose a canonical
@@ -1063,39 +767,13 @@ theorem skeletonPrime_mul_biasedCollisionCount_eq_period {j : ℕ}
     _ = (q * p) * t := by ring
     _ = N := ht.symm
 
-/-- In particular, the requested collision-cardinality bound holds. -/
-theorem skeletonPrime_mul_biasedCollisionCount_le_period {j : ℕ}
-    (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j)) (hi : i ∉ S) :
-    skeletonPrime (biasedK j) i * biasedCollisionCount j S i ≤
-      biasedPeriod j :=
-  (skeletonPrime_mul_biasedCollisionCount_eq_period S i hi).le
-
-/-- An actual endpoint matching `x` modulo both `q_S` and `p_i` satisfies the
-canonical collision relation. -/
-theorem isBiasedCollision_of_endpoint {j x m : ℕ} (hj : 400 ≤ j)
-    (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j))
-    (hm : m ∈ biasedEndpoints j)
-    (hq : (x : ZMod (biasedModulus j S)) =
-      (m : ZMod (biasedModulus j S)))
-    (hp : (x : ZMod (skeletonPrime (biasedK j) i)) =
-      (m : ZMod (skeletonPrime (biasedK j) i))) :
-    IsBiasedCollision j S i x := by
-  have hmCandidate : m ∈
-      candidateEndpoints j S (x : ZMod (biasedModulus j S)) := by
-    simp only [candidateEndpoints, Finset.mem_filter]
-    exact ⟨hm, hq.symm⟩
-  have hcandidate := biasedCandidate_eq_of_mem hj S
-    (x : ZMod (biasedModulus j S)) hmCandidate
-  rw [IsBiasedCollision, hcandidate]
-  exact hp
-
 end Erdos486
 
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Finite averaging for Erdős Problem 486
+ Finite averaging for Erdős Problem 486
 
 This file gives elementary finite versions of the averaging principle and
 Markov's inequality.  Everything is expressed using `Finset` and `Fintype`;
@@ -1182,31 +860,6 @@ theorem exists_le_of_fintypeAverage_le [Fintype α] [Nonempty α]
     ∃ x, f x ≤ B := by
   obtain ⟨x, hx⟩ := exists_le_fintypeAverage f
   exact ⟨x, hx.trans haverage⟩
-
-/-- The corresponding probabilistic-method form for an explicitly specified
-nonempty finite set. -/
-theorem exists_mem_le_of_finsetAverage_le [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜]
-    (s : Finset α) (hs : s.Nonempty) (f : α → 𝕜) {B : 𝕜}
-    (haverage : finsetAverage s f ≤ B) :
-    ∃ x ∈ s, f x ≤ B := by
-  obtain ⟨x, hxs, hx⟩ := exists_mem_le_finsetAverage s hs f
-  exact ⟨x, hxs, hx.trans haverage⟩
-
-/-- The average of a nonnegative function over a finite set is nonnegative. -/
-theorem finsetAverage_nonneg [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜]
-    (s : Finset α) (f : α → 𝕜)
-    (hf : ∀ x ∈ s, 0 ≤ f x) :
-    0 ≤ finsetAverage s f := by
-  exact div_nonneg (Finset.sum_nonneg fun x hx ↦ hf x hx) (Nat.cast_nonneg _)
-
-/-- The uniform average of a nonnegative function is nonnegative. -/
-theorem fintypeAverage_nonneg [Fintype α] [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜]
-    (f : α → 𝕜) (hf : ∀ x, 0 ≤ f x) :
-    0 ≤ fintypeAverage f := by
-  exact div_nonneg (Finset.sum_nonneg fun x _ ↦ hf x) (Nat.cast_nonneg _)
 
 end Averages
 
@@ -1295,16 +948,6 @@ theorem sum_two_pow_blackCount [CommSemiring 𝕜] :
     _ = (5 : 𝕜) ^ Fintype.card ι := by
       simp
 
-/-- The exact uniform average of the black weight, simultaneously valid over
-`ℚ`, `ℝ`, or any linear ordered field. -/
-theorem fintypeAverage_two_pow_blackCount [Field 𝕜] [CharZero 𝕜] :
-    fintypeAverage (fun c : FourColoring ι ↦ (2 : 𝕜) ^ blackCount c) =
-      ((5 : 𝕜) / 4) ^ Fintype.card ι := by
-  classical
-  rw [fintypeAverage, sum_two_pow_blackCount, card_fourColoring]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
-  exact (div_pow (5 : 𝕜) 4 (Fintype.card ι)).symm
-
 end FourColorings
 
 end Erdos486
@@ -1313,7 +956,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Weighted enumeration for the biased four-colouring argument
+ Weighted enumeration for the biased four-colouring argument
 
 This file is a purely finite replacement for conditioning on anchor colours.
 It proves that a product of one-coordinate weights read through an injective
@@ -1333,7 +976,7 @@ namespace Erdos486
 
 noncomputable section ColoringEnumeration
 
-/-! ## Product averages through an injective oracle -/
+/-!  Product averages through an injective oracle -/
 
 variable {α β κ ι : Type*}
 
@@ -1475,7 +1118,7 @@ theorem expect_oracle_prod_embedding [Fintype κ]
     _ = ∏ j, (∑ colour : Fin 4, weight j colour) / 4 :=
       fintypeAverage_pi_prod weight
 
-/-! ## One-coordinate weights -/
+/-!  One-coordinate weights -/
 
 /-- Weight `1/2` on black and `1` on each non-black colour. -/
 def halfBlackWeight (colour : Fin 4) : ℚ :=
@@ -1507,7 +1150,7 @@ theorem average_nonblackQueryWeight :
   rw [Fin.sum_univ_four]
   norm_num [nonblackQueryWeight, Fin.ext_iff]
 
-/-! ## Candidate oracle and its exact weighted average -/
+/-!  Candidate oracle and its exact weighted average -/
 
 /-- Oracle indices consist of all anchors and one fresh query for each index
 outside `S`. -/
@@ -1601,7 +1244,7 @@ theorem average_weightedCandidate {k : ℕ} [Fintype ι] [DecidableEq ι]
     norm_num
   rw [mul_assoc, hcombine]
 
-/-! ## Pointwise domination on the good event -/
+/-!  Pointwise domination on the good event -/
 
 /-- Number of black anchor coordinates. -/
 def anchorBlackCount {k : ℕ} {ι : Type*} (anchor : Fin k → ι)
@@ -1703,7 +1346,7 @@ theorem one_le_scaled_weightedCandidate_of_good {k r : ℕ} {ι : Type*}
   rw [weightedCandidate_eq_half_pow anchor query S c hoccurs]
   exact one_le_two_pow_mul_half_pow hgood
 
-/-! ## Weighted subset sum -/
+/-!  Weighted subset sum -/
 
 /-- The subset expansion used in the weighted union bound.  This is the
 constant-factor specialization of `Finset.prod_add`. -/
@@ -1768,7 +1411,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Candidate-oracle geometry for the biased block
+ Candidate-oracle geometry for the biased block
 
 Outside the arithmetic collision union, the anchor coordinates and all fresh
 candidate queries form an injective oracle family.  This is the exact bridge
@@ -1935,7 +1578,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Exact numerical inequalities for the biased finite block
+ Exact numerical inequalities for the biased finite block
 
 All estimates are over `ℚ`, so the later finite counting argument uses no
 floating-point approximations or transcendental inequalities.
@@ -1991,48 +1634,13 @@ theorem bad_anchor_numeric_le (r : ℕ) :
       ((63 : ℚ) / 64) ^ (2 * r) := by
   exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
 
-/-- The weighted good-anchor sum is no larger than the target error. -/
-theorem weighted_good_numeric_le (r : ℕ) :
-    (2 : ℚ) ^ (2 * r) * ((25 : ℚ) / 32) ^ (6 * r) ≤
-      ((63 : ℚ) / 64) ^ (2 * r) := by
-  have h25 :
-      ((25 : ℚ) / 32) ^ (6 * r) =
-        (((25 : ℚ) / 32) ^ 3) ^ (2 * r) := by
-    calc
-      ((25 : ℚ) / 32) ^ (6 * r) =
-          ((25 : ℚ) / 32) ^ (3 * (2 * r)) := by
-        congr 1
-        omega
-      _ = (((25 : ℚ) / 32) ^ 3) ^ (2 * r) := pow_mul _ _ _
-  calc
-    (2 : ℚ) ^ (2 * r) * ((25 : ℚ) / 32) ^ (6 * r) =
-        (2 : ℚ) ^ (2 * r) * (((25 : ℚ) / 32) ^ 3) ^ (2 * r) := by
-      rw [h25]
-    _ = ((2 : ℚ) * (((25 : ℚ) / 32) ^ 3)) ^ (2 * r) :=
-      (mul_pow (2 : ℚ) (((25 : ℚ) / 32) ^ 3) (2 * r)).symm
-    _ =
-        ((15625 : ℚ) / 16384) ^ (2 * r) := by
-      norm_num
-    _ ≤ ((63 : ℚ) / 64) ^ (2 * r) :=
-      pow_le_pow_left₀ (by norm_num) (by norm_num) _
-
-/-- The complete collision/bad-anchor/good-anchor budget. -/
-theorem three_error_terms_le_eta (r : ℕ)
-    {collision bad good : ℚ}
-    (hcollision : collision ≤ ((63 : ℚ) / 64) ^ (2 * r))
-    (hbad : bad ≤ ((63 : ℚ) / 64) ^ (2 * r))
-    (hgood : good ≤ ((63 : ℚ) / 64) ^ (2 * r)) :
-    collision + bad + good ≤
-      3 * ((63 : ℚ) / 64) ^ (2 * r) := by
-  linarith
-
 end Erdos486
 
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Union bound for biased-colouring collisions
+ Union bound for biased-colouring collisions
 
 This file takes the union, in one explicit common period, of the collision
 events indexed by all pairs `(S, i)` with `i ∉ S`.  The exact single-event
@@ -2214,7 +1822,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# A finite tail bound for four-colourings
+ A finite tail bound for four-colourings
 
 This file derives the biased-colouring tail estimate used when the number of
 coordinates is `6 * r`.  The argument is only finite counting: apply the
@@ -2269,15 +1877,6 @@ theorem fourColorTail_card_mul_two_pow_le (r : ℕ) :
     _ = (5 : ℚ) ^ Fintype.card ι :=
       sum_two_pow_blackCount
 
-/-- Natural-number form of the exact cross-multiplied tail bound when there
-are `6 * r` coordinates. -/
-theorem fourColorTail_card_mul_two_pow_le_of_card_eq (r : ℕ)
-    (hι : Fintype.card ι = 6 * r) :
-    (fourColorTail (ι := ι) r).card * 2 ^ (2 * r) ≤ 5 ^ (6 * r) := by
-  have h := fourColorTail_card_mul_two_pow_le (ι := ι) r
-  rw [hι] at h
-  exact_mod_cast h
-
 /-- Rational proportion form of the biased-colouring tail estimate. -/
 theorem fourColorTail_ratio_le_rat (r : ℕ)
     (hι : Fintype.card ι = 6 * r) :
@@ -2323,7 +1922,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Summability of the biased-colouring errors
+ Summability of the biased-colouring errors
 
 The error at scale `j` decays geometrically in `biasedRadius j`.  Since a
 radius-`n` block has only quadratically many possible indices, the errors form
@@ -2476,7 +2075,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Finite averages of the biased footprint
+ Finite averages of the biased footprint
 
 This module identifies the periodic footprint ratio with the average of its
 zero-one coverage indicator.  It also records the finite Fubini step used to
@@ -2577,7 +2176,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# The bad-anchor tail for biased colourings
+ The bad-anchor tail for biased colourings
 
 The anchor coordinates at a fixed residue are distinct.  Splitting a biased
 colouring into its restriction to those coordinates and the complementary
@@ -2683,7 +2282,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# The finite biased-colouring block
+ The finite biased-colouring block
 
 This file completes the finite probabilistic-method argument by explicit
 enumeration.  For every scale `j ≥ 400`, the uniform rational average of the
@@ -2786,7 +2385,7 @@ private theorem biasedGoodMajorant_nonneg (j : ℕ)
         weightedCandidate_nonneg
           (biasedAnchor j x.val) (biasedQuery j x.val S) S c)
 
-/-! ## The collision term -/
+/-!  The collision term -/
 
 private theorem mem_biasedCollisionUnion_lt {j n : ℕ}
     (hn : n ∈ biasedCollisionUnion j) :
@@ -2840,7 +2439,7 @@ private theorem biasedCollisionIndicator_average_le {j : ℕ}
   rw [biasedCollisionIndicator_average]
   exact biasedCollisionUnionRatio_le hj
 
-/-! ## The weighted good-anchor term -/
+/-!  The weighted good-anchor term -/
 
 private theorem hasNoBiasedCollision_of_not_mem {j : ℕ}
     {x : ZMod (biasedPeriod j)}
@@ -2890,7 +2489,7 @@ private theorem biasedGoodMajorant_average_le {j : ℕ}
         (fun S ↦ biasedQuery j x.val S)
         (fun S ↦ biasedCandidateOracle_injective hno S))
 
-/-! ## Pointwise collision/bad/good domination -/
+/-!  Pointwise collision/bad/good domination -/
 
 private theorem biasedCoverageIndicator_le_majorants {j : ℕ}
     (hj : 400 ≤ j) (x : ZMod (biasedPeriod j))
@@ -3008,7 +2607,7 @@ private theorem biasedCoverageAverage_le_collision_add_two {j : ℕ}
   have hgood := biasedGoodMajorant_average_le hj x
   linarith
 
-/-! ## The finite block average and deterministic colouring -/
+/-!  The finite block average and deterministic colouring -/
 
 /-- Uniformly averaging the exact rational footprint over all biased
 four-colourings costs at most the sum of the collision, bad-anchor, and
@@ -3066,7 +2665,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Erdős Problem 486: exact statement
+ Erdős Problem 486: exact statement
 
 The activation condition is strict: a modulus `n` constrains `m` only when
 `n < m`.  Keeping `A` explicit makes the quantifiers match the original
@@ -3123,7 +2722,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Logarithmic density of eventually periodic sets
+ Logarithmic density of eventually periodic sets
 
 An eventually periodic set of positive natural numbers has logarithmic density equal to the
 fraction of occupied residue classes.  The final theorem is stated using the real cutoffs and the
@@ -3183,13 +2782,6 @@ private lemma tendsto_realHarmonic_div_log :
     (Real.log_pos (by exact_mod_cast hN)).ne'
   field_simp
   ring
-
-private lemma natLogSum_nonneg (B : Set ℕ) (N : ℕ) : 0 ≤ natLogSum B N := by
-  apply Finset.sum_nonneg
-  intro m hm
-  split_ifs
-  · positivity
-  · exact le_rfl
 
 private lemma natLogSum_mono (B : Set ℕ) : Monotone (natLogSum B) := by
   intro M N hMN
@@ -3685,7 +3277,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Exact finite counts for periodic predicates
+ Exact finite counts for periodic predicates
 
 These lemmas let later modules compare a footprint in one period with its
 pullback to any common multiple, using only finite cardinalities.
@@ -3757,7 +3349,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Delayed congruence survivors
+ Delayed congruence survivors
 
 Elementary pointwise facts about the strict activation condition in Erdős
 Problem 486.
@@ -3767,31 +3359,12 @@ open Set
 
 namespace Erdos486
 
-theorem pos_of_mem_survivors {A : Set ℕ}
-    {X : (n : A) → Set (ZMod (n : ℕ))} {m : ℕ}
-    (hm : m ∈ survivors A X) : 0 < m :=
-  hm.1
-
 theorem not_mem_survivors_of_assigned {A : Set ℕ}
     {X : (n : A) → Set (ZMod (n : ℕ))} {n : A} {m : ℕ}
     (hnm : (n : ℕ) < m) (hm : (m : ZMod (n : ℕ)) ∈ X n) :
     m ∉ survivors A X := by
   intro hs
   exact (hs.2 n hnm) hm
-
-theorem mem_survivors_congr_below {A : Set ℕ}
-    {X Y : (n : A) → Set (ZMod (n : ℕ))} {x m : ℕ}
-    (hrows : ∀ n : A, (n : ℕ) < x → X n = Y n) (hmx : m < x) :
-    m ∈ survivors A X ↔ m ∈ survivors A Y := by
-  constructor
-  · rintro ⟨hm, hX⟩
-    refine ⟨hm, fun n hnm hmem => ?_⟩
-    rw [← hrows n (hnm.trans hmx)] at hmem
-    exact hX n hnm hmem
-  · rintro ⟨hm, hY⟩
-    refine ⟨hm, fun n hnm hmem => ?_⟩
-    rw [hrows n (hnm.trans hmx)] at hmem
-    exact hY n hnm hmem
 
 theorem logSum_congr_below {B C : Set ℕ} {x : ℝ}
     (h : ∀ m : ℕ, (m : ℝ) < x → (m ∈ B ↔ m ∈ C)) :
@@ -3820,7 +3393,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Abstract dyadic deletion blocks
+ Abstract dyadic deletion blocks
 
 This module isolates the finite input needed by the global gliding-hump
 argument.  All endpoint and modulus estimates are inequalities in `ℕ`, with
@@ -4041,7 +3614,7 @@ end Erdos486
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
-/-! # Dyadic geometry supplied by the biased arithmetic skeleton -/
+/-!  Dyadic geometry supplied by the biased arithmetic skeleton -/
 
 namespace Erdos486
 
@@ -4066,19 +3639,13 @@ noncomputable def biasedGeometryAbove (firstScale : ℕ) (hfirst : 400 ≤ first
   enough_endpoints hj := by
     simpa [dyadicNat] using biasedEndpoints_enough (hfirst.trans hj)
 
-/-- The basic geometry with the explicit arithmetic cutoff `400`. -/
-noncomputable def biasedGeometry
-    (selector : (j : ℕ) → ℕ → Finset (Fin (biasedK j))) :
-    DyadicBlockGeometry :=
-  biasedGeometryAbove 400 le_rfl selector
-
 end Erdos486
 
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Deterministic recovery for finitely many biased blocks
+ Deterministic recovery for finitely many biased blocks
 
 For a fixed colouring at every scale, a finite collection of blocks removes
 a finite union of periodic cylinder sets.  This file places those cylinders
@@ -4499,7 +4066,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# The concrete block interface for Erdős problem 486
+ The concrete block interface for Erdős problem 486
 
 We choose one of the finite colourings supplied at every sufficiently large
 scale, enlarge the first scale until the summable error tail is below `1/100`,
@@ -4605,7 +4172,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Elementary analysis for Erdős Problem 486
+ Elementary analysis for Erdős Problem 486
 
 This file records a criterion that rules out a finite limit at infinity when
 two cofinal sequences force a fixed gap between function values.
@@ -4652,7 +4219,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Elementary bounds for logarithmic counting sums
+ Elementary bounds for logarithmic counting sums
 
 This file records bounds for the exact real-cutoff definitions in
 `Erdos486.Statement`.  In particular, the final lemmas show that every
@@ -4686,20 +4253,6 @@ theorem sum_range_natCast_inv_le_harmonic (n : ℕ) :
       simp only [harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast]
       exact le_add_of_nonneg_right (by positivity)
 
-/-- At an integral cutoff, the strict real inequality in `logSum` is exactly
-membership in `Finset.range n`. -/
-theorem logSum_natCast (B : Set ℕ) (n : ℕ) :
-    logSum B (n : ℝ) =
-      (by
-        classical
-        exact ∑ m ∈ Finset.range n, if m ∈ B then ((m : ℕ) : ℝ)⁻¹ else 0) := by
-  classical
-  simp only [logSum, Nat.ceil_natCast]
-  apply Finset.sum_congr rfl
-  intro m hm
-  have hmn : m < n := Finset.mem_range.mp hm
-  simp [hmn]
-
 /-- A logarithmic counting sum is nonnegative at every real cutoff. -/
 theorem logSum_nonneg (B : Set ℕ) (x : ℝ) : 0 ≤ logSum B x := by
   classical
@@ -4730,26 +4283,11 @@ theorem logSum_le_one_add_log_ceil (B : Set ℕ) (x : ℝ) :
     logSum B x ≤ 1 + Real.log (⌈x⌉₊ : ℝ) :=
   (logSum_le_harmonic_ceil B x).trans (harmonic_le_one_add_log ⌈x⌉₊)
 
-/-- The corresponding upper bound at a natural-number cutoff. -/
-theorem logSum_natCast_le_one_add_log (B : Set ℕ) (n : ℕ) :
-    logSum B (n : ℝ) ≤ 1 + Real.log (n : ℝ) := by
-  simpa using logSum_le_one_add_log_ceil B (n : ℝ)
-
 /-- Once the cutoff is at least one, the normalized logarithmic average is
 nonnegative. -/
 theorem logAverage_nonneg (B : Set ℕ) {x : ℝ} (hx : 1 ≤ x) :
     0 ≤ logAverage B x := by
   exact div_nonneg (logSum_nonneg B x) (Real.log_nonneg hx)
-
-/-- Natural cutoffs satisfy the direct harmonic-over-log estimate. -/
-theorem logAverage_natCast_le (B : Set ℕ) {n : ℕ} (hn : 2 ≤ n) :
-    logAverage B (n : ℝ) ≤
-      (1 + Real.log (n : ℝ)) / Real.log (n : ℝ) := by
-  rw [logAverage]
-  have hn' : (1 : ℝ) < n := by
-    exact_mod_cast (show 1 < n by omega)
-  apply (div_le_div_iff_of_pos_right (Real.log_pos hn')).2
-  exact logSum_natCast_le_one_add_log B n
 
 /-- A simple uniform upper bound for all sufficiently large real cutoffs. -/
 theorem logAverage_le_three (B : Set ℕ) {x : ℝ}
@@ -4816,7 +4354,7 @@ end Erdos486
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
 /-!
-# Conditional global gliding-hump construction
+ Conditional global gliding-hump construction
 
 Starting from `DyadicBlockInterface`, this module recursively installs long
 runs of finite dyadic blocks.  Every new run begins at a cutoff where the
@@ -4958,10 +4496,6 @@ theorem epochStart_strictMono (I : DyadicBlockInterface) :
   have h := epochStart_growth I t
   omega
 
-theorem epochStart_tendsto (I : DyadicBlockInterface) :
-    Tendsto (epochStart I) atTop atTop :=
-  (epochStart_strictMono I).tendsto_atTop
-
 /-- The state before epoch `t` consists exactly of the earlier epochs. -/
 theorem mem_glideState_scales_iff (I : DyadicBlockInterface) {t j : ℕ} :
     j ∈ (glideState I t).scales ↔
@@ -5009,9 +4543,6 @@ def globalResidues (I : DyadicBlockInterface)
 /-- The final survivor set of the fixed global system. -/
 def globalSurvivors (I : DyadicBlockInterface) : Set ℕ :=
   survivors (globalModuli I) (globalResidues I)
-
-theorem globalSurvivors_eq (I : DyadicBlockInterface) :
-    globalSurvivors I = blockSurvivors I.geometry (installedScales I) := rfl
 
 theorem zero_not_mem_globalModuli (I : DyadicBlockInterface) :
     0 ∉ globalModuli I :=
@@ -5450,30 +4981,6 @@ theorem global_hasNoLogDensity (I : DyadicBlockInterface) :
     (recoveryCutoff_tendsto I) (deletionCutoff_tendsto I)
     (recoveryCutoff_high I) (deletionCutoff_low I) d) hd
 
-/-- Conditional global theorem.  The moduli and residue sets in the
-conclusion are fixed before either cofinal cutoff sequence is considered. -/
-theorem exists_fixed_system_of_dyadicBlockInterface (I : DyadicBlockInterface) :
-    ∃ (A : Set ℕ) (X : (n : A) → Set (ZMod (n : ℕ))),
-      0 ∉ A ∧
-      ∃ upper lower : ℕ → ℝ,
-        Tendsto upper atTop atTop ∧
-        Tendsto lower atTop atTop ∧
-        (∀ t, (49 : ℝ) / 50 ≤ logAverage (survivors A X) (upper t)) ∧
-        (∀ t, logAverage (survivors A X) (lower t) ≤ (177 : ℝ) / 200) ∧
-        (∀ d : ℝ, ¬HasLogDensity (survivors A X) d) := by
-  refine ⟨globalModuli I, globalResidues I, zero_not_mem_globalModuli I,
-    recoveryCutoff I, deletionCutoff I,
-    recoveryCutoff_tendsto I, deletionCutoff_tendsto I, ?_, ?_, ?_⟩
-  · intro t
-    exact recoveryCutoff_high I t
-  · intro t
-    exact deletionCutoff_low I t
-  · exact not_hasLogDensity_of_cofinal_ge_of_cofinal_le
-      (globalSurvivors I) (by norm_num)
-      (recoveryCutoff I) (deletionCutoff I)
-      (recoveryCutoff_tendsto I) (deletionCutoff_tendsto I)
-      (recoveryCutoff_high I) (deletionCutoff_low I)
-
 /-- Every instance of the finite dyadic-block interface yields the complete
 quantitative counterexample claimed in the manuscript. -/
 theorem quantitativeCounterexample_of_dyadicBlockInterface
@@ -5494,13 +5001,9 @@ end Erdos486
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
 
-/-! # Final theorems for Erdős Problem 486 -/
+/-!  Final theorems for Erdős Problem 486 -/
 
 namespace Erdos486
-
-/-- The fully instantiated quantitative counterexample. -/
-theorem erdos486_quantitativeCounterexample : QuantitativeCounterexample :=
-  quantitativeCounterexample_of_dyadicBlockInterface erdos486BlockInterface
 
 /-- Erdős Problem 486 has a negative answer. -/
 theorem erdos486_negative : ¬Erdos486Assertion :=
@@ -5517,21 +5020,6 @@ Erdős Problem 486. Source, attribution, and verification are in Erdos486/README
 -/
 
 namespace Erdos486
-
-/-- One fixed infinite system has distinct lower and upper logarithmic densities. -/
-theorem erdos_486_quantitative :
-    ∃ (A : Set ℕ), A.Infinite ∧ 0 ∉ A ∧
-      ∃ X : (n : A) → Set (ZMod (n : ℕ)),
-        (¬ ∃ d : ℝ, Filter.Tendsto (logAverage (survivors A X)) Filter.atTop (nhds d)) ∧
-        Filter.liminf (logAverage (survivors A X)) Filter.atTop ≤ (177 : ℝ) / 200 ∧
-        (49 : ℝ) / 50 ≤ Filter.limsup (logAverage (survivors A X)) Filter.atTop := by
-  exact erdos486_quantitativeCounterexample
-
-/-- Arbitrary delayed congruence systems need not have logarithmic density. -/
-theorem not_erdos_486 :
-    ¬ ∀ (A : Set ℕ) (X : (n : A) → Set (ZMod (n : ℕ))), 0 ∉ A →
-      ∃ d : ℝ, Filter.Tendsto (logAverage (survivors A X)) Filter.atTop (nhds d) := by
-  exact erdos486_negative
 
 end Erdos486
 

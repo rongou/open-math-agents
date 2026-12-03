@@ -88,17 +88,6 @@ lemma wraparound_free_embed {k N p : ℕ} (hk : 2 ≤ k) (hp : p.Prime)
     rw [← hrev j hj]
     exact hxsS (k - 1 - j) (by omega)
 
-lemma bertrand_embed {k N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) {S : Finset ℕ}
-    (hS : ∀ x ∈ S, x ≤ N)
-    (hfree : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) :
-    ∃ (p : ℕ), p.Prime ∧ 2 * N < p ∧ p ≤ 4 * N ∧
-      (S.image (fun x : ℕ => (x : ZMod p))).card = S.card ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k →
-        a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
-  obtain ⟨p, hp, hgt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
-  have h4 : p ≤ 4 * N := by omega
-  obtain ⟨hcard, hfp⟩ := wraparound_free_embed hk hp hgt hS hfree
-  exact ⟨p, hp, hgt, h4, hcard, hfp⟩
 
 lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
     A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
@@ -184,98 +173,6 @@ lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
     exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
 
 /-- Tao–Vu Lemma 2.9: Cauchy–Schwarz lower bound on additive energy `|A|^4 ≤ |A + A| * E(A)`. -/
-lemma additive_energy_cauchy_schwarz (A : Finset ℕ) :
-    A.card ^ 4 ≤
-      ((A ×ˢ A).image (fun p => p.1 + p.2)).card *
-        (((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
-  let S : Finset ℕ := (A ×ˢ A).image (fun p => p.1 + p.2)
-  let r : ℕ → ℕ := fun s => ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)).card
-  have hsum1 : ∑ s ∈ S, r s = A.card ^ 2 := by
-    have hfib := Finset.card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ => p.1 + p.2)
-      (s := A ×ˢ A) (t := S) (fun p hp => Finset.mem_image_of_mem _ hp)
-    rw [Finset.card_product, ← sq] at hfib
-    exact hfib.symm
-  have hsum2 : ∑ s ∈ S, (r s) ^ 2 =
-      (((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
-    let Q := ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)
-    have hfib := Finset.card_eq_sum_card_fiberwise (f := fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.1 + q.1.2)
-      (s := Q) (t := S) (fun q hq => by
-        have hq' := Finset.mem_filter.mp hq
-        exact Finset.mem_image_of_mem _ (Finset.mem_product.mp hq'.1).1)
-    rw [hfib]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    have hEq : Q.filter (fun q => q.1.1 + q.1.2 = s) =
-        ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)) ×ˢ ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)) := by
-      ext ⟨p1, p2⟩
-      simp only [Q, Finset.mem_filter, Finset.mem_product]
-      constructor
-      · rintro ⟨⟨⟨h1, h2⟩, heq⟩, hs⟩
-        exact ⟨⟨h1, hs⟩, ⟨h2, heq.symm.trans hs⟩⟩
-      · rintro ⟨⟨h1, hs1⟩, ⟨h2, hs2⟩⟩
-        exact ⟨⟨⟨h1, h2⟩, hs1.trans hs2.symm⟩, hs1⟩
-    rw [hEq, Finset.card_product, sq]
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq S (fun _ => (1 : ℝ)) (fun s => (r s : ℝ))
-  simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one] at hcs
-  have h1R : (∑ s ∈ S, (r s : ℝ)) = (A.card : ℝ) ^ 2 := by exact_mod_cast hsum1
-  have h2R : (∑ s ∈ S, (r s : ℝ) ^ 2) =
-      ((((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) := by
-    exact_mod_cast hsum2
-  rw [h1R, h2R] at hcs
-  have hR : (A.card : ℝ) ^ 4 ≤ (S.card : ℝ) *
-      ((((A ×ˢ A) ×ˢ (A ×ˢ A)).filter (fun q => q.1.1 + q.1.2 = q.2.1 + q.2.2)).card : ℝ) := by
-    calc (A.card : ℝ) ^ 4 = ((A.card : ℝ) ^ 2) ^ 2 := by ring
-      _ ≤ _ := hcs
-  exact_mod_cast hR
-
-/-- Block-partition Erdős–Turán bound: any `k`-AP-free `S ⊆ Icc 1 N` (`k ≥ 2`) satisfies
-`k * |S| ≤ (k - 1) * (N + k - 1)`. -/
-lemma k_ap_free_block_bound (k N : ℕ) (hk : 2 ≤ k) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
-    k * S.card ≤ (k - 1) * (N + k - 1) := by
-  have hno := (apFree_iff_nat (by omega : 1 < k)).mp hfree
-  let m : ℕ := (N + k - 1) / k
-  have hm_ge : N ≤ m * k := by
-    have hdiv := Nat.div_add_mod (N + k - 1) k
-    have hmul : k * ((N + k - 1) / k) = m * k := by dsimp only [m]; ring
-    have hmod : (N + k - 1) % k < k := Nat.mod_lt _ (by omega)
-    omega
-  have hm_le : m * k ≤ N + k - 1 := by
-    dsimp only [m]; exact Nat.div_mul_le_self (N + k - 1) k
-  let B : ℕ → Finset ℕ := fun j => Finset.Icc (j * k + 1) ((j + 1) * k)
-  have hcov : S ⊆ (Finset.range m).biUnion (fun j => S ∩ B j) := by
-    intro x hx
-    have hxI := Finset.mem_Icc.mp (hS hx)
-    have hjlt : (x - 1) / k < m := by
-      rw [Nat.div_lt_iff_lt_mul (by omega : 0 < k)]
-      omega
-    refine Finset.mem_biUnion.mpr ⟨(x - 1) / k, Finset.mem_range.mpr hjlt, Finset.mem_inter.mpr ⟨hx, ?_⟩⟩
-    refine Finset.mem_Icc.mpr ?_
-    have hdm := Nat.div_add_mod (x - 1) k
-    have hmul : k * ((x - 1) / k) = ((x - 1) / k) * k := mul_comm _ _
-    have hmul1 : ((x - 1) / k + 1) * k = ((x - 1) / k) * k + k := by ring
-    have hmlt := Nat.mod_lt (x - 1) (by omega : 0 < k)
-    constructor <;> omega
-  have hblk : ∀ j ∈ Finset.range m, (S ∩ B j).card ≤ k - 1 := by
-    intro j _
-    by_contra hlt
-    have hgt : k ≤ (S ∩ B j).card := by omega
-    have hBk : (B j).card = k := by
-      dsimp only [B]; rw [Nat.card_Icc]
-      have hmul : (j + 1) * k = j * k + k := by ring
-      omega
-    have hsub : B j ⊆ S ∩ B j :=
-      (Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)).symm.subset
-    have hBS : B j ⊆ S := hsub.trans Finset.inter_subset_left
-    exact hno ⟨j * k + 1, 1, by omega, fun i hi =>
-      hBS (Finset.mem_Icc.mpr ⟨by omega, by nlinarith⟩)⟩
-  have hScard : S.card ≤ m * (k - 1) := by
-    calc S.card ≤ ((Finset.range m).biUnion (fun j => S ∩ B j)).card := Finset.card_le_card hcov
-      _ ≤ ∑ j ∈ Finset.range m, (S ∩ B j).card := Finset.card_biUnion_le
-      _ ≤ ∑ _j ∈ Finset.range m, (k - 1) := Finset.sum_le_sum hblk
-      _ = m * (k - 1) := by simp
-  nlinarith
-
-/-- Subadditivity of the Erdős–Turán function `r k (m + n) ≤ r k m + r k n` (`k ≥ 2`). -/
 lemma r_subadd (k m n : ℕ) (hk : 2 ≤ k) :
     Erdos142.r k (m + n) ≤ Erdos142.r k m + Erdos142.r k n := by
   have hk1 : 1 < k := by omega

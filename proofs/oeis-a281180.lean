@@ -60,40 +60,6 @@ def composition {R : Type*} [CommSemiring R] (f g : ℕ → R) : ℕ → R
       composition (fun j => f (j + 1)) g i * g (n - i + 1)
 termination_by n => n
 
-theorem eCoeff_composition (f g : PowerSeries ℚ) (hg : constantCoeff g = 0) (n : ℕ) :
-    eCoeff (f.subst g) n = composition (eCoeff f) (eCoeff g) n := by
-  induction n using Nat.strong_induction_on generalizing f with
-  | h n ih =>
-    cases n with
-    | zero =>
-      simp only [eCoeff_zero, composition]
-      rw [← coeff_zero_eq_constantCoeff, coeff_subst' (.of_constantCoeff_zero hg)]
-      simp only [coeff_zero_eq_constantCoeff, map_pow, hg, zero_pow_eq,
-        smul_eq_mul, mul_ite, mul_one, mul_zero]
-      rw [finsum_eq_single _ 0] <;> simp_all [coeff_zero_eq_constantCoeff]
-    | succ n =>
-      rw [← eCoeff_derivative, derivative_subst (.of_constantCoeff_zero hg), eCoeff_mul]
-      rw [composition, Fin.sum_univ_eq_sum_range (fun i => (n.choose i : ℚ) *
-        composition (fun j => eCoeff f (j + 1)) (eCoeff g) i * eCoeff g (n - i + 1))]
-      apply sum_congr rfl
-      intro i hi
-      rw [ih i (mem_range.mp hi), eCoeff_derivative]
-      rw [show eCoeff (PowerSeries.derivative (R := ℚ) f) = (fun j => eCoeff f (j + 1)) from
-        funext (eCoeff_derivative f)]
-
-theorem composition_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f g : ℕ → R) (n : ℕ) :
-    φ (composition f g n) = composition (fun j => φ (f j)) (fun j => φ (g j)) n := by
-  induction n using Nat.strong_induction_on generalizing f with
-  | h n ih =>
-    cases n with
-    | zero => simp only [composition]
-    | succ n =>
-      simp only [composition, map_sum, map_mul, map_natCast]
-      apply sum_congr rfl
-      intro i _
-      rw [ih i i.isLt]
-
 theorem composition_congr {R : Type*} [CommSemiring R] {f f' g g' : ℕ → R}
     {n : ℕ} (hf : ∀ i ≤ n, f i = f' i) (hg : ∀ i ≤ n, g i = g' i) :
     composition f g n = composition f' g' n := by
@@ -113,28 +79,6 @@ def Natural (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℕ, eCoeff f n = a
 
 /-- Integral EGF coefficients, allowing subtraction and halving of even coefficients. -/
 def Integral (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℤ, eCoeff f n = a
-
-theorem natural_subst {f g : PowerSeries ℚ} (hf : Natural f) (hg : Natural g)
-    (hz : constantCoeff g = 0) : Natural (f.subst g) := by
-  classical
-  choose a ha using hf
-  choose b hb using hg
-  intro n
-  refine ⟨composition a b n, ?_⟩
-  rw [eCoeff_composition f g hz]
-  rw [funext ha, funext hb]
-  exact (composition_map (Nat.castRingHom ℚ) a b n).symm
-
-theorem integral_subst {f g : PowerSeries ℚ} (hf : Integral f) (hg : Integral g)
-    (hz : constantCoeff g = 0) : Integral (f.subst g) := by
-  classical
-  choose a ha using hf
-  choose b hb using hg
-  intro n
-  refine ⟨composition a b n, ?_⟩
-  rw [eCoeff_composition f g hz]
-  rw [funext ha, funext hb]
-  exact (composition_map (Int.castRingHom ℚ) a b n).symm
 
 end D5.S1.Recurrence.Residue.IntegralEGFComposition
 
@@ -776,120 +720,16 @@ end
 end BalaTruncated
 namespace BalaOddPrimeRoot
 variable {R : Type*} [CommRing R]
-private theorem unipotent_power {p : ℕ} (hp : p.Prime) (s : ℕ)
-    (hchar : (p:R)^(s+1)=0) (x : R) (hx : x^(p^(s+1))=0) :
-    (1+x)^(p^(2*s+1))=1 := by
-  obtain ⟨b,hb⟩ := (Commute.one_left x).exists_add_pow_prime_pow_eq hp (s+1)
-  have hd : (p:R) ∣ (1+x)^(p^(s+1))-1 := by
-    rw [hb,hx,one_pow,add_zero,add_sub_cancel_left]
-    exact dvd_mul_right _ _ |>.mul_right _ |>.mul_right _
-  have hh := dvd_sub_pow_of_dvd_sub hd s
-  obtain ⟨z,hz⟩ := hh
-  rw [hchar,zero_mul,one_pow] at hz
-  have he : (s+1)+s=2*s+1 := by omega
-  rw [←pow_mul,←pow_add,he] at hz
-  exact sub_eq_zero.mp hz
-theorem square_root_in_finite_jet {p : ℕ} (hp : p.Prime) (hp2 : p≠2) (s : ℕ)
-    (hchar : (p:R)^(s+1)=0) (x : R) (hx : x^(p^(s+1))=0) :
-    ∃ b : R, b^2=1+x ∧ ∃ m : ℕ, b=(1+x)^m := by
-  obtain ⟨j,hj⟩ := ((hp.odd_of_ne_two hp2).pow : Odd (p^(2*s+1)))
-  refine ⟨(1+x)^(j+1),?_,j+1,rfl⟩
-  rw [←pow_mul,show (j+1)*2=p^(2*s+1)+1 by omega,pow_succ,
-    unipotent_power hp s hchar x hx,one_mul]
 end BalaOddPrimeRoot
 namespace BalaLinearTruncation
 open Polynomial BalaTruncated
 noncomputable section
 variable {R : Type*} [CommRing R]
-theorem decode_zero_iff (L : ℕ) (f : Polynomial R) :
-    (Polynomial.toFn L) f=0 ↔ X^L ∣ f := by
-  rw [X_pow_dvd_iff]
-  constructor
-  · intro h n hn
-    exact congrFun h ⟨n,hn⟩
-  · intro h
-    ext i
-    exact h i i.isLt
-theorem decode_semiconj (L : ℕ) (F : Module.End R (Polynomial R))
-    (hF : ∀ f : Polynomial R, X^L ∣ f → X^L ∣ F f) :
-    Function.Semiconj ((Polynomial.toFn L)) F (truncation L F) := by
-  intro f
-  have hd : X^L ∣ f-(Polynomial.ofFn L) ((Polynomial.toFn L) f) := by
-    apply X_pow_dvd_iff.mpr
-    intro n hn
-    rw [coeff_sub,Polynomial.ofFn_coeff_eq_val_of_lt _ hn]
-    simp [Polynomial.toFn]
-  have hz := (decode_zero_iff L _).mpr (hF _ hd)
-  rw [map_sub,map_sub,sub_eq_zero] at hz
-  exact hz
-def secondOrder (a b : Polynomial R) : Module.End R (Polynomial R) :=
-  (LinearMap.mulLeft R a).comp ((Polynomial.derivative : Module.End R (Polynomial R))^2) +
-  (LinearMap.mulLeft R b).comp Polynomial.derivative
-theorem secondOrder_apply (a b f : Polynomial R) :
-    secondOrder a b f=a*f.derivative.derivative+b*f.derivative := by rfl
-private theorem derivative_stable (L : ℕ) (hL : (L:R)=0) (f : Polynomial R)
-    (hf : X^L ∣ f) : X^L ∣ f.derivative := by
-  obtain ⟨g,rfl⟩ := hf
-  rw [derivative_mul,derivative_X_pow,hL,C_0,zero_mul,zero_mul,zero_add]
-  exact dvd_mul_right _ _
-theorem secondOrder_stable (L : ℕ) (hL : (L:R)=0) (a b f : Polynomial R)
-    (hf : X^L ∣ f) : X^L ∣ secondOrder a b f := by
-  rw [secondOrder_apply]
-  exact dvd_add ((derivative_stable L hL _ (derivative_stable L hL f hf)).mul_left a)
-    ((derivative_stable L hL f hf).mul_left b)
-private theorem secondOrder_mod_two (a b f : Polynomial (ZMod 2)) :
-    secondOrder a b f = Polynomial.mkDerivation (ZMod 2) b f := by
-  have hh := Polynomial.iterate_derivative_eq_factorial_smul_sum f 2
-  have hz : f.derivative.derivative=0 := by
-    simpa only [Function.iterate_succ_apply',Function.iterate_zero_apply,
-      Nat.factorial_succ,Nat.factorial_zero,one_mul,nsmul_eq_mul,
-      Nat.cast_ofNat,CharP.cast_eq_zero,zero_mul] using hh
-  simp only [secondOrder_apply,hz,mul_zero,zero_add,
-    Polynomial.mkDerivation_apply,smul_eq_mul,mul_comm]
 end
 end BalaLinearTruncation
 namespace BalaSecondOrderMatrix
 open Polynomial BalaTruncated BalaLinearTruncation
 noncomputable section
-def secondOrderMatrix (R : Type*) [CommRing R] (L : ℕ) (a b : Polynomial R) :
-    Matrix (Fin L) (Fin L) R :=
-  LinearMap.toMatrixAlgEquiv' (truncation L (secondOrder a b))
-theorem secondOrderMatrix_natural {R S : Type*} [CommRing R] [CommRing S]
-    (h : R →+* S) (L : ℕ) (a b : Polynomial R) :
-    h.mapMatrix (secondOrderMatrix R L a b)=secondOrderMatrix S L (a.map h) (b.map h) := by
-  ext i j
-  simp only [secondOrderMatrix,RingHom.mapMatrix_apply,Matrix.map_apply,LinearMap.toMatrixAlgEquiv'_apply]
-  change h ((secondOrder a b ((Polynomial.ofFn L) (Pi.single j 1))).coeff i) =
-    (secondOrder (a.map h) (b.map h) ((Polynomial.ofFn L) (Pi.single j 1))).coeff i
-  rw [←coeff_map]
-  simp only [secondOrder_apply,Polynomial.map_add,Polynomial.map_mul,
-    ←Polynomial.derivative_map,encode_map]
-  have hv : (fun k : Fin L => h ((Pi.single j (1:R) : Fin L → R) k)) = Pi.single j (1:S) := by
-    ext k
-    simp [Pi.single_apply]
-  rw [hv]
-private theorem matrix_mod_two (L : ℕ) (a b : Polynomial (ZMod 2)) :
-    secondOrderMatrix (ZMod 2) L a b=BalaTruncated.matrix (ZMod 2) L b := by
-  have h : secondOrder a b = (Polynomial.mkDerivation (ZMod 2) b).toLinearMap := by
-    exact LinearMap.ext (secondOrder_mod_two a b)
-  unfold secondOrderMatrix BalaTruncated.matrix
-  rw [h]
-theorem integral_annihilator (a b : Polynomial ℤ) (hb : b.coeff 0=1) (s : ℕ) :
-    (2 : Matrix (Fin (2^(s+1))) (Fin (2^(s+1))) ℤ)^(s+1) ∣
-      (secondOrderMatrix ℤ (2^(s+1)) a b)^(2^(2*s+1))*
-        ((secondOrderMatrix ℤ (2^(s+1)) a b)^((Nat.totient (2^(s+1)))^2)-1) := by
-  letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hb' : (b.map (Int.castRingHom (ZMod 2))).coeff 0=1 := by simp [hb]
-  have hh := BalaTruncated.matrix_prime_power_annihilator (p:=2)
-    (b.map (Int.castRingHom (ZMod 2))) hb' s
-  rw [←matrix_mod_two _ (a.map (Int.castRingHom (ZMod 2))),←secondOrderMatrix_natural] at hh
-  have hl := BalaMatrix.specified_shift_lift Nat.prime_two (secondOrderMatrix ℤ (2^(s+1)) a b)
-    (2^(s+1)) ((2-1)^2*2^s) s hh
-  have he : 2^(s+1)*2^s=2^(2*s+1) := by rw [←pow_add]; congr 1; omega
-  have ht : ((2-1)^2*2^s)*2^s=(Nat.totient (2^(s+1)))^2 := by
-    rw [Nat.totient_prime_pow_succ Nat.prime_two]
-    ring
-  simpa only [he,ht,Nat.cast_ofNat] using hl
 end
 end BalaSecondOrderMatrix
 end D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod
@@ -915,14 +755,6 @@ theorem eCoeff_ext {f g : PowerSeries ℚ} (h : ∀ n, eCoeff f n = eCoeff g n) 
 @[simp] theorem constantCoeff_encode (s : ℕ → ℚ) : constantCoeff (encode s) = s 0 := by
   rw [← eCoeff_zero, eCoeff_encode]
 
-theorem encode_composition (f g : ℕ → ℚ) (hg : g 0 = 0) :
-    encode (composition f g) = (encode f).subst (encode g) := by
-  apply eCoeff_ext
-  intro n
-  rw [eCoeff_encode, eCoeff_composition _ _ (by simp [hg])]
-  simp only [show eCoeff (encode f) = f from funext (eCoeff_encode f),
-    show eCoeff (encode g) = g from funext (eCoeff_encode g)]
-
 def identity {R : Type*} [Zero R] [One R] (n : ℕ) : R := if n = 1 then 1 else 0
 
 def iterate {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → ℕ → R
@@ -938,17 +770,6 @@ theorem iterate_congr {R : Type*} [CommSemiring R] {f g : ℕ → R} {n : ℕ}
     intro i hi
     exact ih (fun j hj => h j (hj.trans hi))
 
-theorem iterate_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : ℕ → R) (k n : ℕ) :
-    φ (iterate f k n) = iterate (fun j => φ (f j)) k n := by
-  induction k generalizing n with
-  | zero => simp [iterate, identity]
-  | succ k ih =>
-    rw [iterate, composition_map, iterate]
-    congr 1
-    funext j
-    exact ih j
-
 noncomputable def iterateComp (f : PowerSeries ℚ) : ℕ → PowerSeries ℚ
   | 0 => X
   | k + 1 => f.subst (iterateComp f k)
@@ -959,29 +780,9 @@ noncomputable def iterateComp (f : PowerSeries ℚ) : ℕ → PowerSeries ℚ
   | zero => simp [iterateComp]
   | succ k ih => exact constantCoeff_subst_eq_zero ih f hf
 
-theorem eCoeff_iterate {f : PowerSeries ℚ} (hf : constantCoeff f = 0) (k : ℕ) :
-    eCoeff (iterateComp f k) = iterate (eCoeff f) k := by
-  induction k with
-  | zero => funext n; simp [iterateComp, iterate, identity]
-  | succ k ih =>
-    funext n
-    rw [iterateComp, eCoeff_composition _ _ (iterateComp_zero_coeff hf k), ih]
-    rfl
-
 def step {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → R
   | 0 => 0
   | n + 1 => (n + 1 : R) * composition (fun _ => 1) (iterate f 4) n
-
-theorem step_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : ℕ → R) (n : ℕ) :
-    φ (step f n) = step (fun j => φ (f j)) n := by
-  cases n with
-  | zero => simp [step]
-  | succ n =>
-    simp only [step, map_mul, map_add, map_natCast, map_one, composition_map]
-    congr 2
-    funext j
-    exact iterate_map φ f 4 j
 
 theorem step_contract {R : Type*} [CommSemiring R] {f g : ℕ → R} {d : ℕ}
     (h : ∀ i < d, f i = g i) : ∀ i < d + 1, step f i = step g i := by
@@ -994,16 +795,6 @@ theorem step_contract {R : Type*} [CommSemiring R] {f g : ℕ → R} {d : ℕ}
     apply composition_congr (fun _ _ => rfl)
     intro j hj
     exact iterate_congr (fun k hk => h k (by omega)) 4
-
-theorem step_coeff {f : PowerSeries ℚ} (hf : constantCoeff f = 0) :
-    eCoeff (X * (exp ℚ).subst (iterateComp f 4)) = step (eCoeff f) := by
-  funext n
-  cases n with
-  | zero => simp [step]
-  | succ n =>
-    rw [eCoeff_X_mul, eCoeff_composition _ _ (iterateComp_zero_coeff hf 4),
-      eCoeff_iterate hf]
-    simp only [show eCoeff (exp ℚ) = (fun _ => 1) from funext eCoeff_exp, step]
 
 def approximation : ℕ → ℕ → ℕ
   | 0 => fun n => n
@@ -1033,40 +824,6 @@ theorem a_fixed : a = step a := by
 @[simp] theorem a_zero : a 0 = 0 := by rw [a_fixed]; rfl
 
 noncomputable def A : PowerSeries ℚ := encode (fun n => a n)
-
-/-- Independent natural integrality, with the exact factorial normalization. -/
-theorem integral_coefficients (n : ℕ) : (a n : ℚ) = n.factorial * coeff n A := by
-  simpa only [A, eCoeff] using (eCoeff_encode (fun j => (a j : ℚ)) n).symm
-
-theorem A_equation : constantCoeff A = 0 ∧ A = X * (exp ℚ).subst (iterateComp A 4) := by
-  have hz : constantCoeff A = 0 := by simp [A]
-  refine ⟨hz, eCoeff_ext ?_⟩
-  intro n
-  rw [step_coeff hz]
-  change eCoeff (encode _) n = _
-  rw [eCoeff_encode, show eCoeff A = (fun n => (a n : ℚ)) from funext (eCoeff_encode _)]
-  exact (congrArg (fun k : ℕ => (k : ℚ)) (congrFun a_fixed n)).trans
-    (step_map (Nat.castRingHom ℚ) a n)
-
-theorem fixed_unique {f g : PowerSeries ℚ} (hf : constantCoeff f = 0)
-    (hg : constantCoeff g = 0)
-    (ef : f = X * (exp ℚ).subst (iterateComp f 4))
-    (eg : g = X * (exp ℚ).subst (iterateComp g 4)) : f = g := by
-  have hf' : eCoeff f = step (eCoeff f) := (congrArg eCoeff ef).trans (step_coeff hf)
-  have hg' : eCoeff g = step (eCoeff g) := (congrArg eCoeff eg).trans (step_coeff hg)
-  have h : ∀ d, ∀ i < d, eCoeff f i = eCoeff g i := by
-    intro d
-    induction d with
-    | zero => intro i hi; omega
-    | succ d ih =>
-      intro i hi
-      rw [hf', hg']
-      exact step_contract ih i hi
-  exact eCoeff_ext (fun n => h (n + 1) n (by omega))
-
-theorem unique_solution : ∃! f : PowerSeries ℚ,
-    constantCoeff f = 0 ∧ f = X * (exp ℚ).subst (iterateComp f 4) := by
-  exact ⟨A, A_equation, fun f hf => fixed_unique hf.1 A_equation.1 hf.2 A_equation.2⟩
 
 end D5.S1.Recurrence.Residue.QuarticEGFFixedPoint
 
@@ -1151,11 +908,6 @@ theorem constantCoeff_flow (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) :
     constantCoeff (flow d ε f) = (ε f : ℚ) := by
   exact D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.constantCoeff_encode
     (fun n => (ε (d^[n] f) : ℚ))
-theorem flow_of_d_eq_zero (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A)
-    (hf : d f = 0) : flow d ε f = PowerSeries.C (ε f : ℚ) := by
-  apply PowerSeries.derivative.ext
-  · simp [flow_derivative, hf, flow_zero]
-  · simp [constantCoeff_flow]
 end BalaFlow
 namespace BalaCRT
 private theorem eventual_period_multiple (a : ℕ → ℤ) (k : ℤ) (N t : ℕ)

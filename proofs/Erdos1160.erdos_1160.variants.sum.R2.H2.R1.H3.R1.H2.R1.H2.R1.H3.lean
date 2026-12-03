@@ -45,27 +45,6 @@ theorem iso_of_mul_equiv {G H : FiniteGrp} (e : G ≃ H)
   let f : G ≃* H := { e with map_mul' := h }
   exact ⟨InducedCategory.isoMk (F := FiniteGrp.toGrp) f.toGrpIso⟩
 
-/-- Equality of the isomorphism classes is exactly simultaneous relabeling
-of the two input positions and the output by one permutation. -/
-theorem groupClass_eq_iff {n : ℕ} (s t : GroupTable n) :
-    groupClass s = groupClass t ↔
-      ∃ e : Equiv.Perm (Fin n), ∀ a b, e (s.val a b) = t.val (e a) (e b) := by
-  constructor
-  · intro h
-    obtain ⟨i⟩ := Quotient.exact h
-    let e := ((inducedFunctor FiniteGrp.toGrp).mapIso i).groupIsoToMulEquiv
-    refine ⟨e.toEquiv, fun a b => ?_⟩
-    have hmul (a b : model s) :
-        e (product (model s) a b) = product (model t) (e a) (e b) := e.map_mul a b
-    exact (congrArg (fun z => e z) (model_mul s a b)).symm.trans
-      ((hmul a b).trans (model_mul t (e a) (e b)))
-  · rintro ⟨e,h⟩
-    apply Quotient.sound
-    apply iso_of_mul_equiv e
-    intro a b
-    exact (congrArg (fun z => e z) (model_mul s a b)).trans
-      ((h a b).trans (model_mul t (e a) (e b)).symm)
-
 /-- Every group of order n can be labeled with the elements of Fin n. -/
 theorem range_groupClass (n : ℕ) : Set.range (@groupClass n) = orderClasses n := by
   ext c
@@ -82,41 +61,9 @@ theorem range_groupClass (n : ℕ) : Set.range (@groupClass n) = orderClasses n 
     intro a b
     exact (congrArg (fun z => e z) (model_mul t a b)).trans (e.apply_symm_apply (e a * e b))
 
-/-- The kernel relation has the explicit relabeling description in
-`groupClass_eq_iff`. -/
-noncomputable def relabelSetoid (n : ℕ) : Setoid (GroupTable n) :=
-  Setoid.ker (@groupClass n)
-
-/-- Group isomorphism classes of order n are in bijection with group
-multiplication tables on n labels up to relabeling. -/
-noncomputable def tablesEquivClasses (n : ℕ) :
-    Quotient (relabelSetoid n) ≃ orderClasses n :=
-  (Setoid.quotientKerEquivRange (@groupClass n)).trans (Equiv.setCongr (range_groupClass n))
-
-theorem g_eq_card_tables (n : ℕ) : Erdos1160.g n = Nat.card (Quotient (relabelSetoid n)) :=
-  (Nat.card_congr (tablesEquivClasses n)).symm
-
-/-- A coarse upper bound obtained by ignoring the group axioms and counting all
-binary operations on the labeled carrier. -/
-theorem g_le_table_count (n : ℕ) : Erdos1160.g n ≤ n ^ (n * n) := by
-  rw [g_eq_card_tables]
-  calc
-    Nat.card (Quotient (relabelSetoid n)) ≤ Nat.card (GroupTable n) :=
-      Nat.card_le_card_of_surjective _ Quotient.mk_surjective
-    _ ≤ Nat.card (Fin n → Fin n → Fin n) :=
-      Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
-    _ = n ^ (n * n) := by rw [Nat.card_fun, Nat.card_fun, Nat.card_fin, pow_mul]
-
 theorem orderClasses_finite (n : ℕ) : (orderClasses n).Finite := by
   rw [← range_groupClass]
   exact Set.finite_range _
-
-theorem g_pos {n : ℕ} (hn : 0 < n) : 0 < Erdos1160.g n := by
-  let : NeZero n := ⟨hn.ne'⟩
-  let G := @FiniteGrp.of (Multiplicative (Fin n)) inferInstance (inferInstanceAs (Finite (Fin n)))
-  change 0 < (orderClasses n).ncard
-  exact ((Set.ncard_pos (orderClasses_finite n)).2
-    ⟨Quotient.mk _ G, G, Nat.card_fin n, rfl⟩)
 
 end Erdos1160.Tables
 
@@ -148,47 +95,6 @@ theorem card_le_of_fiber_bound {A B : Type*} [Finite A] [Finite B] (f : A → B)
       exact (Nat.card_congr (Equiv.sigmaFiberEquiv f)).symm
     _ ≤ ∑ _b : B, M := Finset.sum_le_sum (fun b _ => h b)
     _ = Nat.card B * M := by simp [Nat.card_eq_fintype_card]
-
-/-- An isomorphism preserving all the marked elements distinguishes parameter
-values. Forgetting the k marks can identify at most n^k parameters per class. -/
-theorem card_le_of_marked_family {A : Type*} [Finite A] {n k : ℕ}
-    (X : A → FiniteGrp.{0}) (hN : ∀ a, Nat.card (X a) = n)
-    (mark : (a : A) → Fin k → X a)
-    (sep : ∀ (a b : A) (e : X a ≃* X b),
-      (∀ i, e (mark a i) = mark b i) → a = b) :
-    Nat.card A ≤ Erdos1160.g n * n ^ k := by
-  classical
-  let f (a : A) : Tables.orderClasses n := ⟨Quotient.mk _ (X a), X a, hN a, rfl⟩
-  let : Finite (Tables.orderClasses n) := (Tables.orderClasses_finite n).to_subtype
-  apply card_le_of_fiber_bound f (n ^ k)
-  intro c
-  let F := {a : A // f a = c}
-  by_cases hn : Nonempty F
-  · let r := Classical.choice hn
-    have sameClass (a : F) : Quotient.mk (isIsomorphicSetoid FiniteGrp.{0}) (X a.val)
-        = Quotient.mk _ (X r.val) :=
-      congrArg Subtype.val (a.property.trans r.property.symm)
-    let transport (a : F) : X a.val ≃* X r.val :=
-      ((inducedFunctor FiniteGrp.toGrp).mapIso
-        (Classical.choice (Quotient.exact (sameClass a)))).groupIsoToMulEquiv
-    let encode (a : F) (i : Fin k) : X r.val := transport a (mark a.val i)
-    have uniqueCode : Function.Injective encode := by
-      intro a b he
-      apply Subtype.ext
-      apply sep a.val b.val ((transport a).trans (transport b).symm)
-      intro i
-      apply (transport b).injective
-      change transport b ((transport b).symm (transport a (mark a.val i))) =
-        transport b (mark b.val i)
-      rw [MulEquiv.apply_symm_apply]
-      exact congrFun he i
-    calc
-      Nat.card F ≤ Nat.card (Fin k → X r.val) :=
-        Nat.card_le_card_of_injective encode uniqueCode
-      _ = n ^ k := by rw [Nat.card_fun, hN, Nat.card_fin]
-  · have empty : IsEmpty F := not_nonempty_iff.mp hn
-    change Nat.card F ≤ n ^ k
-    simp
 
 end Erdos1160.PresentationCount
 
@@ -285,11 +191,6 @@ instance : Group (BilinearExtension B) where
   inv_mul_cancel x := by
     apply BilinearExtension.ext <;> simp
 
-def projection (B : V →+ V →+ W) : BilinearExtension B →* Multiplicative V where
-  toFun x := Multiplicative.ofAdd x.base
-  map_mul' _ _ := rfl
-  map_one' := rfl
-
 def coordinateEquiv (B : V →+ V →+ W) : BilinearExtension B ≃ V × W where
   toFun x := (x.base, x.fiber)
   invFun x := ⟨x.1, x.2⟩
@@ -308,133 +209,7 @@ theorem commutator_formula (x y : BilinearExtension B) :
   apply BilinearExtension.ext <;> simp [map_add, map_neg]
   abel
 
-theorem commutator_le_kernel (B : V →+ V →+ W) :
-    commutator (BilinearExtension B) ≤ (projection B).ker := by
-  apply Subgroup.commutator_le.mpr
-  intro x _ y _
-  rw [commutator_formula]
-  rfl
-
-theorem central_fiber (w : W) :
-    (⟨0,w⟩ : BilinearExtension B) ∈ Subgroup.center (BilinearExtension B) := by
-  rw [Subgroup.mem_center_iff]
-  intro y
-  apply BilinearExtension.ext <;> simp
-  abel
-
-/-- Surjectivity of the alternating commutator on pairs ensures that the fiber is characteristic. -/
-def AllFiberCommutators (B : V →+ V →+ W) : Prop :=
-  ∀ w : W, ∃ u v : V, B u v - B v u = w
-
-theorem commutator_eq_kernel (h : AllFiberCommutators B) :
-    commutator (BilinearExtension B) = (projection B).ker := by
-  apply le_antisymm (commutator_le_kernel B)
-  intro x hx
-  have hx0 : x.base = 0 := hx
-  obtain ⟨u, v, huv⟩ := h x.fiber
-  let a : BilinearExtension B := ⟨u, 0⟩
-  let b : BilinearExtension B := ⟨v, 0⟩
-  have heq : ⁅a, b⁆ = x := by
-    rw [commutator_formula]
-    exact BilinearExtension.ext hx0.symm huv
-  rw [← heq]
-  exact Subgroup.commutator_mem_commutator (Subgroup.mem_top a) (Subgroup.mem_top b)
-
 variable {V' W' : Type*} [AddCommGroup V'] [AddCommGroup W'] {C : V' →+ V' →+ W'}
-
-theorem map_fiber_base (h : AllFiberCommutators B)
-    (f : BilinearExtension B →* BilinearExtension C) (w : W) :
-    (f ⟨0, w⟩).base = 0 := by
-  obtain ⟨u, v, huv⟩ := h w
-  let a : BilinearExtension B := ⟨u, 0⟩
-  let b : BilinearExtension B := ⟨v, 0⟩
-  have heq : ⁅a, b⁆ = ⟨0, w⟩ := by
-    rw [commutator_formula]
-    exact BilinearExtension.ext rfl huv
-  rw [← heq, map_commutatorElement, commutator_formula]
-
-theorem map_base_lift (h : AllFiberCommutators B)
-    (f : BilinearExtension B →* BilinearExtension C) (x : BilinearExtension B) :
-    (f x).base = (f ⟨x.base, 0⟩).base := by
-  have decomp : x = (⟨x.base, 0⟩ : BilinearExtension B) * ⟨0, x.fiber⟩ := by
-    apply BilinearExtension.ext <;> simp
-  conv => lhs; rw [decomp, map_mul, mul_base, map_fiber_base h, add_zero]
-
-def inducedBase (h : AllFiberCommutators B) (f : BilinearExtension B →* BilinearExtension C) :
-    V →+ V' where
-  toFun u := (f ⟨u, 0⟩).base
-  map_zero' := by change (f 1).base = 0; rw [map_one, one_base]
-  map_add' u v := by
-    let x : BilinearExtension B := ⟨u, 0⟩
-    let y : BilinearExtension B := ⟨v, 0⟩
-    exact (map_base_lift h f (x*y)).symm.trans (by rw [map_mul, mul_base])
-
-def inducedFiber (h : AllFiberCommutators B) (f : BilinearExtension B →* BilinearExtension C) :
-    W →+ W' where
-  toFun w := (f ⟨0, w⟩).fiber
-  map_zero' := by change (f 1).fiber = 0; rw [map_one, one_fiber]
-  map_add' w z := by
-    let x : BilinearExtension B := ⟨0, w⟩
-    let y : BilinearExtension B := ⟨0, z⟩
-    have eqn : (⟨0, w+z⟩ : BilinearExtension B) = x*y := by apply BilinearExtension.ext <;> simp [x,y]
-    rw [eqn, map_mul, mul_fiber]
-    simp [x, y, map_fiber_base h]
-
-theorem inducedBase_apply (h : AllFiberCommutators B)
-    (f : BilinearExtension B →* BilinearExtension C) (x : BilinearExtension B) :
-    inducedBase h f x.base = (f x).base := (map_base_lift h f x).symm
-
-theorem map_lift_fiber (h : AllFiberCommutators B)
-    (f : BilinearExtension B →* BilinearExtension C) (w : W) :
-    f ⟨0, w⟩ = ⟨0, inducedFiber h f w⟩ :=
-  BilinearExtension.ext (map_fiber_base h f w) rfl
-
-theorem intertwinement (h : AllFiberCommutators B)
-    (f : BilinearExtension B →* BilinearExtension C) (u v : V) :
-    inducedFiber h f (B u v - B v u) =
-    C (inducedBase h f u) (inducedBase h f v) - C (inducedBase h f v) (inducedBase h f u) := by
-  let x : BilinearExtension B := ⟨u, 0⟩
-  let y : BilinearExtension B := ⟨v, 0⟩
-  have hm := map_commutatorElement f x y
-  rw [commutator_formula, commutator_formula] at hm
-  exact congrArg BilinearExtension.fiber hm
-
-theorem inducedBase_leftInv (hB : AllFiberCommutators B) (hC : AllFiberCommutators C)
-    (e : BilinearExtension B ≃* BilinearExtension C) :
-    Function.LeftInverse (inducedBase hC e.symm.toMonoidHom) (inducedBase hB e.toMonoidHom) := by
-  intro u
-  let x : BilinearExtension B := ⟨u, 0⟩
-  change inducedBase hC e.symm.toMonoidHom (e x).base = u
-  rw [inducedBase_apply]
-  change (e.symm (e x)).base = u
-  rw [e.symm_apply_apply]
-
-theorem inducedFiber_leftInv (hB : AllFiberCommutators B) (hC : AllFiberCommutators C)
-    (e : BilinearExtension B ≃* BilinearExtension C) :
-    Function.LeftInverse (inducedFiber hC e.symm.toMonoidHom) (inducedFiber hB e.toMonoidHom) := by
-  intro w
-  change (e.symm ⟨0, inducedFiber hB e.toMonoidHom w⟩).fiber = w
-  rw [← map_lift_fiber hB e.toMonoidHom w]
-  change (e.symm (e ⟨0,w⟩)).fiber = w
-  rw [e.symm_apply_apply]
-
-/-- Any isomorphism of the constructed groups gives a change of coordinates on the
-abelian quotient and the commutator subgroup that preserves the alternating map. -/
-theorem isomorphism_preserves_alternating (hB : AllFiberCommutators B) (hC : AllFiberCommutators C)
-    (e : BilinearExtension B ≃* BilinearExtension C) :
-    ∃ (s : V ≃+ V') (t : W ≃+ W'), ∀ u v,
-      t (B u v - B v u) = C (s u) (s v) - C (s v) (s u) := by
-  let s : V ≃+ V' :=
-    { inducedBase hB e.toMonoidHom with
-      invFun := inducedBase hC e.symm.toMonoidHom
-      left_inv := inducedBase_leftInv hB hC e
-      right_inv := inducedBase_leftInv hC hB e.symm }
-  let t : W ≃+ W' :=
-    { inducedFiber hB e.toMonoidHom with
-      invFun := inducedFiber hC e.symm.toMonoidHom
-      left_inv := inducedFiber_leftInv hB hC e
-      right_inv := inducedFiber_leftInv hC hB e.symm }
-  exact ⟨s, t, intertwinement hB e.toMonoidHom⟩
 
 end BilinearExtension
 

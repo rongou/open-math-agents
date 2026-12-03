@@ -65,7 +65,6 @@ theorem coeff_ee_mul (x : ℚ) (n : ℕ) :
   simp
   field_simp
 
-
 noncomputable def Es : PowerSeries ℚ := mk (fun i => ee i / i.factorial)
 
 theorem Es_mul : Es * (exp ℚ + 1) = 2 := by
@@ -135,7 +134,6 @@ theorem genocchi_all (n : ℕ) :
   have hf2 : (n.factorial : ℚ) ≠ 0 := by positivity
   field_simp at h
   linear_combination h
-
 
 noncomputable def PP (n : ℕ) (x : ℚ) : ℚ := ∑ i ∈ range (n + 1), (n.choose i : ℚ) * ee i * x ^ (n - i)
 
@@ -214,7 +212,6 @@ theorem cong_fs (p : ℕ) (hp : Odd p) (n : ℕ) :
     simp at hi
     rw [zero_pow (by omega)]
     simp
-
 
 open OMA.S_oeis_a090780
 
@@ -367,7 +364,6 @@ theorem crt {x y : ℚ} (h3 : x ≡ y [PMOD (3 : ℚ)]) (h7 : x ≡ y [PMOD (7 :
   push_cast
   ring
 
-
 theorem period_mod21 : IsPeriod 21 21 := by
   obtain ⟨k₁, hk₁⟩ := period_mul period_mod3 7
   obtain ⟨k₂, hk₂⟩ := period_mod7
@@ -389,19 +385,6 @@ theorem period_sub {m t s : ℕ} (ht : IsPeriod m t) (hs : IsPeriod m s) (hst : 
   have h2 := hk₁ k (le_of_max_le_left hk)
   rw [show k + (t - s) + s = k + t by omega] at h1
   exact h1.symm.trans h2
-
-theorem p21_dvd_21 : periodLength 21 ∣ 21 := by
-  have hne : {t : ℕ | 0 < t ∧ IsPeriod 21 t}.Nonempty :=
-    ⟨21, by norm_num, show IsPeriod 21 21 from period_mod21⟩
-  have mem := Nat.sInf_mem hne
-  change 0 < periodLength 21 ∧ IsPeriod 21 (periodLength 21) at mem
-  have hq := period_sub period_mod21 (period_mul mem.2 (21 / periodLength 21)) (Nat.mul_div_le 21 (periodLength 21))
-  rw [← Nat.mod_eq_sub_mul_div] at hq
-  apply Nat.dvd_of_mod_eq_zero
-  by_contra hc
-  have h1 : periodLength 21 ≤ 21 % periodLength 21 := Nat.sInf_le ⟨by omega, show IsPeriod 21 (21 % periodLength 21) from hq⟩
-  have h2 := Nat.mod_lt 21 mem.1
-  omega
 
 theorem p21_ne_63 : periodLength 21 ≠ 63 := by
   have := p21_le_21

@@ -103,6 +103,7 @@ lemma a_closed (n : ℕ) : (a n : ℚ) = 4 * cbq (n + 2) + 4 * cbq (n + 1) + cbq
 
 end OMA.S_oeis_a027182
 
+open OMA.S_oeis_a027182 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a027182.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
@@ -110,17 +111,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027182.main := by
     show m + 6 - 4 = m + 2 by omega, show m + 6 - 5 = m + 1 by omega]
   apply Int.cast_injective (α := ℚ)
   push_cast
-  rw [OMA.S_oeis_a027182.a_closed (m + 6), OMA.S_oeis_a027182.a_closed (m + 5), OMA.S_oeis_a027182.a_closed (m + 4), OMA.S_oeis_a027182.a_closed (m + 3),
-    OMA.S_oeis_a027182.a_closed (m + 2), OMA.S_oeis_a027182.a_closed (m + 1)]
-  simp only [OMA.S_oeis_a027182.cbq_succ]
+  rw [a_closed (m + 6), a_closed (m + 5), a_closed (m + 4), a_closed (m + 3),
+    a_closed (m + 2), a_closed (m + 1)]
+  simp only [cbq_succ]
   push_cast
-  have h1 : ((m : ℚ) + 1) ≠ 0 := by positivity
-  have h2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have h3 : ((m : ℚ) + 3) ≠ 0 := by positivity
-  have h4 : ((m : ℚ) + 4) ≠ 0 := by positivity
-  have h5 : ((m : ℚ) + 5) ≠ 0 := by positivity
-  have h6 : ((m : ℚ) + 6) ≠ 0 := by positivity
-  have h7 : ((m : ℚ) + 7) ≠ 0 := by positivity
-  have h8 : ((m : ℚ) + 8) ≠ 0 := by positivity
-  field_simp
+  field_simp (disch := positivity)
   ring

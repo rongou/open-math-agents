@@ -1,4 +1,10 @@
 import OMAStatements.S_oeis_a380671
+
+/-!
+# oeis-a380671
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
 namespace GreedyDigits
 open OMA.S_oeis_a380671
 private theorem common {i m k j : ℕ} (hi : 10^k ≤ i) (hm : 10^j ≤ m)
@@ -6,10 +12,6 @@ private theorem common {i m k j : ℕ} (hi : 10^k ≤ i) (hm : 10^j ≤ m)
   have hk := Nat.lt_pow_self (n:=k) (show 1 < 10 by decide)
   have hj := Nat.lt_pow_self (n:=j) (show 1 < 10 by decide)
   exact ⟨⟨k,by omega⟩,⟨j,by omega⟩,hi,hm,he⟩
-
-private theorem share_sym {n m} (h : share n m) : share m n := by
-  rcases h with ⟨k,j,e,f,t⟩
-  exact ⟨j,k,f,e,t.symm⟩
 
 private def testRow (m t : ℕ) := 1+m*10^(t+1)
 
@@ -91,69 +93,6 @@ private lemma a3 : a 3=13 := by
   apply early 3 13 (by decide) (by unfold eligible share; decide) ?_ ?_
   · intro j hj h; interval_cases j <;> simp_all [a1]
   · intro y hy; interval_cases y <;> unfold eligible share <;> decide
-
-private theorem elig_sym {n m : ℕ} (hn : 0 < n) (h : eligible n m) : eligible m n :=
-  ⟨hn,h.2.1.symm,share_sym h.2.2⟩
-
-private theorem surj : Function.Surjective a := by
-  intro m
-  by_cases hm : m=0
-  · exact ⟨0,hm.symm⟩
-  by_contra! H
-  have hp : 0 < m := by omega
-  have tpos (t : ℕ) : 0 < testRow m t := (trial m t hp).1
-  have bound (t : ℕ) : a (testRow m t) ≤ m :=
-    (rule _ (tpos t)).2 ⟨elig_sym hp (trial m t hp), fun j _ _ => H j⟩
-  let f : Fin (m+2) → Fin (m+1) := fun t => ⟨a (testRow m t),by have := bound t; omega⟩
-  have mono : StrictMono (testRow m) := by
-    intro i j hij
-    exact Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_left
-      (Nat.pow_lt_pow_right (by decide) (by omega)) hp) _
-  have fInj : Function.Injective f := by
-    intro i j he
-    exact Fin.ext (mono.injective (inj (congrArg Fin.val he)))
-  have c := Fintype.card_le_of_injective f fInj
-  simp at c
-
-private theorem invol : Function.Involutive a := by
-  choose b rb using surj
-  have br (k) : b (a k)=k := inj (rb (a k))
-  have eqb (i) : a i=b i := by
-    induction i using Nat.strong_induction_on with
-    | h i ih =>
-      by_cases hi : i=0
-      · subst i
-        exact (br 0).symm
-      have ip : 0 < i := by omega
-      have bp : 0 < b i := by
-        by_contra! hb
-        have bz : b i=0 := by omega
-        have h := rb i
-        rw [bz] at h
-        exact hi h.symm
-      have flip : eligible i (b i) := by
-        have H := elig_sym bp (rule (b i) bp).1.1
-        rwa [rb] at H
-      have free : unused i (b i) := by
-        intro j _ hj e
-        rw [ih _ hj] at e
-        have := congrArg a e
-        simp only [rb] at this
-        omega
-      have hle := (rule i ip).2 ⟨flip,free⟩
-      by_contra ne
-      have lt : a i < b i := by omega
-      have free' : unused (a i) i := by
-        intro j _ hj h
-        have := inj (h.trans (rb i).symm)
-        omega
-      have l' := (rule (a i) (positive ip)).2 ⟨elig_sym ip (rule i ip).1.1,free'⟩
-      have ne' : a (a i) ≠ i := by intro e; exact ne (inj (e.trans (rb i).symm))
-      have ihi := ih (a (a i)) (by omega)
-      rw [br] at ihi
-      exact ne' (inj ihi)
-  intro k
-  exact (eqb (a k)).trans (br k)
 
 /-- A decimal prefix shared by a whole interval. -/
 private lemma blockDigit {M L e x : ℕ} (hL : L=10^e) (hm : 1 ≤ M)
@@ -257,17 +196,6 @@ theorem finite_counterexample : ∃i, 0 < i ∧ i ≤ cutoff ∧ 100 ≤ Nat.dis
   apply barrier 100 (Nat.factorial 102) 200 (by decide) (Nat.self_le_factorial _)
     (by decide)
   intro d hd h; exact Nat.dvd_factorial hd (by omega)
-
-theorem unbounded (b : ℕ) : ∃i, 0 < i ∧ b ≤ Nat.dist i (a i) := by
-  let B := b+15
-  let M := (B+2).factorial
-  have h := barrier B M (M+B+2) (by dsimp [B]; omega) (Nat.self_le_factorial _)
-    (Nat.lt_pow_self (show 1 < 10 by decide)) (by intro d hd h; exact Nat.dvd_factorial hd (by omega))
-  obtain ⟨i,hi,_,hd⟩ := h
-  exact ⟨i,hi,by dsimp [B] at hd; omega⟩
-
-theorem permutation : Function.Bijective a := ⟨inj,surj⟩
-theorem involution : Function.Involutive a := invol
 
 theorem refutation : ¬ Statement := by
   intro claim

@@ -63,6 +63,12 @@ verify_current_head() {
 verify_current_head || fail "the pull request's head moved"
 $G cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
 BLOB=$($G rev-parse "$HEAD_SHA:$FPATH" 2>/dev/null) || fail "the file is not in the head"
+# The title goes into a commit on main written by github-actions[bot], the identity tools/site_batch.sh's landings carry
+# too (and the single-parent fallback below has their shape). So it is one line: CR, LF and every other control
+# character become spaces (a title cannot add a body, a "Receipt:" line or a subject of its own), and a title that
+# reads like a site landing ("[site] ...", which tools/verdict_one.sh never merges) gives way to the file's path.
+TITLE=$(printf '%s' "${TITLE:-}" | LC_ALL=C tr '\001-\037\177' ' ' | LC_ALL=C sed -E 's/ +/ /g; s/^ //; s/ $//')
+shopt -s nocasematch; [[ $TITLE == '[site]'* ]] && TITLE=""; shopt -u nocasematch
 MSG="${TITLE:-$FPATH} (#$PR)"
 ID=(-c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com")
 # one merge of a given file at a time on this runner (the merger works several pull requests at once, oldest first):

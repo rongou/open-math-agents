@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_133450
 import Mathlib
 
-namespace OMA.P133450
 
 lemma hs (x : ℝ) :
     Real.exp (x ^ 2) =
@@ -22,6 +21,5 @@ lemma hs (x : ℝ) :
   have hpos : 0 < Real.sqrt (4 * Real.pi) := Real.sqrt_pos.2 (by positivity)
   field_simp
 
-end OMA.P133450
 
-theorem OMA.solution : type_of% @OMA.S_mo_133450.main := OMA.P133450.hs
+theorem OMA.solution : type_of% @OMA.S_mo_133450.main := hs

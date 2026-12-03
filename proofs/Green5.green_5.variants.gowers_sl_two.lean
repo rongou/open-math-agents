@@ -19,6 +19,7 @@ The proof is completely self-contained in two parts:
 -/
 
 open scoped MatrixGroups Matrix InnerProductSpace Pointwise
+open Matrix Finset
 
 namespace Green5GowersSL2
 
@@ -29,83 +30,83 @@ section SL2Generation
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Upper unipotent elementary matrix `[[1, b], [0, 1]]` in `SL(2, ZMod p)`. -/
-private def elemU (b : ZMod p) : SL(2, ZMod p) :=
-  ⟨!![1, b; 0, 1], by simp [Matrix.det_fin_two]⟩
+private def q0 (b : ZMod p) : SL(2, ZMod p) :=
+  ⟨!![1, b; 0, 1], by simp [det_fin_two]⟩
 
 /-- Lower unipotent elementary matrix `[[1, 0], [c, 1]]` in `SL(2, ZMod p)`. -/
-private def elemL (c : ZMod p) : SL(2, ZMod p) :=
-  ⟨!![1, 0; c, 1], by simp [Matrix.det_fin_two]⟩
+private def q1 (c : ZMod p) : SL(2, ZMod p) :=
+  ⟨!![1, 0; c, 1], by simp [det_fin_two]⟩
 
 /-- Weyl element `[[0, -1], [1, 0]]` in `SL(2, ZMod p)`. -/
-private def elemW : SL(2, ZMod p) :=
-  ⟨!![0, -1; 1, 0], by simp [Matrix.det_fin_two]⟩
+private def q2 : SL(2, ZMod p) :=
+  ⟨!![0, -1; 1, 0], by simp [det_fin_two]⟩
 
 /-- Diagonal torus element `[[a, 0], [0, a⁻¹]]` in `SL(2, ZMod p)`. -/
-private def elemT (a : (ZMod p)ˣ) : SL(2, ZMod p) :=
+private def q3 (a : (ZMod p)ˣ) : SL(2, ZMod p) :=
   ⟨!![(a : ZMod p), 0; 0, ((a⁻¹ : (ZMod p)ˣ) : ZMod p)], by
-    simp [-ZMod.inv_coe_unit, Matrix.det_fin_two]⟩
+    simp [-ZMod.inv_coe_unit, det_fin_two]⟩
 
-private lemma elemU_zero : elemU (0 : ZMod p) = 1 := by
+private lemma q4 : q0 (0 : ZMod p) = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [elemU]
+  fin_cases i <;> fin_cases j <;> simp [q0]
 
-private lemma elemU_add (b₁ b₂ : ZMod p) : elemU (b₁ + b₂) = elemU b₁ * elemU b₂ := by
+private lemma q5 (b₁ b₂ : ZMod p) : q0 (b₁ + b₂) = q0 b₁ * q0 b₂ := by
   ext i j
   rw [Matrix.SpecialLinearGroup.coe_mul]
-  fin_cases i <;> fin_cases j <;> simp [elemU, Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [q0, mul_apply, Fin.sum_univ_two]
   ring
 
-private lemma elemU_pow_nat (n : ℕ) : (elemU (1 : ZMod p)) ^ n = elemU (n : ZMod p) := by
+private lemma q6 (n : ℕ) : (q0 (1 : ZMod p)) ^ n = q0 (n : ZMod p) := by
   induction n with
-  | zero => simp [elemU_zero]
+  | zero => simp [q4]
   | succ k ih =>
-    rw [pow_succ, ih, ← elemU_add, Nat.cast_succ]
+    rw [pow_succ, ih, ← q5, Nat.cast_succ]
 
-private lemma elemU_eq_pow (b : ZMod p) : elemU b = (elemU (1 : ZMod p)) ^ b.val := by
-  rw [elemU_pow_nat, ZMod.natCast_zmod_val]
+private lemma q7 (b : ZMod p) : q0 b = (q0 (1 : ZMod p)) ^ b.val := by
+  rw [q6, ZMod.natCast_zmod_val]
 
-private lemma elemU_pow_p : (elemU (1 : ZMod p)) ^ p = 1 := by
-  rw [elemU_pow_nat, ZMod.natCast_self, elemU_zero]
+private lemma q8 : (q0 (1 : ZMod p)) ^ p = 1 := by
+  rw [q6, ZMod.natCast_self, q4]
 
-private lemma elemL_add (c₁ c₂ : ZMod p) : elemL (c₁ + c₂) = elemL c₁ * elemL c₂ := by
+private lemma q9 (c₁ c₂ : ZMod p) : q1 (c₁ + c₂) = q1 c₁ * q1 c₂ := by
   ext i j
   rw [Matrix.SpecialLinearGroup.coe_mul]
-  fin_cases i <;> fin_cases j <;> simp [elemL, Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [q1, mul_apply, Fin.sum_univ_two]
 
-private lemma elemL_zero : elemL (0 : ZMod p) = 1 := by
+private lemma q10 : q1 (0 : ZMod p) = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [elemL]
+  fin_cases i <;> fin_cases j <;> simp [q1]
 
-private lemma elemL_conj (c : ZMod p) :
-    elemL c = (elemW (p := p)) * elemU (-c) * (elemW (p := p))⁻¹ := by
+private lemma q11 (c : ZMod p) :
+    q1 c = (q2 (p := p)) * q0 (-c) * (q2 (p := p))⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
   ext i j
   simp only [Matrix.SpecialLinearGroup.coe_mul]
   fin_cases i <;> fin_cases j <;>
-    simp [elemL, elemW, elemU, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [q1, q2, q0, mul_apply, Fin.sum_univ_two]
 
-private lemma elemU_mul_elemT_inv (a : (ZMod p)ˣ) :
-    elemU (1 : ZMod p) * (elemT a)⁻¹ = (elemT a)⁻¹ * elemU ((a : ZMod p) ^ 2) := by
-  have h : elemT a * elemU (1 : ZMod p) = elemU ((a : ZMod p) ^ 2) * elemT a := by
+private lemma q12 (a : (ZMod p)ˣ) :
+    q0 (1 : ZMod p) * (q3 a)⁻¹ = (q3 a)⁻¹ * q0 ((a : ZMod p) ^ 2) := by
+  have h : q3 a * q0 (1 : ZMod p) = q0 ((a : ZMod p) ^ 2) * q3 a := by
     ext i j
     simp only [Matrix.SpecialLinearGroup.coe_mul]
     fin_cases i <;> fin_cases j <;>
-      simp [-ZMod.inv_coe_unit, elemT, elemU, Matrix.mul_apply, Fin.sum_univ_two, sq]
+      simp [-ZMod.inv_coe_unit, q3, q0, mul_apply, Fin.sum_univ_two, sq]
   calc
-    elemU (1 : ZMod p) * (elemT a)⁻¹
-        = (elemT a)⁻¹ * (elemT a * elemU (1 : ZMod p)) * (elemT a)⁻¹ := by group
-    _ = (elemT a)⁻¹ * (elemU ((a : ZMod p) ^ 2) * elemT a) * (elemT a)⁻¹ := by rw [h]
-    _ = (elemT a)⁻¹ * elemU ((a : ZMod p) ^ 2) := by group
+    q0 (1 : ZMod p) * (q3 a)⁻¹
+        = (q3 a)⁻¹ * (q3 a * q0 (1 : ZMod p)) * (q3 a)⁻¹ := by group
+    _ = (q3 a)⁻¹ * (q0 ((a : ZMod p) ^ 2) * q3 a) * (q3 a)⁻¹ := by rw [h]
+    _ = (q3 a)⁻¹ * q0 ((a : ZMod p) ^ 2) := by group
 
-private lemma sl2_decomp_of_ne_zero (M : SL(2, ZMod p)) (hc : M.1 1 0 ≠ 0) :
-    M = elemU ((M.1 0 0 - 1) / M.1 1 0) * elemL (M.1 1 0) * elemU ((M.1 1 1 - 1) / M.1 1 0) := by
+private lemma q13 (M : SL(2, ZMod p)) (hc : M.1 1 0 ≠ 0) :
+    M = q0 ((M.1 0 0 - 1) / M.1 1 0) * q1 (M.1 1 0) * q0 ((M.1 1 1 - 1) / M.1 1 0) := by
   have hdet : M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0 = 1 := by
-    rw [← Matrix.det_fin_two]
+    rw [← det_fin_two]
     exact Matrix.SpecialLinearGroup.det_coe M
   ext i j
   simp only [Matrix.SpecialLinearGroup.coe_mul]
   fin_cases i <;> fin_cases j <;>
-    simp [elemU, elemL, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [q0, q1, mul_apply, Fin.sum_univ_two]
   · field_simp [hc]
     ring
   · field_simp [hc]
@@ -113,32 +114,32 @@ private lemma sl2_decomp_of_ne_zero (M : SL(2, ZMod p)) (hc : M.1 1 0 ≠ 0) :
   · field_simp [hc]
     ring
 
-private lemma hom_eq_one_of_elemU_one {H : Type*} [Monoid H]
-    (ρ : SL(2, ZMod p) →* H) (hU : ρ (elemU (1 : ZMod p)) = 1) (M : SL(2, ZMod p)) :
+private lemma q14 {H : Type*} [Monoid H]
+    (ρ : SL(2, ZMod p) →* H) (hU : ρ (q0 (1 : ZMod p)) = 1) (M : SL(2, ZMod p)) :
     ρ M = 1 := by
-  have hUall : ∀ b : ZMod p, ρ (elemU b) = 1 := fun b => by
-    rw [elemU_eq_pow, map_pow, hU, one_pow]
-  have hLall : ∀ c : ZMod p, ρ (elemL c) = 1 := fun c => by
-    rw [elemL_conj, map_mul, map_mul, hUall (-c), mul_one, ← map_mul, mul_inv_cancel, map_one]
+  have hUall : ∀ b : ZMod p, ρ (q0 b) = 1 := fun b => by
+    rw [q7, map_pow, hU, one_pow]
+  have hLall : ∀ c : ZMod p, ρ (q1 c) = 1 := fun c => by
+    rw [q11, map_mul, map_mul, hUall (-c), mul_one, ← map_mul, mul_inv_cancel, map_one]
   have hne : ∀ N : SL(2, ZMod p), N.1 1 0 ≠ 0 → ρ N = 1 := fun N hN => by
-    rw [sl2_decomp_of_ne_zero N hN, map_mul, map_mul, hUall, hLall, hUall, one_mul, one_mul]
+    rw [q13 N hN, map_mul, map_mul, hUall, hLall, hUall, one_mul, one_mul]
   by_cases hc : M.1 1 0 = 0
   · have ha : M.1 0 0 ≠ 0 := by
       intro h0
       have hdet : M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0 = 1 := by
-        rw [← Matrix.det_fin_two]
+        rw [← det_fin_two]
         exact Matrix.SpecialLinearGroup.det_coe M
       rw [h0, hc] at hdet
       simp at hdet
-    let N : SL(2, ZMod p) := elemL (-1) * M
+    let N : SL(2, ZMod p) := q1 (-1) * M
     have hNc : N.1 1 0 ≠ 0 := by
       have hval : N.1 1 0 = -M.1 0 0 := by
         simp only [N, Matrix.SpecialLinearGroup.coe_mul]
-        simp [elemL, Matrix.mul_apply, Fin.sum_univ_two, hc]
+        simp [q1, mul_apply, Fin.sum_univ_two, hc]
       rw [hval]
       exact neg_ne_zero.mpr ha
-    have hM : M = elemL (1 : ZMod p) * N := by
-      simp only [N, ← mul_assoc, ← elemL_add, add_neg_cancel, elemL_zero, one_mul]
+    have hM : M = q1 (1 : ZMod p) * N := by
+      simp only [N, ← mul_assoc, ← q9, add_neg_cancel, q10, one_mul]
     rw [hM, map_mul, hLall 1, hne N hNc, one_mul]
   · exact hne M hc
 
@@ -149,10 +150,10 @@ section FrobeniusLowerBound
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The additive character `k ↦ exp(2πi k / p)` on `ZMod p`. -/
-private noncomputable def zmodChar (k : ZMod p) : ℂ :=
+private noncomputable def q15 (k : ZMod p) : ℂ :=
   (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ k.val
 
-private lemma zmodChar_base_pow :
+private lemma q16 :
     (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ p = 1 := by
   have hp : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   rw [← Complex.exp_nat_mul]
@@ -160,42 +161,42 @@ private lemma zmodChar_base_pow :
     field_simp [hp]
   rw [harg, Complex.exp_two_pi_mul_I]
 
-private lemma zmodChar_pow_mod (n : ℕ) :
+private lemma q17 (n : ℕ) :
     (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ (n % p) =
       (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ n := by
   conv_rhs => rw [← Nat.div_add_mod n p]
-  rw [pow_add, pow_mul, zmodChar_base_pow, one_pow, one_mul]
+  rw [pow_add, pow_mul, q16, one_pow, one_mul]
 
-private lemma zmodChar_natCast (n : ℕ) :
-    zmodChar (p := p) (n : ZMod p) = (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ n := by
-  simp only [zmodChar, ZMod.val_natCast, zmodChar_pow_mod]
+private lemma q18 (n : ℕ) :
+    q15 (p := p) (n : ZMod p) = (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ n := by
+  simp only [q15, ZMod.val_natCast, q17]
 
-private lemma zmodChar_zero : zmodChar (p := p) 0 = 1 := by
-  simp [zmodChar]
+private lemma q19 : q15 (p := p) 0 = 1 := by
+  simp [q15]
 
-private lemma zmodChar_add (a b : ZMod p) :
-    zmodChar (a + b) = zmodChar a * zmodChar b := by
-  simp only [zmodChar, ZMod.val_add, zmodChar_pow_mod, pow_add]
+private lemma q20 (a b : ZMod p) :
+    q15 (a + b) = q15 a * q15 b := by
+  simp only [q15, ZMod.val_add, q17, pow_add]
 
-private lemma zmodChar_pow_val (a b : ZMod p) :
-    (zmodChar a) ^ b.val = zmodChar (a * b) := by
+private lemma q21 (a b : ZMod p) :
+    (q15 a) ^ b.val = q15 (a * b) := by
   calc
-    (zmodChar a) ^ b.val
+    (q15 a) ^ b.val
         = (Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))) ^ (a.val * b.val) := by
-          simp only [zmodChar, ← pow_mul]
-    _ = zmodChar ((a.val * b.val : ℕ) : ZMod p) := (zmodChar_natCast _).symm
-    _ = zmodChar (a * b) := by simp
+          simp only [q15, ← pow_mul]
+    _ = q15 ((a.val * b.val : ℕ) : ZMod p) := (q18 _).symm
+    _ = q15 (a * b) := by simp
 
-private lemma zmodChar_injective : Function.Injective (zmodChar (p := p)) := by
+private lemma q22 : Function.Injective (q15 (p := p)) := by
   intro a b hab
   have hp_pos : 0 < p := (Fact.out : p.Prime).pos
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp_pos.ne'
-  have hdiff : zmodChar (a - b) = 1 := by
-    have hmul : zmodChar (a - b) * zmodChar b = zmodChar b := by
-      rw [← zmodChar_add, sub_add_cancel, hab]
-    have hne : zmodChar b ≠ 0 := pow_ne_zero _ (Complex.exp_ne_zero _)
+  have hdiff : q15 (a - b) = 1 := by
+    have hmul : q15 (a - b) * q15 b = q15 b := by
+      rw [← q20, sub_add_cancel, hab]
+    have hne : q15 b ≠ 0 := pow_ne_zero _ (Complex.exp_ne_zero _)
     exact mul_right_cancel₀ hne (by simpa using hmul)
-  simp only [zmodChar, ← Complex.exp_nat_mul] at hdiff
+  simp only [q15, ← Complex.exp_nat_mul] at hdiff
   rw [Complex.exp_eq_one_iff] at hdiff
   rcases hdiff with ⟨n, hn⟩
   have h2piI : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
@@ -226,25 +227,25 @@ private lemma zmodChar_injective : Function.Injective (zmodChar (p := p)) := by
     rw [← ZMod.natCast_zmod_val (a - b), hval0, Nat.cast_zero]
   exact sub_eq_zero.mp hsub0
 
-private lemma sum_zmodChar (m : ZMod p) :
-    ∑ j : ZMod p, zmodChar (j * m) = if m = 0 then (p : ℂ) else 0 := by
+private lemma q23 (m : ZMod p) :
+    ∑ j : ZMod p, q15 (j * m) = if m = 0 then (p : ℂ) else 0 := by
   split_ifs with hm
   · subst hm
-    simp [zmodChar_zero]
-  · have hne : zmodChar m ≠ 1 := by
+    simp [q19]
+  · have hne : q15 m ≠ 1 := by
       intro h
-      exact hm (zmodChar_injective (h.trans zmodChar_zero.symm))
-    have hshift : zmodChar m * ∑ j : ZMod p, zmodChar (j * m) = ∑ j : ZMod p, zmodChar (j * m) := by
-      rw [Finset.mul_sum]
+      exact hm (q22 (h.trans q19.symm))
+    have hshift : q15 m * ∑ j : ZMod p, q15 (j * m) = ∑ j : ZMod p, q15 (j * m) := by
+      rw [mul_sum]
       calc
-        ∑ j : ZMod p, zmodChar m * zmodChar (j * m)
-            = ∑ j : ZMod p, zmodChar ((j + 1) * m) := by
-              refine Finset.sum_congr rfl fun j _ => ?_
-              rw [← zmodChar_add]
+        ∑ j : ZMod p, q15 m * q15 (j * m)
+            = ∑ j : ZMod p, q15 ((j + 1) * m) := by
+              refine sum_congr rfl fun j _ => ?_
+              rw [← q20]
               congr 1; ring
-        _ = ∑ j : ZMod p, zmodChar (j * m) :=
+        _ = ∑ j : ZMod p, q15 (j * m) :=
               Fintype.sum_equiv (Equiv.addRight (1 : ZMod p)) _ _ fun _ => rfl
-    have hmul0 : (zmodChar m - 1) * ∑ j : ZMod p, zmodChar (j * m) = 0 := by
+    have hmul0 : (q15 m - 1) * ∑ j : ZMod p, q15 (j * m) = 0 := by
       linear_combination hshift
     exact (mul_eq_zero.mp hmul0).resolve_left (sub_ne_zero.mpr hne)
 
@@ -254,43 +255,43 @@ private theorem frobenius_sl2_dim_lower_bound
     {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : SL(2, ZMod p) →* Module.End ℂ V) (hnt : ∃ g, ρ g ≠ 1) :
     (p - 1) / 2 ≤ Module.finrank ℂ V := by
-  set A : Module.End ℂ V := ρ (elemU (1 : ZMod p))
+  set A : Module.End ℂ V := ρ (q0 (1 : ZMod p))
   have hA_ne : A ≠ 1 := by
     intro h1
     rcases hnt with ⟨g, hg⟩
-    exact hg (hom_eq_one_of_elemU_one ρ h1 g)
+    exact hg (q14 ρ h1 g)
   have hAp : A ^ p = 1 := by
-    rw [← map_pow, elemU_pow_p, map_one]
+    rw [← map_pow, q8, map_one]
   have hApow_mod : ∀ n : ℕ, A ^ (n % p) = A ^ n := fun n => by
     conv_rhs => rw [← Nat.div_add_mod n p]
     rw [pow_add, pow_mul, hAp, one_pow, one_mul]
-  -- Define Fourier projectors `P k` onto the `zmodChar k`-eigenspace of `A`.
+  -- Define Fourier projectors `P k` onto the `q15 k`-eigenspace of `A`.
   let P : ZMod p → Module.End ℂ V := fun k =>
-    ((p : ℂ)⁻¹) • ∑ j : ZMod p, zmodChar (-j * k) • A ^ j.val
+    ((p : ℂ)⁻¹) • ∑ j : ZMod p, q15 (-j * k) • A ^ j.val
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   have hsumP : ∑ k : ZMod p, P k = 1 := by
-    simp only [P, ← Finset.smul_sum]
-    rw [Finset.sum_comm]
+    simp only [P, ← smul_sum]
+    rw [sum_comm]
     have hinner : ∀ j : ZMod p,
-        ∑ k : ZMod p, zmodChar (-j * k) • A ^ j.val =
+        ∑ k : ZMod p, q15 (-j * k) • A ^ j.val =
           (if j = 0 then (p : ℂ) else 0) • A ^ j.val := fun j => by
-      rw [← Finset.sum_smul]
-      have hsumj : ∑ k : ZMod p, zmodChar (-j * k) = if j = 0 then (p : ℂ) else 0 := by
-        have hrew : ∑ k : ZMod p, zmodChar (-j * k) = ∑ k : ZMod p, zmodChar (k * (-j)) := by
-          refine Finset.sum_congr rfl fun k _ => ?_
+      rw [← sum_smul]
+      have hsumj : ∑ k : ZMod p, q15 (-j * k) = if j = 0 then (p : ℂ) else 0 := by
+        have hrew : ∑ k : ZMod p, q15 (-j * k) = ∑ k : ZMod p, q15 (k * (-j)) := by
+          refine sum_congr rfl fun k _ => ?_
           congr 1; ring
-        rw [hrew, sum_zmodChar]
+        rw [hrew, q23]
         simp
       rw [hsumj]
     simp_rw [hinner]
     simp [hpC]
-  have hAP : ∀ k : ZMod p, A * P k = zmodChar k • P k := fun k => by
+  have hAP : ∀ k : ZMod p, A * P k = q15 k • P k := fun k => by
     dsimp only [P]
-    rw [mul_smul_comm, smul_comm (zmodChar k) (p : ℂ)⁻¹]
+    rw [mul_smul_comm, smul_comm (q15 k) (p : ℂ)⁻¹]
     congr 1
-    rw [Finset.mul_sum, Finset.smul_sum]
+    rw [mul_sum, smul_sum]
     have hstep : ∀ j : ZMod p,
-        A * (zmodChar (-j * k) • A ^ j.val) = zmodChar (-j * k) • A ^ (j + 1).val := fun j => by
+        A * (q15 (-j * k) • A ^ j.val) = q15 (-j * k) • A ^ (j + 1).val := fun j => by
       rw [mul_smul_comm, ← pow_succ']
       have hv : (j + 1).val = (j.val + 1) % p := by
         have hcast : j + 1 = ((j.val + 1 : ℕ) : ZMod p) := by simp
@@ -298,25 +299,25 @@ private theorem frobenius_sl2_dim_lower_bound
       rw [hv, hApow_mod]
     simp_rw [hstep]
     refine Fintype.sum_equiv (Equiv.addRight (1 : ZMod p)) _ _ fun j => ?_
-    change zmodChar (-j * k) • A ^ (j + 1).val =
-      zmodChar k • (zmodChar (-(j + 1) * k) • A ^ (j + 1).val)
-    rw [smul_smul, ← zmodChar_add]
+    change q15 (-j * k) • A ^ (j + 1).val =
+      q15 k • (q15 (-(j + 1) * k) • A ^ (j + 1).val)
+    rw [smul_smul, ← q20]
     congr 2
     ring
-  -- Find a nontrivial eigenvalue `zmodChar k₀` (`k₀ ≠ 0`) with eigenvector `v₀ ≠ 0`.
+  -- Find a nontrivial eigenvalue `q15 k₀` (`k₀ ≠ 0`) with eigenvector `v₀ ≠ 0`.
   have hex_k : ∃ k₀ : ZMod p, k₀ ≠ 0 ∧ P k₀ ≠ 0 := by
     by_contra hall
     push Not at hall
     have hP0 : P 0 = 1 := by
-      rw [← hsumP, Finset.sum_eq_single (0 : ZMod p)]
+      rw [← hsumP, sum_eq_single (0 : ZMod p)]
       · intro k _ hk; exact hall k hk
-      · intro h0; exact absurd (Finset.mem_univ _) h0
+      · intro h0; exact absurd (mem_univ _) h0
     have hA1 : A = 1 := by
       calc
         A = A * 1 := (mul_one A).symm
         _ = A * P 0 := by rw [hP0]
-        _ = zmodChar 0 • P 0 := hAP 0
-        _ = 1 := by rw [zmodChar_zero, one_smul, hP0]
+        _ = q15 0 • P 0 := hAP 0
+        _ = 1 := by rw [q19, one_smul, hP0]
     exact hA_ne hA1
   rcases hex_k with ⟨k₀, hk₀, hPk₀⟩
   have hex_w : ∃ w : V, P k₀ w ≠ 0 := by
@@ -326,46 +327,46 @@ private theorem frobenius_sl2_dim_lower_bound
   rcases hex_w with ⟨w, hw⟩
   set v₀ : V := P k₀ w
   have hv₀_ne : v₀ ≠ 0 := hw
-  have hv₀_eig : A v₀ = zmodChar k₀ • v₀ := by
-    change (A * P k₀) w = zmodChar k₀ • (P k₀ w)
+  have hv₀_eig : A v₀ = q15 k₀ • v₀ := by
+    change (A * P k₀) w = q15 k₀ • (P k₀ w)
     rw [hAP k₀, LinearMap.smul_apply]
-  have hv₀_pow : ∀ n : ℕ, (A ^ n) v₀ = (zmodChar k₀) ^ n • v₀ := fun n => by
+  have hv₀_pow : ∀ n : ℕ, (A ^ n) v₀ = (q15 k₀) ^ n • v₀ := fun n => by
     induction n with
     | zero => simp
     | succ m ih =>
       rw [pow_succ', Module.End.mul_apply, ih, map_smul, hv₀_eig, smul_smul, pow_succ]
-  -- Conjugate `v₀` by `elemT a` to obtain eigenvectors for all `k₀ * a^2`.
-  let vec : (ZMod p)ˣ → V := fun a => ρ (elemT a)⁻¹ v₀
+  -- Conjugate `v₀` by `q3 a` to obtain eigenvectors for all `k₀ * a^2`.
+  let vec : (ZMod p)ˣ → V := fun a => ρ (q3 a)⁻¹ v₀
   have hvec_ne : ∀ a : (ZMod p)ˣ, vec a ≠ 0 := fun a h => by
-    have hback : ρ (elemT a) (vec a) = v₀ := by
-      change (ρ (elemT a) * ρ (elemT a)⁻¹) v₀ = v₀
+    have hback : ρ (q3 a) (vec a) = v₀ := by
+      change (ρ (q3 a) * ρ (q3 a)⁻¹) v₀ = v₀
       rw [← map_mul, mul_inv_cancel, map_one, Module.End.one_apply]
     rw [h, map_zero] at hback
     exact hv₀_ne hback.symm
   have hvec_eig : ∀ a : (ZMod p)ˣ,
-      A.HasEigenvector (zmodChar (k₀ * (a : ZMod p) ^ 2)) (vec a) := fun a => by
+      A.HasEigenvector (q15 (k₀ * (a : ZMod p) ^ 2)) (vec a) := fun a => by
     rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff]
     refine ⟨?_, hvec_ne a⟩
     calc
-      A (vec a) = (ρ (elemU (1 : ZMod p)) * ρ (elemT a)⁻¹) v₀ := rfl
-      _ = ρ (elemU (1 : ZMod p) * (elemT a)⁻¹) v₀ := by rw [← map_mul]
-      _ = ρ ((elemT a)⁻¹ * elemU ((a : ZMod p) ^ 2)) v₀ := by rw [elemU_mul_elemT_inv]
-      _ = ρ (elemT a)⁻¹ (ρ (elemU ((a : ZMod p) ^ 2)) v₀) := by rw [map_mul, Module.End.mul_apply]
-      _ = ρ (elemT a)⁻¹ ((A ^ ((a : ZMod p) ^ 2).val) v₀) := by
-            rw [elemU_eq_pow ((a : ZMod p) ^ 2), map_pow]
-      _ = ρ (elemT a)⁻¹ (((zmodChar k₀) ^ ((a : ZMod p) ^ 2).val) • v₀) := by rw [hv₀_pow]
-      _ = zmodChar (k₀ * (a : ZMod p) ^ 2) • vec a := by
-            rw [map_smul, zmodChar_pow_val]
-  -- Count the distinct eigenvalues `{zmodChar (k₀ * a^2) | a ∈ (ZMod p)ˣ}`.
+      A (vec a) = (ρ (q0 (1 : ZMod p)) * ρ (q3 a)⁻¹) v₀ := rfl
+      _ = ρ (q0 (1 : ZMod p) * (q3 a)⁻¹) v₀ := by rw [← map_mul]
+      _ = ρ ((q3 a)⁻¹ * q0 ((a : ZMod p) ^ 2)) v₀ := by rw [q12]
+      _ = ρ (q3 a)⁻¹ (ρ (q0 ((a : ZMod p) ^ 2)) v₀) := by rw [map_mul, Module.End.mul_apply]
+      _ = ρ (q3 a)⁻¹ ((A ^ ((a : ZMod p) ^ 2).val) v₀) := by
+            rw [q7 ((a : ZMod p) ^ 2), map_pow]
+      _ = ρ (q3 a)⁻¹ (((q15 k₀) ^ ((a : ZMod p) ^ 2).val) • v₀) := by rw [hv₀_pow]
+      _ = q15 (k₀ * (a : ZMod p) ^ 2) • vec a := by
+            rw [map_smul, q21]
+  -- Count the distinct eigenvalues `{q15 (k₀ * a^2) | a ∈ (ZMod p)ˣ}`.
   let f : (ZMod p)ˣ → ZMod p := fun a => k₀ * (a : ZMod p) ^ 2
-  let S_sq : Finset (ZMod p) := Finset.univ.image f
+  let S_sq : Finset (ZMod p) := univ.image f
   have hcard_sq : (p - 1) / 2 ≤ S_sq.card := by
-    have hfiber : ∀ y ∈ S_sq, (Finset.univ.filter (fun a : (ZMod p)ˣ => f a = y)).card ≤ 2 := by
+    have hfiber : ∀ y ∈ S_sq, (univ.filter (fun a : (ZMod p)ˣ => f a = y)).card ≤ 2 := by
       intro y hy
-      rcases Finset.mem_image.mp hy with ⟨a₀, _, rfl⟩
-      have hsub : Finset.univ.filter (fun a : (ZMod p)ˣ => f a = f a₀) ⊆ ({a₀, -a₀} : Finset _) := by
+      rcases mem_image.mp hy with ⟨a₀, _, rfl⟩
+      have hsub : univ.filter (fun a : (ZMod p)ˣ => f a = f a₀) ⊆ ({a₀, -a₀} : Finset _) := by
         intro a ha
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, f] at ha
+        simp only [mem_filter, mem_univ, true_and, f] at ha
         have hsq : (a : ZMod p) ^ 2 = (a₀ : ZMod p) ^ 2 := mul_left_cancel₀ hk₀ ha
         have hmul0 : ((a : ZMod p) - (a₀ : ZMod p)) * ((a : ZMod p) + (a₀ : ZMod p)) = 0 := by
           linear_combination hsq
@@ -374,29 +375,29 @@ private theorem frobenius_sl2_dim_lower_bound
           simp [this]
         · have : a = -a₀ := Units.ext (eq_neg_of_add_eq_zero_left hadd0)
           simp [this]
-      exact (Finset.card_le_card hsub).trans Finset.card_le_two
+      exact (card_le_card hsub).trans card_le_two
     have hsum_fibers :
-        Fintype.card (ZMod p)ˣ = ∑ y ∈ S_sq, (Finset.univ.filter (fun a : (ZMod p)ˣ => f a = y)).card := by
-      simpa [Finset.card_univ] using
-        (Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset (ZMod p)ˣ)) (t := S_sq)
-          (f := f) (fun a _ => Finset.mem_image_of_mem f (Finset.mem_univ a)))
+        Fintype.card (ZMod p)ˣ = ∑ y ∈ S_sq, (univ.filter (fun a : (ZMod p)ˣ => f a = y)).card := by
+      simpa [card_univ] using
+        (card_eq_sum_card_fiberwise (s := (univ : Finset (ZMod p)ˣ)) (t := S_sq)
+          (f := f) (fun a _ => mem_image_of_mem f (mem_univ a)))
     have hle : p - 1 ≤ S_sq.card * 2 := by
       rw [← ZMod.card_units p, hsum_fibers]
       calc
-        ∑ y ∈ S_sq, (Finset.univ.filter (fun a : (ZMod p)ˣ => f a = y)).card
-            ≤ ∑ _y ∈ S_sq, 2 := Finset.sum_le_sum hfiber
+        ∑ y ∈ S_sq, (univ.filter (fun a : (ZMod p)ˣ => f a = y)).card
+            ≤ ∑ _y ∈ S_sq, 2 := sum_le_sum hfiber
         _ = S_sq.card * 2 := by simp
     exact Nat.div_le_of_le_mul (by omega)
-  let μs : Finset ℂ := S_sq.image zmodChar
+  let μs : Finset ℂ := S_sq.image q15
   let μSet : Set ℂ := (μs : Set ℂ)
   have hcard_μs : (p - 1) / 2 ≤ μs.card := by
-    rw [Finset.card_image_of_injective S_sq zmodChar_injective]
+    rw [card_image_of_injective S_sq q22]
     exact hcard_sq
-  have hex_a : ∀ μ : μSet, ∃ a : (ZMod p)ˣ, zmodChar (k₀ * (a : ZMod p) ^ 2) = μ.1 := by
+  have hex_a : ∀ μ : μSet, ∃ a : (ZMod p)ˣ, q15 (k₀ * (a : ZMod p) ^ 2) = μ.1 := by
     intro ⟨μ, hμ⟩
     have hμ' : μ ∈ μs := hμ
-    rcases Finset.mem_image.mp hμ' with ⟨y, hy, rfl⟩
-    rcases Finset.mem_image.mp hy with ⟨a, _, rfl⟩
+    rcases mem_image.mp hμ' with ⟨y, hy, rfl⟩
+    rcases mem_image.mp hy with ⟨a, _, rfl⟩
     exact ⟨a, rfl⟩
   let xs : μSet → V := fun μ => vec (Classical.choose (hex_a μ))
   have hxs : ∀ μ : μSet, A.HasEigenvector μ.1 (xs μ) := fun μ => by
@@ -419,10 +420,10 @@ private lemma card_sl2_le_cube (p : ℕ) [Fact p.Prime] :
   have hφ : Function.Injective φ := by
     intro M N hMN
     have hdetM : M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0 = 1 := by
-      rw [← Matrix.det_fin_two]
+      rw [← det_fin_two]
       exact Matrix.SpecialLinearGroup.det_coe M
     have hdetN : N.1 0 0 * N.1 1 1 - N.1 0 1 * N.1 1 0 = 1 := by
-      rw [← Matrix.det_fin_two]
+      rw [← det_fin_two]
       exact Matrix.SpecialLinearGroup.det_coe N
     have h00 : M.1 0 0 = N.1 0 0 := by
       have h1 := congrArg Prod.fst hMN
@@ -465,13 +466,13 @@ private lemma card_sl2_le_cube (p : ℕ) [Fact p.Prime] :
 
 section GowersMixing
 
-private lemma dotProduct_mulVec_conjTranspose {G : Type} [Fintype G]
+private lemma q24 {G : Type} [Fintype G]
     (A : Matrix G G ℂ) (u v : G → ℂ) :
     (A *ᵥ u) ⬝ᵥ star v = u ⬝ᵥ star (Aᴴ *ᵥ v) := by
-  simp only [dotProduct, Matrix.mulVec, Matrix.conjTranspose_apply, Pi.star_apply,
-    star_sum, star_mul', star_star, Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+  simp only [dotProduct, mulVec, conjTranspose_apply, Pi.star_apply,
+    star_sum, star_mul', star_star, sum_mul, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ => sum_congr rfl fun i _ => ?_
   ring
 
 private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [DecidableEq G]
@@ -487,8 +488,8 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn_pos_nat
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn_pos_nat.ne'
   -- Adjacency matrix `R` for right multiplication by `S`, and projection `Q` orthogonal to `1`.
-  let R : Matrix G G ℂ := Matrix.of fun x y => if x⁻¹ * y ∈ S then 1 else 0
-  let P₀ : Matrix G G ℂ := Matrix.of fun _ _ => (n : ℂ)⁻¹
+  let R : Matrix G G ℂ := of fun x y => if x⁻¹ * y ∈ S then 1 else 0
+  let P₀ : Matrix G G ℂ := of fun _ _ => (n : ℂ)⁻¹
   let Q : Matrix G G ℂ := (1 : Matrix G G ℂ) - P₀
   let H : Matrix G G ℂ := Rᴴ * R
   let H' : Matrix G G ℂ := Q * H * Q
@@ -496,11 +497,11 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
   -- Basic algebraic identities for `P₀`, `Q`, `R`, `H'`.
   have hP₀_herm : P₀.IsHermitian := by
     ext x y
-    simp [P₀, Matrix.conjTranspose_apply]
-  have hQ_herm : Q.IsHermitian := Matrix.isHermitian_one.sub hP₀_herm
+    simp [P₀, conjTranspose_apply]
+  have hQ_herm : Q.IsHermitian := isHermitian_one.sub hP₀_herm
   have hP₀_sq : P₀ * P₀ = P₀ := by
     ext x y
-    simp only [P₀, Matrix.mul_apply, Matrix.of_apply, Finset.sum_const, Finset.card_univ,
+    simp only [P₀, mul_apply, of_apply, sum_const, card_univ,
       nsmul_eq_mul]
     change (n : ℂ) * ((n : ℂ)⁻¹ * (n : ℂ)⁻¹) = (n : ℂ)⁻¹
     rw [← mul_assoc, mul_inv_cancel₀ hnC, one_mul]
@@ -508,22 +509,22 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     simp only [Q, mul_sub, sub_mul, mul_one, one_mul, hP₀_sq]
     abel
   have hH'_eq : H' = (R * Q)ᴴ * (R * Q) := by
-    simp only [H', H, Matrix.conjTranspose_mul, hQ_herm.eq, Matrix.mul_assoc]
+    simp only [H', H, conjTranspose_mul, hQ_herm.eq, mul_assoc]
   have hH'_herm : H'.IsHermitian := by
     show H'ᴴ = H'
-    rw [hH'_eq, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+    rw [hH'_eq, conjTranspose_mul, conjTranspose_conjTranspose]
   have hP₀_one : P₀ *ᵥ oneVec = oneVec := by
     ext x
-    simp only [P₀, oneVec, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_one,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [P₀, oneVec, mulVec, dotProduct, of_apply, mul_one,
+      sum_const, card_univ, nsmul_eq_mul]
     exact mul_inv_cancel₀ hnC
   have hQ_one : Q *ᵥ oneVec = 0 := by
-    simp [Q, Matrix.sub_mulVec, hP₀_one]
+    simp [Q, sub_mulVec, hP₀_one]
   have hH'_one : H' *ᵥ oneVec = 0 := by
-    simp [H', ← Matrix.mulVec_mulVec, hQ_one]
+    simp [H', ← mulVec_mulVec, hQ_one]
   have hR_one : R *ᵥ oneVec = (S.card : ℂ) • oneVec := by
     ext x
-    simp only [R, oneVec, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_one, Pi.smul_apply,
+    simp only [R, oneVec, mulVec, dotProduct, of_apply, mul_one, Pi.smul_apply,
       smul_eq_mul]
     calc
       ∑ y : G, (if x⁻¹ * y ∈ S then (1 : ℂ) else 0)
@@ -532,7 +533,7 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
       _ = (S.card : ℂ) := by simp
   have hRstar_one : Rᴴ *ᵥ oneVec = (S.card : ℂ) • oneVec := by
     ext x
-    simp only [R, oneVec, Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, Matrix.of_apply,
+    simp only [R, oneVec, mulVec, dotProduct, conjTranspose_apply, of_apply,
       mul_one, Pi.smul_apply, smul_eq_mul]
     have hstar : ∀ y : G, star (if y⁻¹ * x ∈ S then (1 : ℂ) else 0) = if y⁻¹ * x ∈ S then 1 else 0 := by
       intro y; split_ifs <;> simp
@@ -559,28 +560,28 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     intro g f
     ext x
     simp only [R, leftTrans, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.mulVec, dotProduct, Matrix.of_apply]
+      mulVec, dotProduct, of_apply]
     refine Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun y => ?_
     simp [mul_assoc]
   have hcomm_Rstar : ∀ (g : G) (f : G → ℂ), Rᴴ *ᵥ (leftTrans g f) = leftTrans g (Rᴴ *ᵥ f) := by
     intro g f
     ext x
     simp only [R, leftTrans, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, Matrix.of_apply]
+      mulVec, dotProduct, conjTranspose_apply, of_apply]
     refine Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun y => ?_
     simp [mul_assoc]
   have hcomm_P₀ : ∀ (g : G) (f : G → ℂ), P₀ *ᵥ (leftTrans g f) = leftTrans g (P₀ *ᵥ f) := by
     intro g f
     ext x
     simp only [P₀, leftTrans, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.mulVec, dotProduct, Matrix.of_apply]
+      mulVec, dotProduct, of_apply]
     exact Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun _ => rfl
   have hcomm_Q : ∀ (g : G) (f : G → ℂ), Q *ᵥ (leftTrans g f) = leftTrans g (Q *ᵥ f) := by
     intro g f
-    simp only [Q, Matrix.sub_mulVec, Matrix.one_mulVec, hcomm_P₀, map_sub]
+    simp only [Q, sub_mulVec, one_mulVec, hcomm_P₀, map_sub]
   have hcomm_H' : ∀ (g : G) (f : G → ℂ), H' *ᵥ (leftTrans g f) = leftTrans g (H' *ᵥ f) := by
     intro g f
-    simp only [H', H, ← Matrix.mulVec_mulVec, hcomm_Q, hcomm_R, hcomm_Rstar]
+    simp only [H', H, ← mulVec_mulVec, hcomm_Q, hcomm_R, hcomm_Rstar]
   -- Trace of `H'`: `tr(H') = n * |S| - |S|^2`.
   have hH_trace : H.trace = (n : ℂ) * (S.card : ℂ) := by
     simp only [H, Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply, R,
@@ -607,14 +608,14 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     have hH_col : ∀ x : G, ∑ y : G, H y x = (S.card : ℂ) ^ 2 := fun x => by
       calc
         ∑ y : G, H y x = ∑ y : G, ∑ z : G, Rᴴ y z * R z x := by
-          simp [H, Matrix.mul_apply]
+          simp [H, mul_apply]
         _ = ∑ z : G, (∑ y : G, Rᴴ y z) * R z x := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun z _ => by rw [Finset.sum_mul]
+          rw [sum_comm]
+          refine sum_congr rfl fun z _ => by rw [sum_mul]
         _ = ∑ z : G, (S.card : ℂ) * R z x := by
-          refine Finset.sum_congr rfl fun z _ => ?_
+          refine sum_congr rfl fun z _ => ?_
           congr 1
-          simp only [R, Matrix.conjTranspose_apply, Matrix.of_apply]
+          simp only [R, conjTranspose_apply, of_apply]
           have hst : ∀ y : G, star (if z⁻¹ * y ∈ S then (1 : ℂ) else 0) =
               if z⁻¹ * y ∈ S then (1 : ℂ) else 0 := by
             intro y; split_ifs <;> simp
@@ -624,10 +625,10 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
                 = ∑ s : G, (if s ∈ S then (1 : ℂ) else 0) :=
                   Fintype.sum_equiv (Equiv.mulLeft z⁻¹) _ _ fun _ => rfl
             _ = (S.card : ℂ) := by simp
-        _ = (S.card : ℂ) * ∑ z : G, R z x := by rw [← Finset.mul_sum]
+        _ = (S.card : ℂ) * ∑ z : G, R z x := by rw [← mul_sum]
         _ = (S.card : ℂ) * (S.card : ℂ) := by
           congr 1
-          simp only [R, Matrix.of_apply]
+          simp only [R, of_apply]
           let e : G ≃ G :=
             { toFun := fun z => z⁻¹ * x
               invFun := fun s => x * s⁻¹
@@ -641,17 +642,17 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
         _ = (S.card : ℂ) ^ 2 := by ring
     simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, P₀, Matrix.of_apply, ← Finset.mul_sum]
     simp_rw [hH_col]
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [sum_const, card_univ, nsmul_eq_mul]
     change (n : ℂ)⁻¹ * ((n : ℂ) * (S.card : ℂ) ^ 2) = (S.card : ℂ) ^ 2
     rw [← mul_assoc, inv_mul_cancel₀ hnC, one_mul]
   have hH'_trace : H'.trace = (n : ℂ) * (S.card : ℂ) - (S.card : ℂ) ^ 2 := by
     calc
       H'.trace = ((Q * H) * Q).trace := rfl
-      _ = (Q * (Q * H)).trace := Matrix.trace_mul_comm (Q * H) Q
-      _ = ((Q * Q) * H).trace := by rw [Matrix.mul_assoc]
+      _ = (Q * (Q * H)).trace := trace_mul_comm (Q * H) Q
+      _ = ((Q * Q) * H).trace := by rw [mul_assoc]
       _ = (Q * H).trace := by rw [hQ_sq]
       _ = (H - P₀ * H).trace := by simp [Q, sub_mul]
-      _ = H.trace - (P₀ * H).trace := Matrix.trace_sub H (P₀ * H)
+      _ = H.trace - (P₀ * H).trace := trace_sub H (P₀ * H)
       _ = (n : ℂ) * (S.card : ℂ) - (S.card : ℂ) ^ 2 := by rw [hH_trace, hP₀H_trace]
   -- Spectral decomposition of `H'`.
   let b : OrthonormalBasis G ℂ (EuclideanSpace ℂ G) := hH'_herm.eigenvectorBasis
@@ -663,8 +664,8 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
     change (H' *ᵥ v.ofLp) ⬝ᵥ star v.ofLp =
       ((R * Q) *ᵥ v.ofLp) ⬝ᵥ star ((R * Q) *ᵥ v.ofLp)
-    rw [dotProduct_mulVec_conjTranspose (R * Q) v.ofLp ((R * Q) *ᵥ v.ofLp),
-      Matrix.mulVec_mulVec, ← hH'_eq, dotProduct_mulVec_conjTranspose H' v.ofLp v.ofLp, hH'_herm.eq]
+    rw [q24 (R * Q) v.ofLp ((R * Q) *ᵥ v.ofLp),
+      mulVec_mulVec, ← hH'_eq, q24 H' v.ofLp v.ofLp, hH'_herm.eq]
   have hμ_nonneg : ∀ i : G, 0 ≤ μ i := fun i => by
     have heig : WithLp.toLp 2 (H' *ᵥ (b i).ofLp) = (μ i : ℂ) • b i := by
       ext x
@@ -695,9 +696,9 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
       rw [hcast, Complex.ofReal_re]
     rw [hre]
     nlinarith
-  rcases Finset.exists_max_image Finset.univ μ Finset.univ_nonempty with ⟨i₀, _, hi₀_max⟩
+  rcases exists_max_image univ μ univ_nonempty with ⟨i₀, _, hi₀_max⟩
   set lam : ℝ := μ i₀
-  have hμ_le_lam : ∀ i : G, μ i ≤ lam := fun i => hi₀_max i (Finset.mem_univ i)
+  have hμ_le_lam : ∀ i : G, μ i ≤ lam := fun i => hi₀_max i (mem_univ i)
   -- Action of `H'` in the eigenbasis `b`.
   have hrepr_H' : ∀ (v : EuclideanSpace ℂ G) (i : G),
       (b.repr (WithLp.toLp 2 (H' *ᵥ v.ofLp))).ofLp i = (μ i : ℂ) * (b.repr v).ofLp i := by
@@ -705,7 +706,7 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply,
       EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
     change (H' *ᵥ v.ofLp) ⬝ᵥ star (b i).ofLp = (μ i : ℂ) * (v.ofLp ⬝ᵥ star (b i).ofLp)
-    rw [dotProduct_mulVec_conjTranspose, hH'_herm.eq, hH'_herm.mulVec_eigenvectorBasis i]
+    rw [q24, hH'_herm.eq, hH'_herm.mulVec_eigenvectorBasis i]
     simp only [star_smul, star_trivial, dotProduct_smul, Complex.real_smul]
     rfl
   -- Rayleigh quotient bound: `‖R *ᵥ (Q *ᵥ v)‖^2 ≤ lam * ‖v‖^2`.
@@ -731,22 +732,22 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     simp_rw [hterm_re]
     have hnorm_v : ‖v‖ ^ 2 = ∑ i : G, ‖(b.repr v).ofLp i‖ ^ 2 := by
       rw [← b.repr.norm_map v, EuclideanSpace.norm_sq_eq]
-    rw [hnorm_v, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ => ?_
+    rw [hnorm_v, mul_sum]
+    refine sum_le_sum fun i _ => ?_
     exact mul_le_mul_of_nonneg_right (hμ_le_lam i) (sq_nonneg _)
   -- Decompose indicator `indS = f₀ + (|S|/n) • 1` and apply product-freeness.
   let indS : G → ℂ := fun x => if x ∈ S then 1 else 0
   let f₀ : G → ℂ := Q *ᵥ indS
   have hQf₀ : Q *ᵥ f₀ = f₀ := by
-    simp only [f₀, Matrix.mulVec_mulVec, hQ_sq]
+    simp only [f₀, mulVec_mulVec, hQ_sq]
   have hP₀_indS : P₀ *ᵥ indS = ((S.card : ℂ) / (n : ℂ)) • oneVec := by
     ext x
-    simp only [P₀, indS, oneVec, Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.smul_apply,
-      smul_eq_mul, mul_one, ← Finset.mul_sum]
+    simp only [P₀, indS, oneVec, mulVec, dotProduct, of_apply, Pi.smul_apply,
+      smul_eq_mul, mul_one, ← mul_sum]
     have hsumS : ∑ y : G, (if y ∈ S then (1 : ℂ) else 0) = (S.card : ℂ) := by simp
     rw [hsumS, div_eq_inv_mul]
   have hindS_decomp : indS = f₀ + ((S.card : ℂ) / (n : ℂ)) • oneVec := by
-    have h1 : f₀ = indS - P₀ *ᵥ indS := by simp [f₀, Q, Matrix.sub_mulVec]
+    have h1 : f₀ = indS - P₀ *ᵥ indS := by simp [f₀, Q, sub_mulVec]
     rw [h1, hP₀_indS, sub_add_cancel]
   have hindS_dot_self : indS ⬝ᵥ star indS = (S.card : ℂ) := by
     simp only [dotProduct, indS, Pi.star_apply]
@@ -758,7 +759,7 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
   have hindS_dot_one : indS ⬝ᵥ star oneVec = (S.card : ℂ) := by
     simp [dotProduct, indS, oneVec]
   have hf₀_dot_one : f₀ ⬝ᵥ star oneVec = 0 := by
-    simp only [f₀, dotProduct_mulVec_conjTranspose, hQ_herm.eq, hQ_one, star_zero, dotProduct_zero]
+    simp only [f₀, q24, hQ_herm.eq, hQ_one, star_zero, dotProduct_zero]
   have hone_dot_f₀ : oneVec ⬝ᵥ star f₀ = 0 := by
     have h : star (f₀ ⬝ᵥ star oneVec) = 0 := by rw [hf₀_dot_one, star_zero]
     simpa only [dotProduct, Pi.star_apply, star_sum, star_mul', star_star, mul_comm] using h
@@ -769,10 +770,10 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     have hdot : f₀ ⬝ᵥ star f₀ = (S.card : ℂ) - (S.card : ℂ) ^ 2 / (n : ℂ) := by
       calc
         f₀ ⬝ᵥ star f₀ = (Q *ᵥ indS) ⬝ᵥ star (Q *ᵥ indS) := rfl
-        _ = indS ⬝ᵥ star (Qᴴ *ᵥ (Q *ᵥ indS)) := dotProduct_mulVec_conjTranspose Q indS (Q *ᵥ indS)
-        _ = indS ⬝ᵥ star (Q *ᵥ indS) := by rw [hQ_herm.eq, Matrix.mulVec_mulVec, hQ_sq]
+        _ = indS ⬝ᵥ star (Qᴴ *ᵥ (Q *ᵥ indS)) := q24 Q indS (Q *ᵥ indS)
+        _ = indS ⬝ᵥ star (Q *ᵥ indS) := by rw [hQ_herm.eq, mulVec_mulVec, hQ_sq]
         _ = indS ⬝ᵥ star (indS - ((S.card : ℂ) / (n : ℂ)) • oneVec) := by
-              simp [Q, Matrix.sub_mulVec, hP₀_indS]
+              simp [Q, sub_mulVec, hP₀_indS]
         _ = indS ⬝ᵥ star indS - ((S.card : ℂ) / (n : ℂ)) * (indS ⬝ᵥ star oneVec) := by
               simp only [star_sub, dotProduct_sub, star_smul, dotProduct_smul, smul_eq_mul]
               have hsc : star ((S.card : ℂ) / (n : ℂ)) = (S.card : ℂ) / (n : ℂ) := by simp
@@ -790,11 +791,11 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     linarith
   -- Product-freeness gives `(R *ᵥ indS) ⬝ᵥ star indS = 0`.
   have hprod_free : (R *ᵥ indS) ⬝ᵥ star indS = 0 := by
-    simp only [dotProduct, Matrix.mulVec, R, indS, Matrix.of_apply, Pi.star_apply]
-    refine Finset.sum_eq_zero fun x _ => ?_
+    simp only [dotProduct, mulVec, R, indS, of_apply, Pi.star_apply]
+    refine sum_eq_zero fun x _ => ?_
     by_cases hx : x ∈ S
     · simp only [hx, ↓reduceIte, star_one, mul_one]
-      refine Finset.sum_eq_zero fun y _ => ?_
+      refine sum_eq_zero fun y _ => ?_
       by_cases hxy : x⁻¹ * y ∈ S
       · by_cases hy : y ∈ S
         · exfalso
@@ -812,20 +813,20 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
     have hR_one_dot : (R *ᵥ oneVec) ⬝ᵥ star f₀ = 0 := by
       rw [hR_one, smul_dotProduct, smul_eq_mul, hone_dot_f₀, mul_zero]
     have hRf₀_one : (R *ᵥ f₀) ⬝ᵥ star oneVec = 0 := by
-      rw [dotProduct_mulVec_conjTranspose, hRstar_one, star_smul, dotProduct_smul, smul_eq_mul,
+      rw [q24, hRstar_one, star_smul, dotProduct_smul, smul_eq_mul,
         hf₀_dot_one, mul_zero]
     have hone_dot_one : oneVec ⬝ᵥ star oneVec = (n : ℂ) := by
       simp [dotProduct, oneVec, n]
     have hR_const : (R *ᵥ (c • oneVec)) ⬝ᵥ star (c • oneVec) = (S.card : ℂ) ^ 3 / (n : ℂ) := by
-      rw [Matrix.mulVec_smul, hR_one, smul_smul, star_smul, hc_star, smul_dotProduct,
+      rw [mulVec_smul, hR_one, smul_smul, star_smul, hc_star, smul_dotProduct,
         dotProduct_smul, hone_dot_one, smul_eq_mul, smul_eq_mul]
       simp only [c]
       field_simp [hnC]
     have hexp : (R *ᵥ indS) ⬝ᵥ star indS =
         (R *ᵥ f₀) ⬝ᵥ star f₀ + (S.card : ℂ) ^ 3 / (n : ℂ) := by
       conv_lhs => rw [hindS_decomp]
-      rw [Matrix.mulVec_add, star_add, add_dotProduct, dotProduct_add, dotProduct_add, hR_const,
-        Matrix.mulVec_smul, smul_dotProduct, hR_one_dot, smul_zero,
+      rw [mulVec_add, star_add, add_dotProduct, dotProduct_add, dotProduct_add, hR_const,
+        mulVec_smul, smul_dotProduct, hR_one_dot, smul_zero,
         star_smul, dotProduct_smul, hRf₀_one, smul_zero]
       ring
     rw [hprod_free] at hexp
@@ -851,7 +852,7 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
               pow_le_pow_left₀ hnonneg hcs 2
         _ = ‖WithLp.toLp 2 f₀‖ ^ 2 * ‖WithLp.toLp 2 (R *ᵥ f₀)‖ ^ 2 := by ring
     have hRf₀_norm : ‖WithLp.toLp 2 (R *ᵥ f₀)‖ ^ 2 ≤ lam * ‖WithLp.toLp 2 f₀‖ ^ 2 := by
-      have hRQ : (R * Q) *ᵥ f₀ = R *ᵥ f₀ := by rw [← Matrix.mulVec_mulVec, hQf₀]
+      have hRQ : (R * Q) *ᵥ f₀ = R *ᵥ f₀ := by rw [← mulVec_mulVec, hQf₀]
       simpa [hRQ] using hRayleigh (WithLp.toLp 2 f₀)
     have hlam_nonneg : 0 ≤ lam := hμ_nonneg i₀
     calc
@@ -909,12 +910,12 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
       ext g
       simp [oneVec, hconst g]
     have hzero : (lam : ℂ) • (b i₀).ofLp = 0 := by
-      rw [← (hmem_Vlam _).mp hvmax_mem, hv_eq, Matrix.mulVec_smul, hH'_one, smul_zero]
+      rw [← (hmem_Vlam _).mp hvmax_mem, hv_eq, mulVec_smul, hH'_one, smul_zero]
     have hlamC : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hlam_pos.ne'
     exact hvmax_ne ((smul_eq_zero.mp hzero).resolve_left hlamC)
   have hd_le_dim : d ≤ Module.finrank ℂ Vlam := hrep Vlam ρ hρ_nontriv
   -- Upper bound `Module.finrank ℂ Vlam` by the multiplicity of `lam` among `μ`.
-  let Ilam : Finset G := Finset.univ.filter (fun i => μ i = lam)
+  let Ilam : Finset G := univ.filter (fun i => μ i = lam)
   have hdim_le_mult : Module.finrank ℂ Vlam ≤ Ilam.card := by
     let gens : Set (G → ℂ) := (Ilam.image (fun i => (b i).ofLp) : Finset (G → ℂ))
     have hle_span : Vlam ≤ Submodule.span ℂ gens := by
@@ -944,29 +945,29 @@ private lemma gowers_productFree_bound {G : Type} [Group G] [Fintype G] [Decidab
         change ve.ofLp = ∑ i ∈ Ilam, (b.repr ve).ofLp i • (b i).ofLp
         rw [← hrepr_sum]
         symm
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_
+        refine sum_subset (filter_subset _ _) fun i _ hi => ?_
         have hne : μ i ≠ lam := by
           simpa [Ilam] using hi
         simp [hcoeff0 i hne]
       rw [hv_sum]
       refine Submodule.sum_mem _ fun i hi => Submodule.smul_mem _ _ ?_
-      exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hi))
+      exact Submodule.subset_span (mem_coe.mpr (mem_image_of_mem _ hi))
     calc
       Module.finrank ℂ Vlam ≤ Module.finrank ℂ (Submodule.span ℂ gens) :=
         Submodule.finrank_mono hle_span
       _ ≤ gens.toFinset.card := finrank_span_le_card gens
       _ = (Ilam.image (fun i => (b i).ofLp)).card := by simp [gens]
-      _ ≤ Ilam.card := Finset.card_image_le
+      _ ≤ Ilam.card := card_image_le
   -- Combine `d * lam ≤ n * |S|` with `|S|^6 / n^2 ≤ lam * |S|^2`.
   have hdlam : (d : ℝ) * lam ≤ (n : ℝ) * (S.card : ℝ) := by
     have h1 : (d : ℝ) * lam ≤ (Ilam.card : ℝ) * lam :=
       mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hd_le_dim.trans hdim_le_mult)) hlam_pos.le
     have h2 : (Ilam.card : ℝ) * lam = ∑ i ∈ Ilam, μ i := by
       have hcongr : ∑ i ∈ Ilam, μ i = ∑ _i ∈ Ilam, lam :=
-        Finset.sum_congr rfl fun i hi => (Finset.mem_filter.mp hi).2
-      rw [hcongr, Finset.sum_const, nsmul_eq_mul]
+        sum_congr rfl fun i hi => (mem_filter.mp hi).2
+      rw [hcongr, sum_const, nsmul_eq_mul]
     have h3 : ∑ i ∈ Ilam, μ i ≤ ∑ i : G, μ i :=
-      Finset.sum_le_univ_sum_of_nonneg hμ_nonneg
+      sum_le_univ_sum_of_nonneg hμ_nonneg
     linarith
   have hd_mul : (d : ℝ) * ((S.card : ℝ) ^ 6 / (n : ℝ) ^ 2) ≤ (n : ℝ) * (S.card : ℝ) ^ 3 := by
     calc
@@ -1009,11 +1010,11 @@ theorem OMA.solution : type_of% @Green5.green_5.variants.gowers_sl_two := by
     exact h
   have hn_le_p3 : n ≤ p ^ 3 := Green5GowersSL2.card_sl2_le_cube p
   rcases S.eq_empty_or_nonempty with rfl | hSne
-  · simp only [Finset.card_empty, Nat.cast_zero]
+  · simp only [card_empty, Nat.cast_zero]
     positivity
   · by_cases hp2 : p = 2
     · apply hle_of_pow9
-      have hS_le_n : (S.card : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Finset.card_le_univ S)
+      have hS_le_n : (S.card : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (card_le_univ S)
       have hn_le_8 : (n : ℝ) ≤ 8 := by
         have : n ≤ 8 := by simpa [hp2] using hn_le_p3
         exact_mod_cast this

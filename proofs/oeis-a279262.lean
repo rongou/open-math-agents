@@ -941,58 +941,6 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = 1 / 25 * (2 ^ (-(n : ℤ
       push_cast
       linear_combination ((1 / 320 : ℝ) * Real.sqrt 5 ^ 5 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (9 / 400 : ℝ) * Real.sqrt 5 ^ 5 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-1 / 320 : ℝ) * Real.sqrt 5 ^ 5 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-9 / 400 : ℝ) * Real.sqrt 5 ^ 5 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 320 : ℝ) * Real.sqrt 5 ^ 4 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-1 / 32 : ℝ) * Real.sqrt 5 ^ 4 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 320 : ℝ) * Real.sqrt 5 ^ 4 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-1 / 32 : ℝ) * Real.sqrt 5 ^ 4 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-3 / 160 : ℝ) * Real.sqrt 5 ^ 3 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-17 / 200 : ℝ) * Real.sqrt 5 ^ 3 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (3 / 160 : ℝ) * Real.sqrt 5 ^ 3 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (17 / 200 : ℝ) * Real.sqrt 5 ^ 3 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-3 / 160 : ℝ) * Real.sqrt 5 ^ 2 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (3 / 16 : ℝ) * Real.sqrt 5 ^ 2 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-3 / 160 : ℝ) * Real.sqrt 5 ^ 2 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (3 / 16 : ℝ) * Real.sqrt 5 ^ 2 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 64 : ℝ) * Real.sqrt 5 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (1 / 16 : ℝ) * Real.sqrt 5 * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (-1 / 64 : ℝ) * Real.sqrt 5 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-1 / 16 : ℝ) * Real.sqrt 5 * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 64 : ℝ) * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-5 / 32 : ℝ) * (1 - Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k + (1 / 64 : ℝ) * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k * (k : ℝ) + (-5 / 32 : ℝ) * (1 + Real.sqrt 5) ^ k * (1 / 2 : ℝ) ^ k) * hs
 
-/-- Controls: the entry's data a(1..17). -/
-theorem controls : a 1 = 0 ∧ a 2 = 4 ∧ a 3 = 10 ∧ a 4 = 20 ∧ a 5 = 38 ∧ a 6 = 68 ∧ a 7 = 120 ∧ a 8 = 208 ∧ a 9 = 358 ∧ a 10 = 612 ∧ a 11 = 1042 ∧ a 12 = 1768 ∧ a 13 = 2992 ∧ a 14 = 5052 ∧ a 15 = 8514 ∧ a 16 = 14324 ∧ a 17 = 24062 := by
-  have v6 : a 6 = 68 := by
-    have h : (a 6 : ℤ) = (3 : ℤ) * (a 5 : ℤ) + (-1 : ℤ) * (a 4 : ℤ) + (-3 : ℤ) * (a 3 : ℤ) + (1 : ℤ) * (a 2 : ℤ) + (1 : ℤ) * (a 1 : ℤ) := a_rec 0
-    rw [v5, v4, v3, v2, v1] at h
-    omega
-  have v7 : a 7 = 120 := by
-    have h : (a 7 : ℤ) = (3 : ℤ) * (a 6 : ℤ) + (-1 : ℤ) * (a 5 : ℤ) + (-3 : ℤ) * (a 4 : ℤ) + (1 : ℤ) * (a 3 : ℤ) + (1 : ℤ) * (a 2 : ℤ) := a_rec 1
-    rw [v6, v5, v4, v3, v2] at h
-    omega
-  have v8 : a 8 = 208 := by
-    have h : (a 8 : ℤ) = (3 : ℤ) * (a 7 : ℤ) + (-1 : ℤ) * (a 6 : ℤ) + (-3 : ℤ) * (a 5 : ℤ) + (1 : ℤ) * (a 4 : ℤ) + (1 : ℤ) * (a 3 : ℤ) := a_rec 2
-    rw [v7, v6, v5, v4, v3] at h
-    omega
-  have v9 : a 9 = 358 := by
-    have h : (a 9 : ℤ) = (3 : ℤ) * (a 8 : ℤ) + (-1 : ℤ) * (a 7 : ℤ) + (-3 : ℤ) * (a 6 : ℤ) + (1 : ℤ) * (a 5 : ℤ) + (1 : ℤ) * (a 4 : ℤ) := a_rec 3
-    rw [v8, v7, v6, v5, v4] at h
-    omega
-  have v10 : a 10 = 612 := by
-    have h : (a 10 : ℤ) = (3 : ℤ) * (a 9 : ℤ) + (-1 : ℤ) * (a 8 : ℤ) + (-3 : ℤ) * (a 7 : ℤ) + (1 : ℤ) * (a 6 : ℤ) + (1 : ℤ) * (a 5 : ℤ) := a_rec 4
-    rw [v9, v8, v7, v6, v5] at h
-    omega
-  have v11 : a 11 = 1042 := by
-    have h : (a 11 : ℤ) = (3 : ℤ) * (a 10 : ℤ) + (-1 : ℤ) * (a 9 : ℤ) + (-3 : ℤ) * (a 8 : ℤ) + (1 : ℤ) * (a 7 : ℤ) + (1 : ℤ) * (a 6 : ℤ) := a_rec 5
-    rw [v10, v9, v8, v7, v6] at h
-    omega
-  have v12 : a 12 = 1768 := by
-    have h : (a 12 : ℤ) = (3 : ℤ) * (a 11 : ℤ) + (-1 : ℤ) * (a 10 : ℤ) + (-3 : ℤ) * (a 9 : ℤ) + (1 : ℤ) * (a 8 : ℤ) + (1 : ℤ) * (a 7 : ℤ) := a_rec 6
-    rw [v11, v10, v9, v8, v7] at h
-    omega
-  have v13 : a 13 = 2992 := by
-    have h : (a 13 : ℤ) = (3 : ℤ) * (a 12 : ℤ) + (-1 : ℤ) * (a 11 : ℤ) + (-3 : ℤ) * (a 10 : ℤ) + (1 : ℤ) * (a 9 : ℤ) + (1 : ℤ) * (a 8 : ℤ) := a_rec 7
-    rw [v12, v11, v10, v9, v8] at h
-    omega
-  have v14 : a 14 = 5052 := by
-    have h : (a 14 : ℤ) = (3 : ℤ) * (a 13 : ℤ) + (-1 : ℤ) * (a 12 : ℤ) + (-3 : ℤ) * (a 11 : ℤ) + (1 : ℤ) * (a 10 : ℤ) + (1 : ℤ) * (a 9 : ℤ) := a_rec 8
-    rw [v13, v12, v11, v10, v9] at h
-    omega
-  have v15 : a 15 = 8514 := by
-    have h : (a 15 : ℤ) = (3 : ℤ) * (a 14 : ℤ) + (-1 : ℤ) * (a 13 : ℤ) + (-3 : ℤ) * (a 12 : ℤ) + (1 : ℤ) * (a 11 : ℤ) + (1 : ℤ) * (a 10 : ℤ) := a_rec 9
-    rw [v14, v13, v12, v11, v10] at h
-    omega
-  have v16 : a 16 = 14324 := by
-    have h : (a 16 : ℤ) = (3 : ℤ) * (a 15 : ℤ) + (-1 : ℤ) * (a 14 : ℤ) + (-3 : ℤ) * (a 13 : ℤ) + (1 : ℤ) * (a 12 : ℤ) + (1 : ℤ) * (a 11 : ℤ) := a_rec 10
-    rw [v15, v14, v13, v12, v11] at h
-    omega
-  have v17 : a 17 = 24062 := by
-    have h : (a 17 : ℤ) = (3 : ℤ) * (a 16 : ℤ) + (-1 : ℤ) * (a 15 : ℤ) + (-3 : ℤ) * (a 14 : ℤ) + (1 : ℤ) * (a 13 : ℤ) + (1 : ℤ) * (a 12 : ℤ) := a_rec 11
-    rw [v16, v15, v14, v13, v12] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17⟩
-
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - X) * (1 - X - X ^ 2) ^ 2) = 2 * X ^ 2 * (1 + X) * (2 - 3 * X) ∧

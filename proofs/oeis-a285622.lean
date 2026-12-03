@@ -25,12 +25,6 @@ theorem split_take (tau : ℕ → List ℕ) : ∀ (u : List ℕ) (k : ℕ), k < 
       · rw [List.flatMap_cons, List.getD_eq_getElem?_getD, List.getElem?_append_right hx,
           ← List.getD_eq_getElem?_getD, h3]
 
-theorem split_cases (l p rest : List ℕ) (y : ℕ) (h : l = p ++ y :: rest) :
-    ∃ i, i < l.length ∧ p = l.take i ∧ y = l.getD i 0 := by
-  subst h
-  refine ⟨p.length, by simp, by simp, by simp⟩
-
-
 /-- Hypotheses on a growing iteration `I (k+1) = (I k).flatMap tau` from the letter `s`. -/
 structure Hyp (tau : ℕ → List ℕ) (I : ℕ → List ℕ) (s : ℕ) : Prop where
   I0 : I 0 = [s]
@@ -116,8 +110,6 @@ theorem X_le (h : Hyp tau I s) (j : ℕ) : X I j ≤ 1 := by
   rw [List.getD_eq_getElem _ _ hj]
   exact letters_I h _ _ (List.getElem_mem hj)
 
-theorem X_zero (h : Hyp tau I s) : X I 0 = s := I_head h 1
-
 /-- The prefix of length `k` of the limit word. -/
 def pre (I : ℕ → List ℕ) (k : ℕ) : List ℕ := (List.range k).map (X I)
 
@@ -200,8 +192,6 @@ noncomputable def E (r : ℝ) (b : ℕ) (u : List ℕ) : ℝ := r * (u.count b :
 
 theorem E_append (r : ℝ) (b : ℕ) (u v : List ℕ) : E r b (u ++ v) = E r b u + E r b v := by
   simp only [E, List.count_append, List.length_append, Nat.cast_add]; ring
-
-theorem E_nil (r : ℝ) (b : ℕ) : E r b [] = 0 := by simp [E]
 
 theorem E_flatMap (r μ : ℝ) (b : ℕ) (h0 : E r b (tau 0) = μ * E r b [0])
     (h1 : E r b (tau 1) = μ * E r b [1]) (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
@@ -302,23 +292,6 @@ theorem small_o (h : Hyp tau I s) (r μ : ℝ) (hr : 0 ≤ r) (b : ℕ)
   have : ρ ^ n * (r + 1) ≤ ε := by
     rw [lt_div_iff₀ (by positivity)] at hn; linarith
   gcongr
-
-/-- Interval invariant: a bound depending on the next letter, stable under one step. -/
-theorem invariant (h : Hyp tau I s) (r μ : ℝ) (b : ℕ)
-    (h0 : E r b (tau 0) = μ * E r b [0]) (h1 : E r b (tau 1) = μ * E r b [1])
-    (Bd : ℝ → ℕ → Prop) (hs : Bd 0 s)
-    (hstep : ∀ x ≤ 1, ∀ i < (tau x).length, ∀ e, Bd e x →
-      Bd (μ * e + E r b ((tau x).take i)) ((tau x).getD i 0)) :
-    ∀ k, Bd (E r b (pre I k)) (X I k) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · rw [X_zero h]; simpa [pre, E] using hs
-    obtain ⟨j, hj, p, y, rest, ht, hp, hy⟩ := decomp h k hk
-    obtain ⟨i, hi, hpi, hyi⟩ := split_cases _ _ _ _ ht
-    rw [hp, E_decomp h r μ b h0 h1, hy, hyi, hpi]
-    exact hstep _ (X_le h j) i hi _ (ih j hj)
 
 end Disc
 
@@ -449,42 +422,6 @@ end Pos
 
 section Extra
 variable {tau : ℕ → List ℕ} {I : ℕ → List ℕ} {s : ℕ}
-
-theorem affine (μ e lo hi c lo' hi' : ℝ) (he : lo ≤ e ∧ e ≤ hi) (h1 : lo' ≤ μ * lo + c)
-    (h2 : μ * lo + c ≤ hi') (h3 : lo' ≤ μ * hi + c) (h4 : μ * hi + c ≤ hi') :
-    lo' ≤ μ * e + c ∧ μ * e + c ≤ hi' := by
-  rcases le_total 0 μ with hμ | hμ
-  · have := mul_le_mul_of_nonneg_left he.1 hμ
-    have := mul_le_mul_of_nonneg_left he.2 hμ
-    constructor <;> linarith
-  · have := mul_le_mul_of_nonpos_left he.1 hμ
-    have := mul_le_mul_of_nonpos_left he.2 hμ
-    constructor <;> linarith
-
-theorem W_pow2 {tau2 : ℕ → List ℕ} {I2 : ℕ → List ℕ} (h : Hyp tau I s) (h2 : Hyp tau2 I2 s)
-    (hI : ∀ k, I2 k = I (2 * k)) : W I2 = W I := by
-  funext i
-  rcases i with _ | j
-  · simp [W, h.I0, h2.I0]
-  · show X I2 j = X I j
-    have e := X_eq h (2 * (j + 1)) j (by have := len_I h (2 * (j + 1)); omega)
-    unfold X at e ⊢
-    rw [hI, e]
-
-theorem nth_eq (h : Hyp tau I s) (b K Q n : ℕ) (hQ1 : 1 ≤ Q) (hQ : Q ≤ (I K).length)
-    (hb : (I K).getD (Q - 1) 0 = b) (hc : ((I K).take (Q - 1)).count b = n - 1) :
-    Nat.nth (fun i => 1 ≤ i ∧ W I i = b) (n - 1) = Q := by
-  have hP : 1 ≤ Q ∧ W I Q = b := by
-    refine ⟨hQ1, ?_⟩
-    obtain ⟨q, rfl⟩ : ∃ q, Q = q + 1 := ⟨Q - 1, by omega⟩
-    rw [W_succ, X_eq h K q (by omega)]
-    simpa using hb
-  have hcnt : Nat.count (fun i => 1 ≤ i ∧ W I i = b) Q = n - 1 := by
-    obtain ⟨q, rfl⟩ : ∃ q, Q = q + 1 := ⟨Q - 1, by omega⟩
-    rw [count_pre, pre_eq h K q (by omega)]
-    simpa using hc
-  rw [← hcnt]
-  exact Nat.nth_count hP
 
 end Extra
 

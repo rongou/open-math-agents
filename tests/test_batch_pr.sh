@@ -33,6 +33,8 @@ export PATH="$fx/bin:$PATH"
 cat > "$fx/check.sh" <<'EOF'
 #!/usr/bin/env bash
 c=$4; f=$(git -C "$WS" diff --name-only "$c^" "$c")
+[[ -n ${DEFER_ON:-} && $f == "$DEFER_ON" ]] && { echo '{"verdict":"defer","reason":"could not read the proof on main"}'; exit 0; }
+if [[ -n ${ACCEPT_ALL:-} ]]; then [[ -n ${MOVE_MAIN_ON:-} && $f == "$MOVE_MAIN_ON" ]] && bash "$MOVE_MAIN_SCRIPT"; echo '{"verdict":"accepted","reason":""}'; exit 0; fi
 if git -C "$WS" cat-file -e "HEAD:$f" 2>/dev/null; then echo '{"verdict":"rejected","reason":"already on main"}'; exit 0; fi
 if git -C "$WS" show "$c:$f" | grep -q sorry; then echo '{"verdict":"rejected","reason":"uses sorry"}'; exit 0; fi
 id=$(basename "$f" .lean); pre=""
@@ -143,6 +145,20 @@ changes=$(git --git-dir="$fx/origin.git" diff --name-only "$tip^1" "$tip" | sort
 [[ $changes == "proofs/new.lean statements/new.lean " ]] || fail "after a moved prerequisite landed: $changes"
 jq -r .body "$fx/comment.json" | grep -qF 'statements/s2.lean changed on main' || fail "no reason for the left-out proof"
 
+# 4b. The same, the prerequisite's blob not to be had (the job's blob-less clone, GitHub failing: a git that fails
+# `cat-file -e` on it stands for that): whether it is on main is read from the trees, so the proof is still left out.
+setup
+realgit=$(command -v git); mkdir -p "$fx/gitwrap"
+cat > "$fx/gitwrap/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" cat-file -e "* && " \$* " == *":statements/s2.lean "* ]]; then exit 128; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/gitwrap/git"
+PATH="$fx/gitwrap:$PATH" ACCEPT_ALL=1 MOVE_MAIN_ON=proofs/s2.lean MOVE_MAIN_SCRIPT="$fx/move.sh" run || fail "moved main, no blob: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+! git --git-dir="$fx/origin.git" diff --name-only "$tip^1" "$tip" | grep -qx proofs/s2.lean || fail "a proof landed although its prerequisite changed on main (read from a missing blob)"
+
 # 5. Nothing accepted: a report and the pull request is closed.
 setup
 git -C "$fx/seed" checkout -q main && git -C "$fx/seed" checkout -q -b bad
@@ -153,6 +169,17 @@ main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 run || fail "empty batch: $(tail -3 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && -e $fx/closed ]] || fail "empty batch not closed or main moved"
 jq -r .body "$fx/comment.json" | grep -qF 'none merged' || fail "empty batch report"
+# 5b. Nothing accepted, but a file the checker could not read main for (defer, tools/batch_check.sh prepare): not
+# closed, as for a fault (tried again).
+setup
+git -C "$fx/seed" checkout -q main && git -C "$fx/seed" checkout -q -b bad2
+mkdir -p "$fx/seed/proofs"; echo "orphan" > "$fx/seed/proofs/orphan.lean"; echo "proof of s2" > "$fx/seed/proofs/s2.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm bad2
+git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/7/head"
+jq --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '.head.sha = $h' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"
+DEFER_ON=proofs/s2.lean run || true
+[[ ! -e $fx/closed ]] || fail "a batch with a deferred file (the checker could not read main) was closed"
+
 # 6. A reduction left out at landing takes the proofs of its steps with it.
 WITH_REDUCTION=1 setup
 MOVE_MAIN_ON=reductions/s2.R1.lean MOVE_MAIN_SCRIPT="$fx/move.sh" run || fail "reduction case: $(tail -5 "$fx/err")"
@@ -407,4 +434,22 @@ run || rc=$?
 unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
 [[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "head moved between attempts: rc $rc"
 jq -r .body "$fx/comment.json" | grep -qF 'changed while it was checked' || fail "moved-between-attempts report"
+# 17. The loop and the site's queue: site_batch.sh gets a deadline after the loop's end (so it reports before the job is
+# killed), and receipt numbers reused (its exit 5) are an error annotation on the run.
+setup
+cat > "$fx/repo/tools/site_batch.sh" <<EOF
+#!/usr/bin/env bash
+[[ \${1:-} == --sweep ]] && exit 0
+echo "\${SITE_DEADLINE:-none}" > "$fx/site-deadline"
+echo "the site's receipt numbers are reused (its database restored?): receipt 3 landed on main as x; nothing lands until it is put right" >&2
+exit 5
+EOF
+t0=$(date +%s); : > "$fx/search.txt"   # (no open batch: the loop goes straight to the site's queue)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop with a halted site queue: $(tail -5 "$fx/err")"
+rm -f "$fx/search.txt"
+grep -q '^::error title=Site queue halted::site_batch.sh: .*receipt numbers are reused' "$fx/out" || fail "no error annotation for a halted site queue: $(cat "$fx/out")"
+d=$(cat "$fx/site-deadline" 2>/dev/null)
+[[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= 4200 && d - t0 <= 4300 )) || fail "site_batch.sh's deadline: $d (loop started $t0)"
+rm -f "$fx/repo/tools/site_batch.sh"
+
 echo "batch pull requests: all checks passed"

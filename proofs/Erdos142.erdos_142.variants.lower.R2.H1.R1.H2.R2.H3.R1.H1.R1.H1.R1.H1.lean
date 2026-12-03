@@ -13,40 +13,11 @@ lemma eb {G : Type*} [AddGroup G] (a x : G) :
 lemma ec {F : Type*} [GroupWithZero F] (a : F) (ha : a ≠ 0) (x : F) :
     Equiv.mulLeft₀ a ha x = a * x := rfl
 
-lemma ad {ι : Type*} [Fintype ι] (qc : 0 < (Fintype.card ι : ℝ))
+lemma ae {ι : Type*} [Fintype ι] (qc : 0 < (Fintype.card ι : ℝ)) {n : ℕ} (hn : Even n)
     (a : ι → ℝ) :
-    ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, a i) ^ 2 ≤
-      (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, (a i) ^ 2 := by
-  set N : ℝ := (Fintype.card ι : ℝ)
-  set μ : ℝ := N⁻¹ * ∑ i : ι, a i
-  have hN : N ≠ 0 := qc.ne'
-  have qz : ∑ i : ι, a i = N * μ := by
-    dsimp only [μ]
-    rw [← mul_assoc, mul_inv_cancel₀ hN, one_mul]
-  have hvar : 0 ≤ ∑ i : ι, (a i - μ) ^ 2 := sum_nonneg fun i _ => sq_nonneg _
-  have hexp : ∑ i : ι, (a i - μ) ^ 2 = (∑ i : ι, (a i) ^ 2) - N * μ ^ 2 := by
-    have h1 : ∀ i : ι, (a i - μ) ^ 2 = (a i) ^ 2 - 2 * μ * a i + μ ^ 2 := fun i => by ring
-    simp_rw [h1, sum_add_distrib, sum_sub_distrib, ← mul_sum,
-      sum_const, card_univ, nsmul_eq_mul, qz]
-    dsimp only [N]
-    ring
-  have hle : N * μ ^ 2 ≤ ∑ i : ι, (a i) ^ 2 := by linarith
-  calc
-    μ ^ 2 = N⁻¹ * (N * μ ^ 2) := by rw [← mul_assoc, inv_mul_cancel₀ hN, one_mul]
-    _ ≤ N⁻¹ * ∑ i : ι, (a i) ^ 2 := mul_le_mul_of_nonneg_left hle (inv_nonneg.mpr qc.le)
-
-lemma ae {ι : Type*} [Fintype ι] (qc : 0 < (Fintype.card ι : ℝ)) :
-    ∀ (n : ℕ) (a : ι → ℝ), (∀ i, 0 ≤ a i) →
-      ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, a i) ^ (2 ^ n) ≤
-        (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, (a i) ^ (2 ^ n)
-  | 0, _, _ => by simp
-  | n + 1, a, ha => by
-    have qu : 0 ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, a i :=
-      mul_nonneg (inv_nonneg.mpr qc.le) (sum_nonneg fun i _ => ha i)
-    have ih := ae qc n a ha
-    have hstep := pow_le_pow_left₀ (pow_nonneg qu _) ih 2
-    have hfin := hstep.trans (ad qc (fun i => (a i) ^ (2 ^ n)))
-    simpa only [pow_succ, pow_mul] using hfin
+    ((Fintype.card ι : ℝ)⁻¹ * ∑ i, a i) ^ n ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ i, a i ^ n := by
+  simpa only [mul_sum] using Real.pow_arith_mean_le_arith_mean_pow_of_even univ _ a
+    (fun _ _ => inv_nonneg.2 qc.le) (by simp [qc.ne']) hn
 
 def pf {m : ℕ} (α : Type*) :
     (Fin (m + 1) → α) ≃ (Fin m → α) × α where
@@ -106,8 +77,7 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
               u (x + ∑ i : Fin (n + 1), if ω i then h i else 0)
   | 0, u, g, hg, c, hc => by
     have qf : 0 < (P : ℝ) := Nat.cast_pos.mpr (NeZero.pos P)
-    have qa : 0 ≤ (P : ℝ) := qf.le
-    have hP_ne : (P : ℝ) ≠ 0 := qf.ne'
+    have qa : 0 ≤ (P : ℝ)⁻¹ := by positivity
     have qj : ∀ y : ZMod P,
         ∑ r : ZMod P, u y * ∏ i : Fin 1, g i (y + c i * r) = u y * ∑ z : ZMod P, g 0 z := by
       intro y
@@ -121,17 +91,17 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
       simp_rw [qj, ← sum_mul]
       ring
     have wa : |(P : ℝ)⁻¹ * ∑ z : ZMod P, g 0 z| ≤ 1 := by
-      rw [abs_mul, abs_of_nonneg (inv_nonneg.mpr qa)]
+      rw [abs_mul, abs_of_nonneg qa]
       calc
         (P : ℝ)⁻¹ * |∑ z : ZMod P, g 0 z|
           ≤ (P : ℝ)⁻¹ * ∑ z : ZMod P, |g 0 z| :=
-            mul_le_mul_of_nonneg_left (abs_sum_le_sum_abs _ _) (inv_nonneg.mpr qa)
+            mul_le_mul_of_nonneg_left (abs_sum_le_sum_abs _ _) qa
         _ ≤ (P : ℝ)⁻¹ * ∑ _z : ZMod P, (1 : ℝ) :=
             mul_le_mul_of_nonneg_left (sum_le_sum fun z _ => hg 0 z)
-              (inv_nonneg.mpr qa)
+              qa
         _ = (P : ℝ)⁻¹ * (P : ℝ) := by
             rw [sum_const, card_univ, ZMod.card P, nsmul_eq_mul, mul_one]
-        _ = 1 := inv_mul_cancel₀ hP_ne
+        _ = 1 := inv_mul_cancel₀ qf.ne'
     have hle : |((P : ℝ) ^ 2)⁻¹ * ∑ y : ZMod P, ∑ r : ZMod P,
           u y * ∏ i : Fin 1, g i (y + c i * r)| ≤
         |(P : ℝ)⁻¹ * ∑ y : ZMod P, u y| := by
@@ -160,9 +130,8 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
     rw [hrhs, ← sum_mul_sum]
     ring
   | n + 1, u, g, hg, c, hc => by
-    have qf : 0 < (P : ℝ) := Nat.cast_pos.mpr (NeZero.pos P)
-    have qa : 0 ≤ (P : ℝ) := qf.le
-    have qc : 0 < (Fintype.card (ZMod P) : ℝ) := by rwa [ZMod.card P]
+    have qa : 0 ≤ (P : ℝ)⁻¹ := by positivity
+    have qc : 0 < (Fintype.card (ZMod P) : ℝ) := by rw [ZMod.card]; exact_mod_cast NeZero.pos P
     let cL : ZMod P := c (Fin.last (n + 1))
     have hcL : cL ≠ 0 := hc (Fin.last (n + 1))
     let gL : ZMod P → ℝ := g (Fin.last (n + 1))
@@ -198,13 +167,13 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
       congr 1
       ring
     have wb : |S| ≤ (P : ℝ)⁻¹ * ∑ z : ZMod P, |A z| := by
-      rw [qq, abs_mul, abs_of_nonneg (inv_nonneg.mpr qa)]
-      refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr qa)
+      rw [qq, abs_mul, abs_of_nonneg qa]
+      refine mul_le_mul_of_nonneg_left ?_ qa
       refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun z _ => ?_)
       rw [abs_mul]
       exact mul_le_of_le_one_left (abs_nonneg _) (hg (Fin.last (n + 1)) z)
     have havg : ((P : ℝ)⁻¹ * ∑ z : ZMod P, |A z|) ^ 2 ≤ (P : ℝ)⁻¹ * ∑ z : ZMod P, (A z) ^ 2 := by
-      have h0 := ad qc (fun z => |A z|)
+      have h0 := ae qc even_two fun z => |A z|
       simpa only [ZMod.card P, sq_abs] using h0
     have qs : |S| ^ 2 ≤ (P : ℝ)⁻¹ * ∑ z : ZMod P, (A z) ^ 2 :=
       (pow_le_pow_left₀ (abs_nonneg S) wb 2).trans havg
@@ -269,7 +238,7 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
       rw [mul_sum]
     have qs' : |S| ^ 2 ≤ (P : ℝ)⁻¹ * ∑ t : ZMod P, Xt t := qs.trans_eq qg
     have qk : |S| ^ 2 ≤ (P : ℝ)⁻¹ * ∑ t : ZMod P, |Xt t| := by
-      refine qs'.trans (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr qa))
+      refine qs'.trans (mul_le_mul_of_nonneg_left ?_ qa)
       exact sum_le_sum fun t _ => le_abs_self (Xt t)
     have qp : |S| ^ (2 ^ (n + 2)) ≤ ((P : ℝ)⁻¹ * ∑ t : ZMod P, |Xt t|) ^ (2 ^ (n + 1)) := by
       rw [pow_succ', pow_mul]
@@ -277,7 +246,7 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
     have qv :
         ((P : ℝ)⁻¹ * ∑ t : ZMod P, |Xt t|) ^ (2 ^ (n + 1)) ≤
           (P : ℝ)⁻¹ * ∑ t : ZMod P, |Xt t| ^ (2 ^ (n + 1)) := by
-      have h0 := ae qc (n + 1) (fun t => |Xt t|) (fun t => abs_nonneg _)
+      have h0 := ae qc (Nat.even_pow.2 ⟨even_two, n.succ_ne_zero⟩) fun t => |Xt t|
       simpa only [ZMod.card P] using h0
     have hih :
         (P : ℝ)⁻¹ * ∑ t : ZMod P, |Xt t| ^ (2 ^ (n + 1)) ≤
@@ -285,7 +254,7 @@ theorem gg {P : ℕ} [NeZero P] [Fact P.Prime] :
             ((P : ℝ) ^ (n + 2))⁻¹ * ∑ x : ZMod P, ∑ h : Fin (n + 1) → ZMod P,
               ∏ ω : Fin (n + 1) → Bool,
                 ut t (x + ∑ i : Fin (n + 1), if ω i then h i else 0) := by
-      refine mul_le_mul_of_nonneg_left (sum_le_sum fun t _ => ?_) (inv_nonneg.mpr qa)
+      refine mul_le_mul_of_nonneg_left (sum_le_sum fun t _ => ?_) qa
       have hgt : ∀ i z, |gt t i z| ≤ 1 := fun i z => by
         dsimp only [gt]
         rw [abs_mul]
@@ -616,4 +585,4 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H3
   refine bound.trans_eq ?_
   simp only [qe]
   repeat' apply sum_congr rfl <;> intro _ _
-  simp only [add_assoc, add_left_comm, add_comm, mul_assoc, mul_left_comm, mul_comm]
+  simp only [add_assoc, add_left_comm, add_comm, mul_assoc, mul_left_comm]

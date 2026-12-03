@@ -19,14 +19,9 @@ theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H2_R2.H2 := by
   have hm1' : (1:ℝ) ≤ m := by exact_mod_cast hm1
   have hpos : (0:ℝ) < m := by linarith
   have hsplit : (m:ℝ) ^ (1 + η) = m * (m:ℝ) ^ η := by rw [Real.rpow_add hpos, Real.rpow_one]
-  have h1 : Real.log 4 + |Real.log C| + 1 ≤ c * (m:ℝ) ^ η := by
-    first
-    | exact (div_le_iff₀' hc).mp hm
-    | exact (div_le_iff' hc).mp hm
-    | (have := mul_le_mul_of_nonneg_left hm hc.le; rwa [mul_div_cancel₀ _ hc.ne'] at this)
+  have h1 : Real.log 4 + |Real.log C| + 1 ≤ c * (m:ℝ) ^ η := (div_le_iff₀' hc).mp hm
   have h2 : Real.log C ≤ |Real.log C| := le_abs_self _
   have h3 : 0 ≤ |Real.log C| := abs_nonneg _
-  have hl4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
   have hkey : (m:ℝ) * Real.log 4 + Real.log C ≤ c * (m:ℝ) ^ (1 + η) := by
     rw [hsplit]
     nlinarith [mul_le_mul_of_nonneg_left h1 hpos.le, mul_nonneg (sub_nonneg.mpr hm1') h3]

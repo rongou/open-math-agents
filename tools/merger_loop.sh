@@ -705,10 +705,20 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
 # site_hold_save <pr> <head> <worker dir>: after a worker, the wait before the site is asked again about a head that
 # verdict_one.sh held for an earlier site receipt (or, live switch on, for no trusted answer): OMA_SITE_YIELD_RECHECK
 # seconds (600) at the first hold, doubled at each hold of the same head up to OMA_SITE_YIELD_RECHECK_MAX (3600).
+# Held because the site answered 429 (its rate limit: the answer is unknown, not a receipt): asked again in
+# OMA_SITE_YIELD_BUSY_RECHECK seconds (60, plus up to 30 at random), and the count of holds does not grow.
 # Any other outcome forgets the head's wait.
 site_hold_save() {
   local f="$ROOT/sitehold/$2" n=0 base=${OMA_SITE_YIELD_RECHECK:-600} max=${OMA_SITE_YIELD_RECHECK_MAX:-3600} wait p t
-  if [[ -e $3/order_hold.flag ]] && grep -q '^held: site receipt ' "$3/log.txt" 2>/dev/null; then
+  local busy=${OMA_SITE_YIELD_BUSY_RECHECK:-60}
+  if [[ -e $3/order_hold.flag ]] && grep -q '^held: site receipt check busy ' "$3/log.txt" 2>/dev/null; then
+    [[ $busy =~ ^[0-9]{1,4}$ ]] || busy=60
+    { [[ -r $f ]] && read -r p n t < "$f"; } 2>/dev/null && [[ $n =~ ^[0-9]{1,4}$ ]] || n=0
+    wait=$(( busy + RANDOM % 31 ))
+    mkdir -p "$ROOT/sitehold" && printf '%s %s %s\n' "$1" "$n" "$(( $(date -u +%s) + wait ))" > "$f.tmp" &&
+      mv -f "$f.tmp" "$f" || rm -f "$f.tmp"
+    echo "$(date -u +%H:%M:%S) #$1: the site answered 429 (rate limited), asked again in ${wait}s" >> "$ROOT/vlog.txt"
+  elif [[ -e $3/order_hold.flag ]] && grep -q '^held: site receipt ' "$3/log.txt" 2>/dev/null; then
     [[ $base =~ ^[0-9]{1,5}$ ]] || base=600; [[ $max =~ ^[0-9]{1,6}$ ]] || max=3600
     read -r p n t < "$f" 2>/dev/null && [[ $n =~ ^[1-9][0-9]{0,3}$ ]] || n=0
     (( n < 1000 )) && n=$(( n + 1 ))
@@ -732,7 +742,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   if [[ -e "$ROOT/sitehold/$SHA" ]] && declare -F site_yield_on >/dev/null &&
      site_yield_on "$ROOT/base/.github/merger-site-yield" &&
      read -r SHP SHN SHT < "$ROOT/sitehold/$SHA" 2>/dev/null &&
-     [[ $SHP =~ ^[1-9][0-9]{0,11}$ && $SHN =~ ^[1-9][0-9]{0,3}$ && $SHT =~ ^[1-9][0-9]{9}$ ]] &&
+     [[ $SHP =~ ^[1-9][0-9]{0,11}$ && $SHN =~ ^[0-9]{1,4}$ && $SHT =~ ^[1-9][0-9]{9}$ ]] &&
      (( $(date -u +%s) < SHT )); then
     echo "$(date -u +%H:%M:%S) #$SHP run $ID.$ATT: held for an earlier site receipt (hold $SHN), asked again in $(( SHT - $(date -u +%s) ))s, no verdict yet" >> "$ROOT/vlog.txt"
     rm -f "$ROOT/done/$ID.$ATT"; return 0

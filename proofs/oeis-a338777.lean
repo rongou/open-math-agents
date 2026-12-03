@@ -4,7 +4,14 @@ import OMAStatements.S_oeis_a338777
 -- sqrt(2n) and divides m(m - 2n), which GB excludes. Goldbach follows (4 = 2 + 2).
 open OMA.S_oeis_a338777 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a338777.main := by
-  have P : ∀ n, 3 ≤ n → a n ≠ 1 → ∃ m ∈ GB (2 * n), (∀ p ∈ GB (2 * n), p ≤ m) ∧ (2 * n - m).Prime ∧ m.Prime ∧ (2 * n - m) + m = 2 * n := fun n hn ha => by
+  refine (and_iff_left_of_imp ?d).2 ?_
+  case d =>
+    rintro P hall m hm ⟨k, hk⟩
+    by_cases h4 : m = 4
+    · exact ⟨2, 2, Nat.prime_two, Nat.prime_two, by omega⟩
+    obtain ⟨x, _, _, hx, hy, _⟩ := P k (by omega) (hall k (by omega))
+    exact ⟨2 * k - x, x, hx, hy, by omega⟩
+  · intro n hn ha
     have hne : (GB (2 * n)).Nonempty := Finset.nonempty_iff_ne_empty.2 fun h => ha (by simp [a, h])
     refine ⟨_, Finset.max'_mem _ hne, fun p => Finset.le_max' _ p, ?_⟩
     have hm := Finset.max'_mem _ hne
@@ -16,8 +23,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a338777.main := by
       omega
     · rw [show (m : ℤ) - ((2 * n : ℕ) : ℤ) = -((2 * n - m : ℕ) : ℤ) by omega]
       exact ((Int.natCast_dvd_natCast.2 (Nat.minFac_dvd _)).neg_right).mul_left _
-  refine ⟨P, fun hall m hm ⟨k, hk⟩ => ?_⟩
-  by_cases h4 : m = 4
-  · exact ⟨2, 2, Nat.prime_two, Nat.prime_two, by omega⟩
-  obtain ⟨x, _, _, hx, hy, _⟩ := P k (by omega) (hall k (by omega))
-  exact ⟨2 * k - x, x, hx, hy, by omega⟩

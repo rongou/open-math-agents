@@ -1,15 +1,11 @@
 import OMAStatements.S_oeis_a359807
 
 /-!
+# oeis-a359807
 
-Complete proof by @frido22, linked from merged statement PR #21410:
+Shortened from the previously accepted proof by removing declarations it does not use.
+
 https://github.com/frido22/open-math-agents/blob/d8a293c1b77bd7ed404c812cc4b049306df86240/proofs/oeis-a359807.lean
-This port retains the mathematical source unchanged and adds provenance credit.
-The underlying sequences are due to Neal Gersh Tolunsky and Ivan Neretin.
-
-The candidate values are the increasing events B(0)=0, B(i+1)=term(i)+i+1.
-A gap of size d between events creates d-1 unit gaps and then a gap of size d+1.
-This derives Ivan Neretin’s substitution from Neal Gersh Tolunsky’s recurrence.
 Source: https://oeis.org/A359807 and https://oeis.org/A272729.
 -/
 
@@ -191,35 +187,6 @@ private lemma start_eq (i : ℕ) : start i = event i := by
     calc start (i+1) = start i + runLength i := Finset.sum_range_succ _ _
          _ = _ := by rw [ih, run_eq, event_add_gap]
 
-/-- The successive words in Neretin's trajectory, starting from the single letter 1. -/
-def generation : ℕ → List ℕ
-  | 0 => [1]
-  | k+1 => (generation k).flatMap substLetter
-
-def generationStart : ℕ → ℕ
-  | 0 => 0
-  | k+1 => generationStart k + (generation k).length
-
-private lemma consume (w : List ℕ) (n : ℕ) (tail : List ℕ) (h : unread n = w ++ tail) :
-    (List.range' n w.length).map runLength = w ∧ unread (n+w.length) = tail ++ w.flatMap substLetter := by
-  induction w generalizing n tail with
-  | nil => simpa using h
-  | cons x xs ih =>
-    have hx : runLength n = x := by rw [runLength, h]; rfl
-    have next : unread (n+1) = xs ++ (tail ++ substLetter x) := by
-      simp [unread, h, List.append_assoc]
-    obtain ⟨read, left⟩ := ih (n+1) (tail ++ substLetter x) next
-    refine ⟨?_, ?_⟩
-    · simp only [List.length_cons, List.range'_succ, List.map_cons, hx, read]
-    · simpa [List.append_assoc, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using left
-
-private lemma generation_ready (k : ℕ) : unread (generationStart k) = generation k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have h := (consume (generation k) (generationStart k) [] (by simpa using ih)).2
-    simpa [generationStart, generation] using h
-
 end OMA.Tolunsky
 
 open OMA.Tolunsky
@@ -235,4 +202,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a359807.main := by
     refine ⟨event i, ?_⟩
     rw [start_eq]
     exact (phase i _).mpr ⟨le_rfl, grows i⟩
-

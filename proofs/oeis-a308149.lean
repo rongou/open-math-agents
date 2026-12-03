@@ -9,11 +9,9 @@ import OMAStatements.S_oeis_a308149
 -- The trajectories of 5 and of 32 enter P at once and never return, so no trajectory contains
 -- both 5 and 32. The numbers 1..16 outside P reach 5 in at most 14 steps.
 
-namespace H15A308149
-
 open OMA.S_oeis_a308149
 
-def inP (x : ℕ) : Prop := x = 1 ∨ x = 2 ∨ x = 4 ∨ x = 8 ∨ x = 16
+noncomputable def inP (x : ℕ) : Prop := x = 1 ∨ x = 2 ∨ x = 4 ∨ x = 8 ∨ x = 16
 
 theorem T_inP (x : ℕ) (h : inP x) : inP (T x) := by
   unfold inP at h
@@ -120,28 +118,26 @@ theorem small (n : ℕ) (h1 : 1 ≤ n) (h16 : n ≤ 16) : inP n ∨ InTraj n 5 :
   · right; exact ⟨12, by decide⟩
   · left; decide
 
-end H15A308149
-
 open OMA.S_oeis_a308149 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a308149.main := by
-  have h5 : ¬ H15A308149.inP 5 := by unfold H15A308149.inP; decide
-  have h32 : ¬ H15A308149.inP 32 := by unfold H15A308149.inP; decide
+  have h5 : ¬ inP 5 := by unfold inP; decide
+  have h32 : ¬ inP 32 := by unfold inP; decide
   refine ⟨?_, ?_⟩
   · ext n
     constructor
     · rintro ⟨h1, hn5, h16⟩
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-      rcases H15A308149.small n h1 h16 with h | h
-      · unfold H15A308149.inP at h
+      rcases small n h1 h16 with h | h
+      · unfold inP at h
         exact h
       · exact absurd h hn5
     · intro hn
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn
-      have hP : H15A308149.inP n := by
-        unfold H15A308149.inP
+      have hP : inP n := by
+        unfold inP
         exact hn
       show 1 ≤ n ∧ ¬ InTraj n 5 ∧ n ≤ 16
-      exact ⟨by omega, H15A308149.notTraj_of_inP n 5 hP h5, by omega⟩
+      exact ⟨by omega, notTraj_of_inP n 5 hP h5, by omega⟩
   · intro hC
     ext n
     constructor
@@ -149,16 +145,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308149.main := by
       show 1 ≤ n ∧ InTraj n 32
       refine ⟨h1, ?_⟩
       obtain ⟨k, hk⟩ := hC n h1
-      have hnP : ¬ H15A308149.inP n := by
-        unfold H15A308149.inP
+      have hnP : ¬ inP n := by
+        unfold inP
         omega
-      rcases H15A308149.reach k n hk hnP with h | h
+      rcases reach k n hk hnP with h | h
       · exact absurd h hn5
       · exact h
     · rintro ⟨h1, hn32⟩
       show 1 ≤ n ∧ ¬ InTraj n 5 ∧ 16 < n
-      refine ⟨h1, H15A308149.excl n hn32, ?_⟩
+      refine ⟨h1, excl n hn32, ?_⟩
       by_contra hle
-      rcases H15A308149.small n h1 (by omega) with h | h
-      · exact H15A308149.notTraj_of_inP n 32 h h32 hn32
-      · exact H15A308149.excl n hn32 h
+      rcases small n h1 (by omega) with h | h
+      · exact notTraj_of_inP n 32 h h32 hn32
+      · exact excl n hn32 h

@@ -5,11 +5,13 @@ Finite differences make the eventual Euler period uniform in the Stirling index.
 namespace Deldor14.Semiorders
 open OMA.S_oeis_a006531 Finset
 
-private def delta {R : Type*} [CommRing R] (f : ℕ → R) : ℕ → ℕ → R
+variable {R : Type*} [CommRing R]
+
+private def delta (f : ℕ → R) : ℕ → ℕ → R
   | 0,t => f t
   | k+1,t => delta f k (t+1) - delta f k t
 
-private theorem deltaLinear {R : Type*} [CommRing R] (f : ℕ → R) (k t : ℕ) :
+private theorem deltaLinear (f : ℕ → R) (k t : ℕ) :
     delta (fun i => (i:R)*f i) (k+1) t =
     ((t:R)+k+1)*delta f (k+1) t+((k:R)+1)*delta f k t := by
   induction k generalizing t with
@@ -20,25 +22,25 @@ private theorem deltaLinear {R : Type*} [CommRing R] (f : ℕ → R) (k t : ℕ)
     simp only [delta,Nat.cast_succ]
     ring
 
-private theorem deltaOne {R : Type*} [CommRing R] (k t : ℕ) :
+private theorem deltaOne (k t : ℕ) :
     delta (fun _ => (1:R)) (k+1) t=0 := by
   induction k generalizing t with
   | zero => simp [delta]
   | succ k ih => rw [delta,ih,ih,sub_self]
 
-private theorem deltaStirling (R : Type*) [CommRing R] (n k : ℕ) :
-    delta (fun i : ℕ => (i:R)^n) k 0 = (k.factorial:R)*(Nat.stirlingSecond n k:R) := by
+private theorem deltaStirling (n k : ℕ) :
+    delta (fun i : ℕ => (i:R)^n) k 0 = (k.factorial:R)*(stirling2 n k:R) := by
   induction n generalizing k with
   | zero =>
     cases k with
-    | zero => simp [delta]
-    | succ k => simpa only [pow_zero,Nat.stirlingSecond_zero_succ,Nat.cast_zero,mul_zero] using deltaOne (R:=R) k 0
+    | zero => simp [delta, stirling2]
+    | succ k => simpa only [pow_zero,stirling2,Nat.cast_zero,mul_zero] using deltaOne (R:=R) k 0
   | succ n ih =>
     cases k with
-    | zero => simp [delta,Nat.stirlingSecond_succ_zero]
+    | zero => simp [delta,stirling2]
     | succ k =>
       simp only [pow_succ']
-      rw [deltaLinear,ih,ih,Nat.stirlingSecond_succ_succ,Nat.factorial_succ]
+      rw [deltaLinear,ih,ih,stirling2,Nat.factorial_succ]
       push_cast
       ring
 
@@ -66,22 +68,14 @@ private theorem powers (m : ℕ) : ∀ n ≥ m, ∀ x T : ℕ,
        ihb n ((Nat.le_mul_of_pos_left _ (by omega)).trans hn) x T
         ((Nat.totient_dvd_of_dvd (dvd_mul_left b a)).trans d)⟩
 
-private theorem stirling_eq (n k : ℕ) : stirling2 n k=Nat.stirlingSecond n k := by
-  induction n generalizing k with
-  | zero => cases k <;> rfl
-  | succ n ih =>
-    cases k with
-    | zero => rfl
-    | succ k => simp [stirling2,Nat.stirlingSecond,ih,add_comm]
-
 private def summand (m n k : ℕ) : ZMod m :=
-  (-1)^(n+k) * ((catalan k : ZMod m)*((k.factorial:ZMod m)*(Nat.stirlingSecond n k:ZMod m)))
+  (-1)^(n+k) * ((catalan k : ZMod m)*((k.factorial:ZMod m)*(stirling2 n k:ZMod m)))
 
 private theorem cut (m n : ℕ) (hm : 0 < m) (hn : m ≤ n + 1) :
     (a n : ZMod m)=∑ k ∈ range m,summand m n k := by
   unfold a
   push_cast
-  simp only [stirling_eq,mul_assoc]
+  simp only [mul_assoc]
   change (∑ k ∈ range (n+1),summand m n k)=_
   rw [show n+1=m+(n+1-m) by omega,sum_range_add]
   apply add_eq_left.mpr

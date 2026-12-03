@@ -5,14 +5,6 @@ open Finset
 
 namespace OMA.TRI
 
-theorem sum_Icc_range (a b : ℕ) (f : ℕ → ℕ) :
-    ∑ i ∈ Icc a b, f i = ∑ t ∈ range (b + 1 - a), f (a + t) := by
-  have h : Icc a b = Ico a (b + 1) := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
-  rw [h, Finset.sum_Ico_eq_sum_range]
-
 def P3 (m : ℕ) : ℕ := ∑ j ∈ Icc 1 (m / 3), ((m - j) / 2 + 1 - j)
 
 theorem P3_shift (m : ℕ) : P3 (m + 6) = P3 m + m + 3 := by
@@ -45,30 +37,6 @@ theorem P3_f (m : ℕ) : 12 * (P3 m : ℤ) = (m : ℤ) ^ 2 + E6 m := by
       rw [P3_shift, e]
       push_cast
       linarith
-
-def PA (m : ℕ) : ℕ := ∑ u ∈ Icc 1 (m / 3), ((m - u) / 2 + 1 - u) * u
-
-theorem two_sum (m : ℕ) : 2 * ∑ k ∈ Icc 1 m, k = m * (m + 1) := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_Icc_succ_top (by omega), mul_add, ih]; ring
-
-theorem PA_shift (n : ℕ) :
-    PA (n + 6) = PA n + 3 * ∑ k ∈ Icc 1 (n / 3), k
-      + ((n + 6 - (n / 3 + 1)) / 2 + 1 - (n / 3 + 1)) * (n / 3 + 1)
-      + ((n + 6 - (n / 3 + 1 + 1)) / 2 + 1 - (n / 3 + 1 + 1)) * (n / 3 + 1 + 1) := by
-  unfold PA
-  rw [show (n + 6) / 3 = n / 3 + 1 + 1 by omega,
-    Finset.sum_Icc_succ_top (show 1 ≤ n / 3 + 1 + 1 by omega),
-    Finset.sum_Icc_succ_top (show 1 ≤ n / 3 + 1 by omega)]
-  have key : ∑ k ∈ Icc 1 (n / 3), ((n + 6 - k) / 2 + 1 - k) * k
-      = ∑ k ∈ Icc 1 (n / 3), ((n - k) / 2 + 1 - k) * k + 3 * ∑ k ∈ Icc 1 (n / 3), k := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_Icc] at hk
-    have h1 : (n + 6 - k) / 2 + 1 - k = (n - k) / 2 + 1 - k + 3 := by omega
-    rw [h1]; ring
-  rw [key]
 
 def Ex (n : ℕ) : ℕ := if n % 2 = 0 then n / 4 else 0
 

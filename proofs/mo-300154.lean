@@ -74,18 +74,16 @@ lemma lower (s : ℝ) (X : Matrix (Fin 4) (Fin 4) ℂ) (hX : Feasible Ad ad X) :
   · rw [abs_of_nonneg hs]; nlinarith
   · rw [abs_of_neg hs]; nlinarith
 
-lemma isLeast (s : ℝ) : IsLeast {r : ℝ | ∃ X, Feasible Ad ad X ∧
-    (Cmat 4 1 0 s * X).trace.re = r} (1 - |s|) := by
-  refine ⟨⟨XX s, XX_feas s, XX_obj s⟩, ?_⟩
-  rintro r ⟨X, hX, rfl⟩
-  exact lower s X hX
-
 end OMA.P_mo_300154
 
+open OMA.P_mo_300154 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300154.main) := by
   intro h
-  have hc := h 1 4 4 le_rfl le_rfl 0 OMA.P_mo_300154.Ad OMA.P_mo_300154.ad
-    OMA.P_mo_300154.Ad_herm (fun s => 1 - |s|) OMA.P_mo_300154.isLeast
+  have hc := h 1 4 4 le_rfl le_rfl 0 Ad ad Ad_herm (fun s => 1 - |s|) (fun s => by
+    refine ⟨⟨XX s, XX_feas s, XX_obj s⟩, ?_⟩
+    rintro r ⟨X, hX, rfl⟩
+    exact lower s X hX)
+  have half : (0:ℝ) ≤ 1/2 := by norm_num
   have := hc.2 (Set.mem_univ (1 : ℝ)) (Set.mem_univ (-1 : ℝ))
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    half half (by norm_num)
   norm_num at this

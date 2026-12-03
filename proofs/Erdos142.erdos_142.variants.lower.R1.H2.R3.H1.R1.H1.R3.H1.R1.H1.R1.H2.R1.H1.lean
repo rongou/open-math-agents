@@ -229,53 +229,6 @@ lemma additive_energy_cauchy_schwarz (A : Finset ℕ) :
 
 /-- Block-partition Erdős–Turán bound: any `k`-AP-free `S ⊆ Icc 1 N` (`k ≥ 2`) satisfies
 `k * |S| ≤ (k - 1) * (N + k - 1)`. -/
-lemma k_ap_free_block_bound (k N : ℕ) (hk : 2 ≤ k) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
-    k * S.card ≤ (k - 1) * (N + k - 1) := by
-  have hno := (apFree_iff_nat (by omega : 1 < k)).mp hfree
-  let m : ℕ := (N + k - 1) / k
-  have hm_ge : N ≤ m * k := by
-    have hdiv := Nat.div_add_mod (N + k - 1) k
-    have hmul : k * ((N + k - 1) / k) = m * k := by dsimp only [m]; ring
-    have hmod : (N + k - 1) % k < k := Nat.mod_lt _ (by omega)
-    omega
-  have hm_le : m * k ≤ N + k - 1 := by
-    dsimp only [m]; exact Nat.div_mul_le_self (N + k - 1) k
-  let B : ℕ → Finset ℕ := fun j => Finset.Icc (j * k + 1) ((j + 1) * k)
-  have hcov : S ⊆ (Finset.range m).biUnion (fun j => S ∩ B j) := by
-    intro x hx
-    have hxI := Finset.mem_Icc.mp (hS hx)
-    have hjlt : (x - 1) / k < m := by
-      rw [Nat.div_lt_iff_lt_mul (by omega : 0 < k)]
-      omega
-    refine Finset.mem_biUnion.mpr ⟨(x - 1) / k, Finset.mem_range.mpr hjlt, Finset.mem_inter.mpr ⟨hx, ?_⟩⟩
-    refine Finset.mem_Icc.mpr ?_
-    have hdm := Nat.div_add_mod (x - 1) k
-    have hmul : k * ((x - 1) / k) = ((x - 1) / k) * k := mul_comm _ _
-    have hmul1 : ((x - 1) / k + 1) * k = ((x - 1) / k) * k + k := by ring
-    have hmlt := Nat.mod_lt (x - 1) (by omega : 0 < k)
-    constructor <;> omega
-  have hblk : ∀ j ∈ Finset.range m, (S ∩ B j).card ≤ k - 1 := by
-    intro j _
-    by_contra hlt
-    have hgt : k ≤ (S ∩ B j).card := by omega
-    have hBk : (B j).card = k := by
-      dsimp only [B]; rw [Nat.card_Icc]
-      have hmul : (j + 1) * k = j * k + k := by ring
-      omega
-    have hsub : B j ⊆ S ∩ B j :=
-      (Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)).symm.subset
-    have hBS : B j ⊆ S := hsub.trans Finset.inter_subset_left
-    exact hno ⟨j * k + 1, 1, by omega, fun i hi =>
-      hBS (Finset.mem_Icc.mpr ⟨by omega, by nlinarith⟩)⟩
-  have hScard : S.card ≤ m * (k - 1) := by
-    calc S.card ≤ ((Finset.range m).biUnion (fun j => S ∩ B j)).card := Finset.card_le_card hcov
-      _ ≤ ∑ j ∈ Finset.range m, (S ∩ B j).card := Finset.card_biUnion_le
-      _ ≤ ∑ _j ∈ Finset.range m, (k - 1) := Finset.sum_le_sum hblk
-      _ = m * (k - 1) := by simp
-  nlinarith
-
-/-- Subadditivity of the Erdős–Turán function `r k (m + n) ≤ r k m + r k n` (`k ≥ 2`). -/
 lemma r_subadd (k m n : ℕ) (hk : 2 ≤ k) :
     Erdos142.r k (m + n) ≤ Erdos142.r k m + Erdos142.r k n := by
   have hk1 : 1 < k := by omega

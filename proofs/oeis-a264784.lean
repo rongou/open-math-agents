@@ -45,8 +45,6 @@ def isBal (l : List Bool) : Prop := ∀ i, i ≤ l.length → 0 ≤ bal (l.take 
 /-- The value of a word read as a binary number, most significant digit first. -/
 def val (l : List Bool) : ℕ := Nat.ofDigits 2 (l.reverse.map (fun b => b.toNat))
 
-lemma bal_nil : bal [] = 0 := by simp [bal]
-
 lemma bal_append_false (l : List Bool) : bal (l ++ [false]) = bal l + 1 := by
   have h1 : (l ++ [false]).count false = l.count false + 1 := by simp
   have h2 : (l ++ [false]).count true = l.count true := by simp
@@ -125,16 +123,6 @@ lemma count_ge {l : List Bool} (h : isBal l) : l.count true ≤ l.count false :=
 /-! ### The value function -/
 
 lemma val_nil : val [] = 0 := by simp [val]
-
-lemma map_cond_toNat (l : List Bool) :
-    l.map (fun b => bif b then 1 else 0) = l.map (fun b => b.toNat) := by
-  apply List.map_congr_left
-  intro b _
-  cases b <;> rfl
-
-lemma val_bits (n : ℕ) : val ((Nat.bits n).reverse) = n := by
-  unfold val
-  rw [List.reverse_reverse, ← map_cond_toNat, ← Nat.digits_two_eq_bits, Nat.ofDigits_digits]
 
 lemma val_append (l₁ l₂ : List Bool) :
     val (l₁ ++ l₂) = val l₁ * 2 ^ l₂.length + val l₂ := by
@@ -217,10 +205,6 @@ lemma bits_ne_nil (n : ℕ) (hn : 1 ≤ n) : Nat.bits n ≠ [] := by
   rw [h] at h1
   simp at h1
   omega
-
-lemma w_zero : w 0 = [] := by simp [w]
-
-lemma w_one : w 1 = [] := by simp [w]
 
 lemma w_two_mul (n : ℕ) (hn : 1 ≤ n) : w (2 * n) = w n ++ [false] := by
   have hb : Nat.bits n ≠ [] := bits_ne_nil n hn
@@ -372,13 +356,6 @@ lemma b_eq_zero_iff (n : ℕ) (hn : 1 ≤ n) : b n = 0 ↔ ¬ isBal (w n) := by
   · simp [h]
   · simp [h]
 
-lemma b_eq_pow (n : ℕ) (hn : 1 ≤ n) (h : isBal (w n)) :
-    b n = 2 ^ ((w n).count false - (w n).count true) := by
-  rw [b_eq_ev n hn, ev, if_pos h]
-
-
-/-! ### Levels: `n` in `[2^k, 2^(k+1))` -/
-
 lemma size_two_pow_add (k r : ℕ) (hr : r < 2 ^ k) : (2 ^ k + r).size = k + 1 := by
   apply le_antisymm
   · have hlt : 2 ^ k + r < 2 ^ (k + 1) := by
@@ -412,30 +389,7 @@ lemma w_val_eq (k : ℕ) (l : List Bool) (hl : l.length = k) : w (2 ^ k + val l)
   · rw [w_length_level k (val l) hv, hl]
   · rw [val_w_level k (val l) hv]
 
-lemma w_injOn_level (k r₁ r₂ : ℕ) (h₁ : r₁ < 2 ^ k) (h₂ : r₂ < 2 ^ k)
-    (h : w (2 ^ k + r₁) = w (2 ^ k + r₂)) : r₁ = r₂ := by
-  have := congrArg val h
-  rwa [val_w_level k r₁ h₁, val_w_level k r₂ h₂] at this
-
-lemma b_level (k r : ℕ) (hr : r < 2 ^ k) :
-    b (2 ^ k + r) = 0 ↔ ¬ isBal (w (2 ^ k + r)) :=
-  b_eq_zero_iff _ (by
-    have h2 : 0 < 2 ^ k := by positivity
-    omega)
-
-
-/-! ### Appending chains of equal steps -/
-
 def isDyck (l : List Bool) : Prop := isBal l ∧ bal l = 0
-
-lemma bal_append_replicate_false (l : List Bool) (j : ℕ) :
-    bal (l ++ List.replicate j false) = bal l + j := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [List.replicate_succ', ← List.append_assoc, bal_append_false, ih]
-    push_cast
-    ring
 
 lemma bal_append_replicate_true (l : List Bool) (j : ℕ) :
     bal (l ++ List.replicate j true) = bal l - j := by
@@ -676,11 +630,6 @@ lemma toSteps_ofSteps (s : List DyckStep) : toSteps (ofSteps s) = s := by
   | nil => rfl
   | cons x t ih => cases x <;> simp [toSteps, ofSteps, ih]
 
-lemma length_toSteps (l : List Bool) : (toSteps l).length = l.length := by
-  induction l with
-  | nil => rfl
-  | cons x t ih => cases x <;> simp [toSteps, ih]
-
 lemma length_ofSteps (s : List DyckStep) : (ofSteps s).length = s.length := by
   induction s with
   | nil => rfl
@@ -695,16 +644,6 @@ lemma count_D_toSteps (l : List Bool) : (toSteps l).count DyckStep.D = l.count t
   induction l with
   | nil => rfl
   | cons x t ih => cases x <;> simp [toSteps, ih]
-
-lemma count_U_ofSteps (s : List DyckStep) : (ofSteps s).count false = s.count DyckStep.U := by
-  induction s with
-  | nil => rfl
-  | cons x t ih => cases x <;> simp [ofSteps, ih]
-
-lemma count_D_ofSteps (s : List DyckStep) : (ofSteps s).count true = s.count DyckStep.D := by
-  induction s with
-  | nil => rfl
-  | cons x t ih => cases x <;> simp [ofSteps, ih]
 
 lemma take_toSteps (l : List Bool) (i : ℕ) : (toSteps l).take i = toSteps (l.take i) := by
   induction l generalizing i with
@@ -793,23 +732,6 @@ lemma card_dyckBool (m : ℕ) :
 
 
 /-! ### Counting the starts of one level -/
-
-lemma count_false_append_false (l : List Bool) :
-    (l ++ [false]).count false = l.count false + 1 := by
-  rw [List.count_append]
-  simp
-
-lemma count_true_append_false (l : List Bool) : (l ++ [false]).count true = l.count true := by
-  rw [List.count_append]
-  simp
-
-lemma count_false_append_true (l : List Bool) : (l ++ [true]).count false = l.count false := by
-  rw [List.count_append]
-  simp
-
-lemma count_true_append_true (l : List Bool) : (l ++ [true]).count true = l.count true + 1 := by
-  rw [List.count_append]
-  simp
 
 lemma count_false_replicate_true (j : ℕ) : (List.replicate j true).count false = 0 := by
   rw [List.count_replicate]
@@ -1361,23 +1283,6 @@ lemma isStart_iff_startInLevel (K r : ℕ) (hr : 1 ≤ r) (hrK : r < 2 ^ K) :
     intro hb
     exact ((b_eq_zero_iff _ hprev).mp hb) h2'
 
-lemma mem_sLevel_of (K r : ℕ) (h : StartInLevel K r) : r ∈ sLevel K :=
-  mem_sLevel.mpr ⟨h.2.1, h⟩
-
-lemma sLevel_max_mem (k : ℕ) (hk : 1 ≤ k) : val (alt k) + 1 ∈ sLevel k := by
-  have hlt : val (alt k) + 1 < 2 ^ k := val_alt_lt k hk
-  refine mem_sLevel.mpr ⟨hlt, ⟨by omega, hlt, ?_, ?_⟩⟩
-  · have hsub : 2 ^ k + (val (alt k) + 1 - 1) = 2 ^ k + val (alt k) := by omega
-    rw [hsub, w_val_eq k (alt k) (length_alt k)]
-    exact isBal_alt k
-  · intro hbal
-    have hlt2 : val (alt k) + 1 < 2 ^ k := val_alt_lt k hk
-    have hlen : (w (2 ^ k + (val (alt k) + 1))).length = k := w_length_level k _ hlt2
-    have hval : val (w (2 ^ k + (val (alt k) + 1))) = val (alt k) + 1 := val_w_level k _ hlt2
-    have := val_le_alt hlen hbal
-    rw [hval] at this
-    omega
-
 lemma StartInLevel.decomp {k r : ℕ} (h : StartInLevel k r) :
     ∃ (u : List Bool) (j : ℕ), isDyck u ∧ j ≤ 1 ∧ u.length + 1 + j = k ∧
       r = val (u ++ [false] ++ List.replicate j true) + 1 :=
@@ -1398,19 +1303,6 @@ lemma sLevel_le_max (k : ℕ) (hk : 1 ≤ k) {r : ℕ} (hr : r ∈ sLevel k) :
     omega
   have hle := val_le_alt hlenw hbal
   omega
-
-lemma sLevel_filter_card (k : ℕ) (hk : 1 ≤ k) :
-    ((sLevel k).filter (fun x => x < val (alt k) + 1)).card = (sLevel k).card - 1 := by
-  have hmem := sLevel_max_mem k hk
-  rw [← Finset.card_erase_of_mem hmem]
-  congr 1
-  ext x
-  simp only [Finset.mem_filter, Finset.mem_erase]
-  constructor
-  · rintro ⟨hx, hlt⟩
-    exact ⟨fun he => by omega, hx⟩
-  · rintro ⟨hne, hx⟩
-    exact ⟨hx, by have := sLevel_le_max k hk hx; omega⟩
 
 /-- All starts of level `K` sit in `[2^K, 2^(K+1))`, as the image of `sLevel K`. -/
 lemma startsBelow_union (K : ℕ) :

@@ -7,7 +7,7 @@ open Classical
 
 /-! ## Step 1: Basic SimpleGraph helpers (degrees, isomorphism invariance, induced subgraphs, disjoint union) -/
 
-private lemma degree_eq_of_iso {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+private lemma x3 {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
     (e : G ≃g H) (v : Fin m) :
     G.degree v = H.degree (e v) := by
   simp only [SimpleGraph.degree, SimpleGraph.neighborFinset, Set.toFinset_card]
@@ -22,36 +22,36 @@ private lemma degree_eq_of_iso {m n : ℕ} {G : SimpleGraph (Fin m)} {H : Simple
     right_inv := fun ⟨u, _⟩ => Subtype.ext (e.apply_symm_apply u)
   }
 
-private lemma isEulerian_iff_of_iso {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+private lemma x4 {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
     (e : G ≃g H) : IsEulerian G ↔ IsEulerian H := by
   constructor
   · intro hG u
-    have hdeg := degree_eq_of_iso e (e.symm u)
+    have hdeg := x3 e (e.symm u)
     rw [e.apply_symm_apply] at hdeg
     rw [← hdeg]
     exact hG (e.symm u)
   · intro hH v
-    rw [degree_eq_of_iso e v]
+    rw [x3 e v]
     exact hH (e v)
 
-private lemma connected_iff_of_iso {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+private lemma x5 {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
     (e : G ≃g H) : G.Connected ↔ H.Connected :=
   ⟨fun h => h.map e.toHom e.surjective, fun h => h.map e.symm.toHom e.symm.surjective⟩
 
 /-- Transport a `SimpleGraph` along a bijection `τ : Fin n ≃ Fin m`. -/
-private def isoOfEquiv {m n : ℕ} (G : SimpleGraph (Fin m)) (τ : Fin n ≃ Fin m) :
+private def x6 {m n : ℕ} (G : SimpleGraph (Fin m)) (τ : Fin n ≃ Fin m) :
     (G.comap τ) ≃g G where
   toEquiv := τ
   map_rel_iff' := Iff.rfl
 
 /-- Graph isomorphism induced by a bijection `τ : Fin m ≃ Fin n` preserving adjacency. -/
-private def mkIso {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+private def x7 {m n : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
     (τ : Fin m ≃ Fin n) (h : ∀ u v, H.Adj (τ u) (τ v) ↔ G.Adj u v) : G ≃g H where
   toEquiv := τ
   map_rel_iff' := h _ _
 
 /-- Disjoint union of simple graphs on `Fin m` and `Fin n`, placed on `Fin (m + n)`. -/
-private def disjUnion {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+private def x8 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
     SimpleGraph (Fin (m + n)) where
   Adj x y :=
     match finSumFinEquiv.symm x, finSumFinEquiv.symm y with
@@ -69,36 +69,36 @@ private def disjUnion {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fi
     · exact G.loopless.irrefl _
     · exact H.loopless.irrefl _⟩
 
-private lemma disjUnion_adj_inl_inl {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x9 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a b : Fin m) :
-    (disjUnion G H).Adj (finSumFinEquiv (Sum.inl a)) (finSumFinEquiv (Sum.inl b)) ↔ G.Adj a b := by
-  simp [disjUnion]
+    (x8 G H).Adj (finSumFinEquiv (Sum.inl a)) (finSumFinEquiv (Sum.inl b)) ↔ G.Adj a b := by
+  simp [x8]
 
-private lemma disjUnion_adj_inr_inr {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x10 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a b : Fin n) :
-    (disjUnion G H).Adj (finSumFinEquiv (Sum.inr a)) (finSumFinEquiv (Sum.inr b)) ↔ H.Adj a b := by
-  simp [disjUnion]
+    (x8 G H).Adj (finSumFinEquiv (Sum.inr a)) (finSumFinEquiv (Sum.inr b)) ↔ H.Adj a b := by
+  simp [x8]
 
-private lemma disjUnion_adj_inl_inr {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x11 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin m) (b : Fin n) :
-    ¬ (disjUnion G H).Adj (finSumFinEquiv (Sum.inl a)) (finSumFinEquiv (Sum.inr b)) := by
-  simp [disjUnion]
+    ¬ (x8 G H).Adj (finSumFinEquiv (Sum.inl a)) (finSumFinEquiv (Sum.inr b)) := by
+  simp [x8]
 
-private lemma disjUnion_adj_inr_inl {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x12 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin n) (b : Fin m) :
-    ¬ (disjUnion G H).Adj (finSumFinEquiv (Sum.inr a)) (finSumFinEquiv (Sum.inl b)) := by
-  simp [disjUnion]
+    ¬ (x8 G H).Adj (finSumFinEquiv (Sum.inr a)) (finSumFinEquiv (Sum.inl b)) := by
+  simp [x8]
 
-private lemma disjUnion_degree_inl {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x13 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin m) :
-    (disjUnion G H).degree (finSumFinEquiv (Sum.inl a)) = G.degree a := by
+    (x8 G H).degree (finSumFinEquiv (Sum.inl a)) = G.degree a := by
   classical
   simp only [SimpleGraph.degree, SimpleGraph.neighborFinset]
   symm
   apply Finset.card_bij (fun b _ => finSumFinEquiv (Sum.inl b))
   · intro b hb
     simp only [Set.mem_toFinset, SimpleGraph.mem_neighborSet] at hb ⊢
-    exact (disjUnion_adj_inl_inl G H a b).mpr hb
+    exact (x9 G H a b).mpr hb
   · intro b1 _ b2 _ heq
     exact Sum.inl.inj (finSumFinEquiv.injective heq)
   · intro y hy
@@ -107,24 +107,24 @@ private lemma disjUnion_degree_inl {m n : ℕ} (G : SimpleGraph (Fin m)) (H : Si
     | inl b =>
       have hy_eq : y = finSumFinEquiv (Sum.inl b) := by
         rw [← hy', Equiv.apply_symm_apply]
-      rw [hy_eq, disjUnion_adj_inl_inl] at hy
+      rw [hy_eq, x9] at hy
       exact ⟨b, by simpa [SimpleGraph.mem_neighborSet] using hy, hy_eq.symm⟩
     | inr b =>
       have hy_eq : y = finSumFinEquiv (Sum.inr b) := by
         rw [← hy', Equiv.apply_symm_apply]
       rw [hy_eq] at hy
-      exact absurd hy (disjUnion_adj_inl_inr G H a b)
+      exact absurd hy (x11 G H a b)
 
-private lemma disjUnion_degree_inr {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x14 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin n) :
-    (disjUnion G H).degree (finSumFinEquiv (Sum.inr a)) = H.degree a := by
+    (x8 G H).degree (finSumFinEquiv (Sum.inr a)) = H.degree a := by
   classical
   simp only [SimpleGraph.degree, SimpleGraph.neighborFinset]
   symm
   apply Finset.card_bij (fun b _ => finSumFinEquiv (Sum.inr b))
   · intro b hb
     simp only [Set.mem_toFinset, SimpleGraph.mem_neighborSet] at hb ⊢
-    exact (disjUnion_adj_inr_inr G H a b).mpr hb
+    exact (x10 G H a b).mpr hb
   · intro b1 _ b2 _ heq
     exact Sum.inr.inj (finSumFinEquiv.injective heq)
   · intro y hy
@@ -134,41 +134,41 @@ private lemma disjUnion_degree_inr {m n : ℕ} (G : SimpleGraph (Fin m)) (H : Si
       have hy_eq : y = finSumFinEquiv (Sum.inl b) := by
         rw [← hy', Equiv.apply_symm_apply]
       rw [hy_eq] at hy
-      exact absurd hy (disjUnion_adj_inr_inl G H a b)
+      exact absurd hy (x12 G H a b)
     | inr b =>
       have hy_eq : y = finSumFinEquiv (Sum.inr b) := by
         rw [← hy', Equiv.apply_symm_apply]
-      rw [hy_eq, disjUnion_adj_inr_inr] at hy
+      rw [hy_eq, x10] at hy
       exact ⟨b, by simpa [SimpleGraph.mem_neighborSet] using hy, hy_eq.symm⟩
 
-private lemma isEulerian_disjUnion {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    IsEulerian (disjUnion G H) ↔ IsEulerian G ∧ IsEulerian H := by
+private lemma x15 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    IsEulerian (x8 G H) ↔ IsEulerian G ∧ IsEulerian H := by
   classical
   constructor
   · intro hU
     refine ⟨fun a => ?_, fun b => ?_⟩
     · have := hU (finSumFinEquiv (Sum.inl a))
-      rwa [disjUnion_degree_inl] at this
+      rwa [x13] at this
     · have := hU (finSumFinEquiv (Sum.inr b))
-      rwa [disjUnion_degree_inr] at this
+      rwa [x14] at this
   · intro ⟨hG, hH⟩ x
     cases hx : finSumFinEquiv.symm x with
     | inl a =>
       have hx_eq : x = finSumFinEquiv (Sum.inl a) := by rw [← hx, Equiv.apply_symm_apply]
-      rw [hx_eq, disjUnion_degree_inl]
+      rw [hx_eq, x13]
       exact hG a
     | inr b =>
       have hx_eq : x = finSumFinEquiv (Sum.inr b) := by rw [← hx, Equiv.apply_symm_apply]
-      rw [hx_eq, disjUnion_degree_inr]
+      rw [hx_eq, x14]
       exact hH b
 
-private lemma disjUnion_reachable_inl_iff {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x16 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin m) (y : Fin (m + n)) :
-    (disjUnion G H).Reachable (finSumFinEquiv (Sum.inl a)) y ↔
+    (x8 G H).Reachable (finSumFinEquiv (Sum.inl a)) y ↔
       ∃ b : Fin m, y = finSumFinEquiv (Sum.inl b) ∧ G.Reachable a b := by
   constructor
   · rintro ⟨w⟩
-    suffices ∀ {x y : Fin (m + n)} (w : (disjUnion G H).Walk x y) (a : Fin m),
+    suffices ∀ {x y : Fin (m + n)} (w : (x8 G H).Walk x y) (a : Fin m),
         x = finSumFinEquiv (Sum.inl a) →
         ∃ b : Fin m, y = finSumFinEquiv (Sum.inl b) ∧ G.Reachable a b from
       this w a rfl
@@ -183,23 +183,23 @@ private lemma disjUnion_reachable_inl_iff {m n : ℕ} (G : SimpleGraph (Fin m)) 
       cases hv : finSumFinEquiv.symm v with
       | inl a' =>
         have hv_eq : v = finSumFinEquiv (Sum.inl a') := by rw [← hv, Equiv.apply_symm_apply]
-        rw [hv_eq, disjUnion_adj_inl_inl] at huv
+        rw [hv_eq, x9] at huv
         obtain ⟨b, hy, hreach⟩ := ih a' hv_eq
         exact ⟨b, hy, (SimpleGraph.Adj.reachable huv).trans hreach⟩
       | inr b' =>
         have hv_eq : v = finSumFinEquiv (Sum.inr b') := by rw [← hv, Equiv.apply_symm_apply]
         rw [hv_eq] at huv
-        exact absurd huv (disjUnion_adj_inl_inr G H a b')
+        exact absurd huv (x11 G H a b')
   · rintro ⟨b, rfl, ⟨w⟩⟩
-    refine ⟨w.map ⟨fun i => finSumFinEquiv (Sum.inl i), fun h => (disjUnion_adj_inl_inl G H _ _).mpr h⟩⟩
+    refine ⟨w.map ⟨fun i => finSumFinEquiv (Sum.inl i), fun h => (x9 G H _ _).mpr h⟩⟩
 
-private lemma disjUnion_reachable_inr_iff {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+private lemma x17 {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
     (a : Fin n) (y : Fin (m + n)) :
-    (disjUnion G H).Reachable (finSumFinEquiv (Sum.inr a)) y ↔
+    (x8 G H).Reachable (finSumFinEquiv (Sum.inr a)) y ↔
       ∃ b : Fin n, y = finSumFinEquiv (Sum.inr b) ∧ H.Reachable a b := by
   constructor
   · rintro ⟨w⟩
-    suffices ∀ {x y : Fin (m + n)} (w : (disjUnion G H).Walk x y) (a : Fin n),
+    suffices ∀ {x y : Fin (m + n)} (w : (x8 G H).Walk x y) (a : Fin n),
         x = finSumFinEquiv (Sum.inr a) →
         ∃ b : Fin n, y = finSumFinEquiv (Sum.inr b) ∧ H.Reachable a b from
       this w a rfl
@@ -215,19 +215,19 @@ private lemma disjUnion_reachable_inr_iff {m n : ℕ} (G : SimpleGraph (Fin m)) 
       | inl b' =>
         have hv_eq : v = finSumFinEquiv (Sum.inl b') := by rw [← hv, Equiv.apply_symm_apply]
         rw [hv_eq] at huv
-        exact absurd huv (disjUnion_adj_inr_inl G H a b')
+        exact absurd huv (x12 G H a b')
       | inr a' =>
         have hv_eq : v = finSumFinEquiv (Sum.inr a') := by rw [← hv, Equiv.apply_symm_apply]
-        rw [hv_eq, disjUnion_adj_inr_inr] at huv
+        rw [hv_eq, x10] at huv
         obtain ⟨b, hy, hreach⟩ := ih a' hv_eq
         exact ⟨b, hy, (SimpleGraph.Adj.reachable huv).trans hreach⟩
   · rintro ⟨b, rfl, ⟨w⟩⟩
-    refine ⟨w.map ⟨fun i => finSumFinEquiv (Sum.inr i), fun h => (disjUnion_adj_inr_inr G H _ _).mpr h⟩⟩
+    refine ⟨w.map ⟨fun i => finSumFinEquiv (Sum.inr i), fun h => (x10 G H _ _).mpr h⟩⟩
 
 /-! ## Step 2: Bijection 1 — Rooted Eulerian graphs on `n + 1` nodes ↔ simple graphs on `n` nodes -/
 
 /-- Setoid of (not necessarily connected) rooted Eulerian simple graphs on `Fin n`. -/
-private def rootedEulerIsoSetoid (n : ℕ) :
+private def x18 (n : ℕ) :
     Setoid { p : SimpleGraph (Fin n) × Fin n // IsEulerian p.1 } where
   r p q := ∃ e : p.1.1 ≃g q.1.1, e p.1.2 = q.1.2
   iseqv :=
@@ -236,7 +236,7 @@ private def rootedEulerIsoSetoid (n : ℕ) :
      fun ⟨e1, h1⟩ ⟨e2, h2⟩ => ⟨e1.trans e2, by simp [h1, h2]⟩⟩
 
 /-- Add a new root vertex `0` to `H : SimpleGraph (Fin n)`, adjacent to every vertex of odd degree in `H`. -/
-private noncomputable def addParityRoot {n : ℕ} (H : SimpleGraph (Fin n)) :
+private noncomputable def x19 {n : ℕ} (H : SimpleGraph (Fin n)) :
     SimpleGraph (Fin (n + 1)) where
   Adj u v :=
     Fin.cases
@@ -254,13 +254,13 @@ private noncomputable def addParityRoot {n : ℕ} (H : SimpleGraph (Fin n)) :
     · exact id
     · exact H.loopless.irrefl i⟩
 
-private lemma addParityRoot_isEulerian {n : ℕ} (H : SimpleGraph (Fin n)) :
-    IsEulerian (addParityRoot H) := by
+private lemma x20 {n : ℕ} (H : SimpleGraph (Fin n)) :
+    IsEulerian (x19 H) := by
   intro u
   refine Fin.cases ?_ (fun i => ?_) u
   · -- Degree of root `0` equals `#{j | Odd (H.degree j)}`, which is even by the handshaking lemma!
     have hcard :
-        (addParityRoot H).degree 0 =
+        (x19 H).degree 0 =
           (Finset.univ.filter fun j : Fin n => Odd (H.degree j)).card := by
       rw [SimpleGraph.degree, SimpleGraph.neighborFinset]
       symm
@@ -278,19 +278,19 @@ private lemma addParityRoot_isEulerian {n : ℕ} (H : SimpleGraph (Fin n)) :
     exact H.even_card_odd_degree_vertices
   · -- Degree of `i.succ` equals `H.degree i + (if Odd (H.degree i) then 1 else 0)`, always even!
     have hcard :
-        (addParityRoot H).degree i.succ =
+        (x19 H).degree i.succ =
           H.degree i + if Odd (H.degree i) then 1 else 0 := by
-      have hdegL : (addParityRoot H).degree i.succ =
-          ((addParityRoot H).neighborSet i.succ).toFinset.card := rfl
+      have hdegL : (x19 H).degree i.succ =
+          ((x19 H).neighborSet i.succ).toFinset.card := rfl
       have hdegR : (H.neighborSet i).toFinset.card = H.degree i := rfl
       have hsplit := Finset.card_filter_add_card_filter_not
-        (s := (addParityRoot H).neighborSet i.succ |>.toFinset) (p := fun v => v = 0)
+        (s := (x19 H).neighborSet i.succ |>.toFinset) (p := fun v => v = 0)
       have h0 :
-          (((addParityRoot H).neighborSet i.succ).toFinset.filter (fun v => v = 0)).card =
+          (((x19 H).neighborSet i.succ).toFinset.filter (fun v => v = 0)).card =
             if Odd (H.degree i) then 1 else 0 := by
         by_cases hodd : Odd (H.degree i)
         · rw [if_pos hodd]
-          have heq : ((addParityRoot H).neighborSet i.succ).toFinset.filter (fun v => v = 0) = {0} := by
+          have heq : ((x19 H).neighborSet i.succ).toFinset.filter (fun v => v = 0) = {0} := by
             ext v
             rw [Finset.mem_filter, Set.mem_toFinset, SimpleGraph.mem_neighborSet, Finset.mem_singleton]
             constructor
@@ -304,7 +304,7 @@ private lemma addParityRoot_isEulerian {n : ℕ} (H : SimpleGraph (Fin n)) :
           rw [Set.mem_toFinset, SimpleGraph.mem_neighborSet] at hv
           exact hodd hv
       have hsucc :
-          (((addParityRoot H).neighborSet i.succ).toFinset.filter (fun v => ¬ v = 0)).card =
+          (((x19 H).neighborSet i.succ).toFinset.filter (fun v => ¬ v = 0)).card =
             (H.neighborSet i).toFinset.card := by
         symm
         apply Finset.card_bij (fun j _ => j.succ)
@@ -324,8 +324,8 @@ private lemma addParityRoot_isEulerian {n : ℕ} (H : SimpleGraph (Fin n)) :
     · rw [if_pos hodd]; exact Odd.add_one hodd
 
 /-- Bijection between unlabeled rooted Eulerian graphs on `n + 1` nodes and unlabeled simple graphs on `n` nodes. -/
-private noncomputable def rootedEulerQuotEquiv (n : ℕ) :
-    Quotient (rootedEulerIsoSetoid (n + 1)) ≃ Quotient (graphIsoSetoid n) := by
+private noncomputable def x21 (n : ℕ) :
+    Quotient (x18 (n + 1)) ≃ Quotient (graphIsoSetoid n) := by
   classical
   refine {
     toFun := Quotient.lift (fun p => Quotient.mk (graphIsoSetoid n) (p.1.1.comap p.1.2.succAbove))
@@ -358,11 +358,11 @@ private noncomputable def rootedEulerQuotEquiv (n : ℕ) :
           have h1 := eS.apply_symm_apply
             (⟨e (r.succAbove i), fun h => Fin.succAbove_ne r i (e.injective (by rw [h, her]))⟩ : {w : Fin (n + 1) // w ≠ s})
           exact congrArg Subtype.val h1
-        refine ⟨mkIso τ fun u v => ?_⟩
+        refine ⟨x7 τ fun u v => ?_⟩
         change H.Adj (s.succAbove (τ u)) (s.succAbove (τ v)) ↔ G.Adj (r.succAbove u) (r.succAbove v)
         rw [hτ u, hτ v, e.map_rel_iff])
-    invFun := Quotient.lift (fun H => Quotient.mk (rootedEulerIsoSetoid (n + 1))
-        ⟨(addParityRoot H, 0), addParityRoot_isEulerian H⟩)
+    invFun := Quotient.lift (fun H => Quotient.mk (x18 (n + 1))
+        ⟨(x19 H, 0), x20 H⟩)
       (by
         intro H1 H2 ⟨e⟩
         apply Quotient.sound
@@ -371,13 +371,13 @@ private noncomputable def rootedEulerQuotEquiv (n : ℕ) :
             invFun := Fin.cases 0 (fun j => (e.symm j).succ)
             left_inv := fun x => Fin.cases rfl (fun i => by simp) x
             right_inv := fun y => Fin.cases rfl (fun j => by simp) y }
-        refine ⟨mkIso τ fun u v => ?_, rfl⟩
+        refine ⟨x7 τ fun u v => ?_, rfl⟩
         refine Fin.cases ?_ (fun i => ?_) u <;> refine Fin.cases ?_ (fun j => ?_) v
         · exact Iff.rfl
         · change Odd (H2.degree (e j)) ↔ Odd (H1.degree j)
-          rw [degree_eq_of_iso e j]
+          rw [x3 e j]
         · change Odd (H2.degree (e i)) ↔ Odd (H1.degree i)
-          rw [degree_eq_of_iso e i]
+          rw [x3 e i]
         · change H2.Adj (e i) (e j) ↔ H1.Adj i j
           exact e.map_rel_iff)
     left_inv := fun q => Quotient.inductionOn q fun ⟨⟨G, r⟩, hG⟩ => by
@@ -402,7 +402,7 @@ private noncomputable def rootedEulerQuotEquiv (n : ℕ) :
             · simp [hv]
             · simp only [dif_neg hv, Fin.cases_succ]
               exact congrArg Subtype.val (e0.apply_symm_apply ⟨v, hv⟩) }
-      refine ⟨mkIso τ fun u v => ?_, rfl⟩
+      refine ⟨x7 τ fun u v => ?_, rfl⟩
       have hdeg_rel : ∀ i : Fin n,
           G.degree (r.succAbove i) =
             (G.comap r.succAbove).degree i + if G.Adj r (r.succAbove i) then 1 else 0 := by
@@ -464,27 +464,27 @@ private noncomputable def rootedEulerQuotEquiv (n : ℕ) :
           exact Nat.not_odd_iff_even.mpr hev
       · exact Iff.rfl
     right_inv := fun q => Quotient.inductionOn q fun H => by
-      have heq : (addParityRoot H).comap (0 : Fin (n + 1)).succAbove = H := by
+      have heq : (x19 H).comap (0 : Fin (n + 1)).succAbove = H := by
         ext i j
-        simp [addParityRoot, Fin.succAbove_zero]
+        simp [x19, Fin.succAbove_zero]
       exact congrArg (Quotient.mk (graphIsoSetoid n)) heq
   }
 
 /-! ## Step 3: Induced subgraphs on `Adj`-closed vertex sets and Bijection 2 (component decomposition) -/
 
 /-- Induced graph on a subset `C : Finset (Fin n)` using its canonical order isomorphism `Fin C.card ≃o C`. -/
-private def inducedFin {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n)) :
+private def x22 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n)) :
     SimpleGraph (Fin C.card) :=
   G.comap (fun i => (C.orderIsoOfFin rfl i).1)
 
-private lemma orderIsoOfFin_val_symm {n : ℕ} (C : Finset (Fin n)) (x : C) :
+private lemma x23 {n : ℕ} (C : Finset (Fin n)) (x : C) :
     (C.orderIsoOfFin rfl ((C.orderIsoOfFin rfl).symm x)).1 = x.1 :=
   congrArg Subtype.val ((C.orderIsoOfFin rfl).apply_symm_apply x)
 
-/-- If `C` is closed under adjacency in `G`, then degrees inside `inducedFin G C` equal degrees in `G`. -/
-private lemma degree_inducedFin_of_closed {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
+/-- If `C` is closed under adjacency in `G`, then degrees inside `x22 G C` equal degrees in `G`. -/
+private lemma x24 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
     (hclosed : ∀ u ∈ C, ∀ v, G.Adj u v → v ∈ C) (i : Fin C.card) :
-    (inducedFin G C).degree i = G.degree (C.orderIsoOfFin rfl i).1 := by
+    (x22 G C).degree i = G.degree (C.orderIsoOfFin rfl i).1 := by
   let eC := C.orderIsoOfFin rfl
   simp only [SimpleGraph.degree, SimpleGraph.neighborFinset]
   apply Finset.card_bij (fun j _ => (eC j).1)
@@ -496,20 +496,20 @@ private lemma degree_inducedFin_of_closed {n : ℕ} (G : SimpleGraph (Fin n)) (C
   · intro v hv
     rw [Set.mem_toFinset, SimpleGraph.mem_neighborSet] at hv
     have hvC : v ∈ C := hclosed (eC i).1 (eC i).2 v hv
-    refine ⟨eC.symm ⟨v, hvC⟩, ?_, orderIsoOfFin_val_symm C ⟨v, hvC⟩⟩
+    refine ⟨eC.symm ⟨v, hvC⟩, ?_, x23 C ⟨v, hvC⟩⟩
     rw [Set.mem_toFinset, SimpleGraph.mem_neighborSet]
     change G.Adj (eC i).1 (eC (eC.symm ⟨v, hvC⟩)).1
-    rw [orderIsoOfFin_val_symm C ⟨v, hvC⟩]
+    rw [x23 C ⟨v, hvC⟩]
     exact hv
 
-private lemma isEulerian_inducedFin_of_closed {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
+private lemma x25 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
     (hclosed : ∀ u ∈ C, ∀ v, G.Adj u v → v ∈ C) (hG : IsEulerian G) :
-    IsEulerian (inducedFin G C) := by
+    IsEulerian (x22 G C) := by
   intro i
-  rw [degree_inducedFin_of_closed G C hclosed i]
+  rw [x24 G C hclosed i]
   exact hG (C.orderIsoOfFin rfl i).1
 
-private lemma closed_compl {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
+private lemma x26 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
     (hclosed : ∀ u ∈ C, ∀ v, G.Adj u v → v ∈ C) :
     ∀ u ∈ Cᶜ, ∀ v, G.Adj u v → v ∈ Cᶜ := by
   intro u hu v huv
@@ -517,16 +517,16 @@ private lemma closed_compl {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin 
   intro hvC
   exact hu (hclosed v hvC u ((G.adj_comm _ _).mp huv))
 
-private lemma reachable_inducedFin_of_closed {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
+private lemma x27 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
     (hclosed : ∀ u ∈ C, ∀ v, G.Adj u v → v ∈ C) (i j : Fin C.card) :
-    (inducedFin G C).Reachable i j ↔ G.Reachable (C.orderIsoOfFin rfl i).1 (C.orderIsoOfFin rfl j).1 := by
+    (x22 G C).Reachable i j ↔ G.Reachable (C.orderIsoOfFin rfl i).1 (C.orderIsoOfFin rfl j).1 := by
   let eC := C.orderIsoOfFin rfl
   constructor
   · rintro ⟨w⟩
     exact ⟨w.map ⟨fun k => (eC k).1, fun h => h⟩⟩
   · rintro ⟨w⟩
     suffices ∀ {u v : Fin n} (w : G.Walk u v) (hu : u ∈ C) (hv : v ∈ C),
-        (inducedFin G C).Reachable (eC.symm ⟨u, hu⟩) (eC.symm ⟨v, hv⟩) by
+        (x22 G C).Reachable (eC.symm ⟨u, hu⟩) (eC.symm ⟨v, hv⟩) by
       have h := this w (eC i).2 (eC j).2
       have hi : eC.symm ⟨(eC i).1, (eC i).2⟩ = i := eC.symm_apply_apply i
       have hj : eC.symm ⟨(eC j).1, (eC j).2⟩ = j := eC.symm_apply_apply j
@@ -539,38 +539,38 @@ private lemma reachable_inducedFin_of_closed {n : ℕ} (G : SimpleGraph (Fin n))
     | @cons x y z hxy _ ih =>
       intro hx hz
       have hy : y ∈ C := hclosed x hx y hxy
-      have hadj : (inducedFin G C).Adj (eC.symm ⟨x, hx⟩) (eC.symm ⟨y, hy⟩) := by
+      have hadj : (x22 G C).Adj (eC.symm ⟨x, hx⟩) (eC.symm ⟨y, hy⟩) := by
         change G.Adj (eC (eC.symm ⟨x, hx⟩)).1 (eC (eC.symm ⟨y, hy⟩)).1
-        rw [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+        rw [x23, x23]
         exact hxy
       exact (SimpleGraph.Adj.reachable hadj).trans (ih hy hz)
 
 /-- The connected component of `r` in `G` as a `Finset (Fin n)`. -/
-private noncomputable def compFinset {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) : Finset (Fin n) := by
+private noncomputable def x28 {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) : Finset (Fin n) := by
   classical
   exact Finset.univ.filter (fun v => G.Reachable r v)
 
-private lemma compFinset_closed {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
-    ∀ u ∈ compFinset G r, ∀ v, G.Adj u v → v ∈ compFinset G r := by
+private lemma x29 {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
+    ∀ u ∈ x28 G r, ∀ v, G.Adj u v → v ∈ x28 G r := by
   classical
   intro u hu v huv
-  simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
+  simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
   exact hu.trans (SimpleGraph.Adj.reachable huv)
 
-private lemma mem_compFinset_self {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
-    r ∈ compFinset G r := by
+private lemma x30 {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
+    r ∈ x28 G r := by
   classical
-  simp [compFinset]
+  simp [x28]
 
-private lemma connected_inducedFin_compFinset {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
-    (inducedFin G (compFinset G r)).Connected := by
+private lemma x31 {n : ℕ} (G : SimpleGraph (Fin n)) (r : Fin n) :
+    (x22 G (x28 G r)).Connected := by
   classical
-  let C := compFinset G r
-  have hrC : r ∈ C := mem_compFinset_self G r
+  let C := x28 G r
+  have hrC : r ∈ C := x30 G r
   have hpos : 0 < C.card := Finset.card_pos.mpr ⟨r, hrC⟩
   haveI : Nonempty (Fin C.card) := ⟨⟨0, hpos⟩⟩
   refine ⟨fun i j => ?_⟩
-  rw [reachable_inducedFin_of_closed G C (compFinset_closed G r)]
+  rw [x27 G C (x29 G r)]
   have hi : G.Reachable r (C.orderIsoOfFin rfl i).1 :=
     (Finset.mem_filter.mp (C.orderIsoOfFin rfl i).2).2
   have hj : G.Reachable r (C.orderIsoOfFin rfl j).1 :=
@@ -578,10 +578,10 @@ private lemma connected_inducedFin_compFinset {n : ℕ} (G : SimpleGraph (Fin n)
   exact hi.symm.trans hj
 
 /-- Decomposition isomorphism: if `C ⊆ Fin n` is `Adj`-closed in `G`, then `G` is isomorphic
-to `disjUnion (inducedFin G C) (inducedFin G Cᶜ)` via a canonical bijection `Fin n ≃ Fin (C.card + Cᶜ.card)`. -/
-private noncomputable def isoDisjUnionOfClosed {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
+to `x8 (x22 G C) (x22 G Cᶜ)` via a canonical bijection `Fin n ≃ Fin (C.card + Cᶜ.card)`. -/
+private noncomputable def x32 {n : ℕ} (G : SimpleGraph (Fin n)) (C : Finset (Fin n))
     (hclosed : ∀ u ∈ C, ∀ v, G.Adj u v → v ∈ C) :
-    G ≃g (disjUnion (inducedFin G C) (inducedFin G Cᶜ)) := by
+    G ≃g (x8 (x22 G C) (x22 G Cᶜ)) := by
   classical
   let eC := C.orderIsoOfFin rfl
   let eD := Cᶜ.orderIsoOfFin rfl
@@ -599,30 +599,30 @@ private noncomputable def isoDisjUnionOfClosed {n : ℕ} (G : SimpleGraph (Fin n
          | inr j =>
            have hnot : (eD j).1 ∉ C := Finset.mem_compl.mp (eD j).2
            simp [hnot] } : Fin n ≃ Fin C.card ⊕ Fin Cᶜ.card).trans finSumFinEquiv
-  refine mkIso τ fun u v => ?_
+  refine x7 τ fun u v => ?_
   dsimp only [τ, Equiv.trans_apply, Equiv.coe_fn_mk]
   by_cases hu : u ∈ C <;> by_cases hv : v ∈ C
-  · rw [dif_pos hu, dif_pos hv, disjUnion_adj_inl_inl]
+  · rw [dif_pos hu, dif_pos hv, x9]
     change G.Adj (eC (eC.symm ⟨u, hu⟩)).1 (eC (eC.symm ⟨v, hv⟩)).1 ↔ G.Adj u v
-    rw [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+    rw [x23, x23]
   · rw [dif_pos hu, dif_neg hv]
-    simp only [disjUnion_adj_inl_inr, false_iff]
+    simp only [x11, false_iff]
     exact fun huv => hv (hclosed u hu v huv)
   · rw [dif_neg hu, dif_pos hv]
-    simp only [disjUnion_adj_inr_inl, false_iff]
+    simp only [x12, false_iff]
     exact fun huv => hu (hclosed v hv u ((G.adj_comm _ _).mp huv))
-  · rw [dif_neg hu, dif_neg hv, disjUnion_adj_inr_inr]
+  · rw [dif_neg hu, dif_neg hv, x10]
     change G.Adj (eD (eD.symm ⟨u, _⟩)).1 (eD (eD.symm ⟨v, _⟩)).1 ↔ G.Adj u v
-    rw [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+    rw [x23, x23]
 
-private noncomputable def decompToFun (n : ℕ) :
-    Quotient (rootedEulerIsoSetoid n) →
+private noncomputable def x33 (n : ℕ) :
+    Quotient (x18 n) →
       Σ k : Fin n,
         Quotient (connRootedEulerIsoSetoid (k.1 + 1)) ×
           Quotient (eulerIsoSetoid (n - (k.1 + 1))) :=
   Quotient.lift (fun ⟨⟨G, r⟩, hG⟩ =>
-    let C := compFinset G r
-    have hrC : r ∈ C := mem_compFinset_self G r
+    let C := x28 G r
+    have hrC : r ∈ C := x30 G r
     have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨r, hrC⟩
     have hle : C.card ≤ n := by simpa using Finset.card_le_univ C
     let k : Fin n := ⟨C.card - 1, by omega⟩
@@ -631,26 +631,26 @@ private noncomputable def decompToFun (n : ℕ) :
       rw [Finset.card_compl, Fintype.card_fin]; omega
     let e1 : Fin (k.1 + 1) ≃ Fin C.card := finCongr hk1
     let e2 : Fin (n - (k.1 + 1)) ≃ Fin Cᶜ.card := finCongr hD
-    let G1 : SimpleGraph (Fin (k.1 + 1)) := (inducedFin G C).comap e1
+    let G1 : SimpleGraph (Fin (k.1 + 1)) := (x22 G C).comap e1
     let r1 : Fin (k.1 + 1) := e1.symm ((C.orderIsoOfFin rfl).symm ⟨r, hrC⟩)
-    let G2 : SimpleGraph (Fin (n - (k.1 + 1))) := (inducedFin G Cᶜ).comap e2
+    let G2 : SimpleGraph (Fin (n - (k.1 + 1))) := (x22 G Cᶜ).comap e2
     have hG1_conn : G1.Connected :=
-      (connected_iff_of_iso (isoOfEquiv (inducedFin G C) e1)).mpr (connected_inducedFin_compFinset G r)
+      (x5 (x6 (x22 G C) e1)).mpr (x31 G r)
     have hG1_eul : IsEulerian G1 :=
-      (isEulerian_iff_of_iso (isoOfEquiv (inducedFin G C) e1)).mpr
-        (isEulerian_inducedFin_of_closed G C (compFinset_closed G r) hG)
+      (x4 (x6 (x22 G C) e1)).mpr
+        (x25 G C (x29 G r) hG)
     have hG2_eul : IsEulerian G2 :=
-      (isEulerian_iff_of_iso (isoOfEquiv (inducedFin G Cᶜ) e2)).mpr
-        (isEulerian_inducedFin_of_closed G Cᶜ (closed_compl G C (compFinset_closed G r)) hG)
+      (x4 (x6 (x22 G Cᶜ) e2)).mpr
+        (x25 G Cᶜ (x26 G C (x29 G r)) hG)
     ⟨k, Quotient.mk _ ⟨(G1, r1), hG1_conn, hG1_eul⟩, Quotient.mk _ ⟨G2, hG2_eul⟩⟩)
     (by
         rintro ⟨⟨G, r⟩, hG⟩ ⟨⟨H, s⟩, hH⟩ ⟨e, her⟩
         dsimp only at her
-        let CG := compFinset G r
-        let CH := compFinset H s
+        let CG := x28 G r
+        let CH := x28 H s
         have hmapC : ∀ v, v ∈ CG ↔ e v ∈ CH := by
           intro v
-          simp only [CG, CH, compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [CG, CH, x28, Finset.mem_filter, Finset.mem_univ, true_and]
           constructor
           · rintro ⟨w⟩; rw [← her]; exact ⟨w.map e.toHom⟩
           · rintro ⟨w⟩
@@ -663,8 +663,8 @@ private noncomputable def decompToFun (n : ℕ) :
           · intro w hw; exact ⟨e.symm w, (hmapC (e.symm w)).mpr (by simpa using hw), e.apply_symm_apply w⟩
         have hcardD : CGᶜ.card = CHᶜ.card := by
           simp only [Finset.card_compl, Fintype.card_fin, hcardC]
-        have hrG : 1 ≤ CG.card := Finset.card_pos.mpr ⟨r, mem_compFinset_self G r⟩
-        have hsH : 1 ≤ CH.card := Finset.card_pos.mpr ⟨s, mem_compFinset_self H s⟩
+        have hrG : 1 ≤ CG.card := Finset.card_pos.mpr ⟨r, x30 G r⟩
+        have hsH : 1 ≤ CH.card := Finset.card_pos.mpr ⟨s, x30 H s⟩
         have hleG : CG.card ≤ n := by simpa using Finset.card_le_univ CG
         have hleH : CH.card ≤ n := by simpa using Finset.card_le_univ CH
         have hk_eq : (⟨CG.card - 1, by omega⟩ : Fin n) = ⟨CH.card - 1, by omega⟩ :=
@@ -678,25 +678,25 @@ private noncomputable def decompToFun (n : ℕ) :
             (hd1 : n - (k1.1 + 1) = CGᶜ.card) (hd2 : n - (k2.1 + 1) = CHᶜ.card),
             HEq
               ((Quotient.mk (connRootedEulerIsoSetoid (k1.1 + 1))
-                ⟨((inducedFin G CG).comap (finCongr h1),
-                  (finCongr h1).symm ((CG.orderIsoOfFin rfl).symm ⟨r, mem_compFinset_self G r⟩)),
-                 (connected_iff_of_iso (isoOfEquiv _ (finCongr h1))).mpr (connected_inducedFin_compFinset G r),
-                 (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr h1))).mpr
-                   (isEulerian_inducedFin_of_closed G CG (compFinset_closed G r) hG)⟩,
+                ⟨((x22 G CG).comap (finCongr h1),
+                  (finCongr h1).symm ((CG.orderIsoOfFin rfl).symm ⟨r, x30 G r⟩)),
+                 (x5 (x6 _ (finCongr h1))).mpr (x31 G r),
+                 (x4 (x6 _ (finCongr h1))).mpr
+                   (x25 G CG (x29 G r) hG)⟩,
                 Quotient.mk (eulerIsoSetoid (n - (k1.1 + 1)))
-                ⟨(inducedFin G CGᶜ).comap (finCongr hd1),
-                 (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr hd1))).mpr
-                   (isEulerian_inducedFin_of_closed G CGᶜ (closed_compl G CG (compFinset_closed G r)) hG)⟩))
+                ⟨(x22 G CGᶜ).comap (finCongr hd1),
+                 (x4 (x6 _ (finCongr hd1))).mpr
+                   (x25 G CGᶜ (x26 G CG (x29 G r)) hG)⟩))
               ((Quotient.mk (connRootedEulerIsoSetoid (k2.1 + 1))
-                ⟨((inducedFin H CH).comap (finCongr h2),
-                  (finCongr h2).symm ((CH.orderIsoOfFin rfl).symm ⟨s, mem_compFinset_self H s⟩)),
-                 (connected_iff_of_iso (isoOfEquiv _ (finCongr h2))).mpr (connected_inducedFin_compFinset H s),
-                 (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr h2))).mpr
-                   (isEulerian_inducedFin_of_closed H CH (compFinset_closed H s) hH)⟩,
+                ⟨((x22 H CH).comap (finCongr h2),
+                  (finCongr h2).symm ((CH.orderIsoOfFin rfl).symm ⟨s, x30 H s⟩)),
+                 (x5 (x6 _ (finCongr h2))).mpr (x31 H s),
+                 (x4 (x6 _ (finCongr h2))).mpr
+                   (x25 H CH (x29 H s) hH)⟩,
                 Quotient.mk (eulerIsoSetoid (n - (k2.1 + 1)))
-                ⟨(inducedFin H CHᶜ).comap (finCongr hd2),
-                 (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr hd2))).mpr
-                   (isEulerian_inducedFin_of_closed H CHᶜ (closed_compl H CH (compFinset_closed H s)) hH)⟩)) := by
+                ⟨(x22 H CHᶜ).comap (finCongr hd2),
+                 (x4 (x6 _ (finCongr hd2))).mpr
+                   (x25 H CHᶜ (x26 H CH (x29 H s)) hH)⟩)) := by
           intro k1 k2 hk h1 h2 hd1 hd2
           subst hk
           apply heq_of_eq
@@ -711,7 +711,7 @@ private noncomputable def decompToFun (n : ℕ) :
                  left_inv := fun ⟨v, _⟩ => Subtype.ext (e.symm_apply_apply v)
                  right_inv := fun ⟨w, _⟩ => Subtype.ext (e.apply_symm_apply w) } : CG ≃ CH).trans <|
               eCH.toEquiv.symm.trans (finCongr h2).symm
-            refine ⟨mkIso τC fun u v => ?_, ?_⟩
+            refine ⟨x7 τC fun u v => ?_, ?_⟩
             · change H.Adj (eCH ((finCongr h2) (τC u))).1 (eCH ((finCongr h2) (τC v))).1 ↔
                 G.Adj (eCG ((finCongr h1) u)).1 (eCG ((finCongr h1) v)).1
               have hval : ∀ x : Fin (k1.1 + 1),
@@ -723,14 +723,14 @@ private noncomputable def decompToFun (n : ℕ) :
               rw [hval u, hval v]
               exact e.map_rel_iff
             · change (finCongr h2).symm (eCH.symm
-                ⟨e (eCG ((finCongr h1) ((finCongr h1).symm (eCG.symm ⟨r, mem_compFinset_self G r⟩)))).1, _⟩) =
-                (finCongr h2).symm (eCH.symm ⟨s, mem_compFinset_self H s⟩)
+                ⟨e (eCG ((finCongr h1) ((finCongr h1).symm (eCG.symm ⟨r, x30 G r⟩)))).1, _⟩) =
+                (finCongr h2).symm (eCH.symm ⟨s, x30 H s⟩)
               congr 1
               apply congrArg eCH.symm
               apply Subtype.ext
               dsimp only
               rw [Equiv.apply_symm_apply]
-              have hr' : (eCG (eCG.symm ⟨r, mem_compFinset_self G r⟩)).1 = r :=
+              have hr' : (eCG (eCG.symm ⟨r, x30 G r⟩)).1 = r :=
                 congrArg Subtype.val (eCG.apply_symm_apply _)
               rw [hr', her]
           · -- Iso on complement
@@ -744,7 +744,7 @@ private noncomputable def decompToFun (n : ℕ) :
                  left_inv := fun ⟨v, _⟩ => Subtype.ext (e.symm_apply_apply v)
                  right_inv := fun ⟨w, _⟩ => Subtype.ext (e.apply_symm_apply w) } : ↥(CGᶜ) ≃ ↥(CHᶜ)).trans <|
               eDH.toEquiv.symm.trans (finCongr hd2).symm
-            refine ⟨mkIso τD fun u v => ?_⟩
+            refine ⟨x7 τD fun u v => ?_⟩
             change H.Adj (eDH ((finCongr hd2) (τD u))).1 (eDH ((finCongr hd2) (τD v))).1 ↔
               G.Adj (eDG ((finCongr hd1) u)).1 (eDG ((finCongr hd1) v)).1
             have hval : ∀ x : Fin (n - (k1.1 + 1)),
@@ -757,21 +757,21 @@ private noncomputable def decompToFun (n : ℕ) :
             exact e.map_rel_iff
         exact hpair _ _ hk_eq _ _ _ _)
 
-private noncomputable def decompInvFun (n : ℕ) :
+private noncomputable def x34 (n : ℕ) :
     (Σ k : Fin n,
         Quotient (connRootedEulerIsoSetoid (k.1 + 1)) ×
           Quotient (eulerIsoSetoid (n - (k.1 + 1)))) →
-      Quotient (rootedEulerIsoSetoid n) :=
+      Quotient (x18 n) :=
   fun ⟨k, q1, q2⟩ =>
     Quotient.liftOn₂ q1 q2 (fun ⟨⟨G1, r1⟩, hG1⟩ ⟨G2, hG2e⟩ =>
       have hsum : (k.1 + 1) + (n - (k.1 + 1)) = n := by omega
       let eN : Fin n ≃ Fin ((k.1 + 1) + (n - (k.1 + 1))) := finCongr hsum.symm
-      let U : SimpleGraph (Fin n) := (disjUnion G1 G2).comap eN
+      let U : SimpleGraph (Fin n) := (x8 G1 G2).comap eN
       let rU : Fin n := eN.symm (finSumFinEquiv (Sum.inl r1))
       have hUe : IsEulerian U :=
-        (isEulerian_iff_of_iso (isoOfEquiv (disjUnion G1 G2) eN)).mpr
-          ((isEulerian_disjUnion G1 G2).mpr ⟨hG1.2, hG2e⟩)
-      Quotient.mk (rootedEulerIsoSetoid n) ⟨(U, rU), hUe⟩)
+        (x4 (x6 (x8 G1 G2) eN)).mpr
+          ((x15 G1 G2).mpr ⟨hG1.2, hG2e⟩)
+      Quotient.mk (x18 n) ⟨(U, rU), hUe⟩)
       (by
           rintro ⟨⟨G1, r1⟩, _, hG1e⟩ ⟨G2, hG2e⟩ ⟨⟨G1', r1'⟩, _, hG1e'⟩ ⟨G2', hG2e'⟩ ⟨e1, hr1⟩ ⟨e2⟩
           dsimp only at hr1
@@ -786,8 +786,8 @@ private noncomputable def decompInvFun (n : ℕ) :
             intro x
             dsimp only [τ, Equiv.trans_apply]
             exact eN.apply_symm_apply _
-          refine ⟨mkIso τ fun u v => ?_, ?_⟩
-          · change (disjUnion G1' G2').Adj (eN (τ u)) (eN (τ v)) ↔ (disjUnion G1 G2).Adj (eN u) (eN v)
+          refine ⟨x7 τ fun u v => ?_, ?_⟩
+          · change (x8 G1' G2').Adj (eN (τ u)) (eN (τ v)) ↔ (x8 G1 G2).Adj (eN u) (eN v)
             rw [hτ u, hτ v]
             cases hu : finSumFinEquiv.symm (eN u) with
             | inl a =>
@@ -796,23 +796,23 @@ private noncomputable def decompInvFun (n : ℕ) :
               | inl b =>
                 have hv' : eN v = finSumFinEquiv (Sum.inl b) := by rw [← hv, Equiv.apply_symm_apply]
                 rw [hu', hv']
-                simp only [Equiv.sumCongr_apply, Sum.map_inl, disjUnion_adj_inl_inl, RelIso.coe_fn_toEquiv]
+                simp only [Equiv.sumCongr_apply, Sum.map_inl, x9, RelIso.coe_fn_toEquiv]
                 exact e1.map_rel_iff
               | inr b =>
                 have hv' : eN v = finSumFinEquiv (Sum.inr b) := by rw [← hv, Equiv.apply_symm_apply]
                 rw [hu', hv']
-                simp only [Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr, disjUnion_adj_inl_inr]
+                simp only [Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr, x11]
             | inr a =>
               have hu' : eN u = finSumFinEquiv (Sum.inr a) := by rw [← hu, Equiv.apply_symm_apply]
               cases hv : finSumFinEquiv.symm (eN v) with
               | inl b =>
                 have hv' : eN v = finSumFinEquiv (Sum.inl b) := by rw [← hv, Equiv.apply_symm_apply]
                 rw [hu', hv']
-                simp only [Equiv.sumCongr_apply, Sum.map_inr, Sum.map_inl, disjUnion_adj_inr_inl]
+                simp only [Equiv.sumCongr_apply, Sum.map_inr, Sum.map_inl, x12]
               | inr b =>
                 have hv' : eN v = finSumFinEquiv (Sum.inr b) := by rw [← hv, Equiv.apply_symm_apply]
                 rw [hu', hv']
-                simp only [Equiv.sumCongr_apply, Sum.map_inr, disjUnion_adj_inr_inr, RelIso.coe_fn_toEquiv]
+                simp only [Equiv.sumCongr_apply, Sum.map_inr, x10, RelIso.coe_fn_toEquiv]
                 exact e2.map_rel_iff
           · change τ (eN.symm (finSumFinEquiv (Sum.inl r1))) = eN.symm (finSumFinEquiv (Sum.inl r1'))
             apply eN.injective
@@ -821,23 +821,23 @@ private noncomputable def decompInvFun (n : ℕ) :
 
 /-- Bijection 2: unlabeled rooted Eulerian graphs on `n ≥ 1` vertices decompose uniquely as
 `(k, connected rooted Eulerian graph on k+1 vertices, unlabeled Eulerian graph on n-(k+1) vertices)`. -/
-private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
-    Quotient (rootedEulerIsoSetoid n) ≃
+private noncomputable def x35 (n : ℕ) :
+    Quotient (x18 n) ≃
       Σ k : Fin n,
         Quotient (connRootedEulerIsoSetoid (k.1 + 1)) ×
           Quotient (eulerIsoSetoid (n - (k.1 + 1))) where
-  toFun := decompToFun n
-  invFun := decompInvFun n
+  toFun := x33 n
+  invFun := x34 n
   left_inv := fun q => Quotient.inductionOn q fun ⟨⟨G, r⟩, hG⟩ => by
-      change decompInvFun n (decompToFun n ⟦⟨(G, r), hG⟩⟧) = ⟦⟨(G, r), hG⟩⟧
-      dsimp only [decompToFun]
+      change x34 n (x33 n ⟦⟨(G, r), hG⟩⟧) = ⟦⟨(G, r), hG⟩⟧
+      dsimp only [x33]
       rw [Quotient.lift_mk]
-      dsimp only [decompInvFun]
+      dsimp only [x34]
       rw [Quotient.liftOn₂_mk]
       dsimp only
       apply Quotient.sound
-      let C := compFinset G r
-      have hrC : r ∈ C := mem_compFinset_self G r
+      let C := x28 G r
+      have hrC : r ∈ C := x30 G r
       have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨r, hrC⟩
       have hle : C.card ≤ n := by simpa using Finset.card_le_univ C
       let k : Fin n := ⟨C.card - 1, by omega⟩
@@ -850,9 +850,9 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
       let e2 : Fin (n - (k.1 + 1)) ≃ Fin Cᶜ.card := finCongr hD
       let eSum : Fin ((k.1 + 1) + (n - (k.1 + 1))) ≃ Fin (C.card + Cᶜ.card) :=
         finSumFinEquiv.symm.trans <| (Equiv.sumCongr e1 e2).trans finSumFinEquiv
-      let iso1 : disjUnion ((inducedFin G C).comap e1) ((inducedFin G Cᶜ).comap e2) ≃g
-          disjUnion (inducedFin G C) (inducedFin G Cᶜ) :=
-        mkIso eSum fun u v => by
+      let iso1 : x8 ((x22 G C).comap e1) ((x22 G Cᶜ).comap e2) ≃g
+          x8 (x22 G C) (x22 G Cᶜ) :=
+        x7 eSum fun u v => by
           dsimp only [eSum, Equiv.trans_apply]
           cases hu : finSumFinEquiv.symm u with
           | inl a =>
@@ -861,33 +861,33 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
             | inl b =>
               have hv' : v = finSumFinEquiv (Sum.inl b) := by rw [← hv, Equiv.apply_symm_apply]
               rw [hu', hv']
-              simp only [Equiv.sumCongr_apply, Sum.map_inl, disjUnion_adj_inl_inl, SimpleGraph.comap_adj]
+              simp only [Equiv.sumCongr_apply, Sum.map_inl, x9, SimpleGraph.comap_adj]
             | inr b =>
               have hv' : v = finSumFinEquiv (Sum.inr b) := by rw [← hv, Equiv.apply_symm_apply]
               rw [hu', hv']
-              simp only [Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr, disjUnion_adj_inl_inr]
+              simp only [Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr, x11]
           | inr a =>
             have hu' : u = finSumFinEquiv (Sum.inr a) := by rw [← hu, Equiv.apply_symm_apply]
             cases hv : finSumFinEquiv.symm v with
             | inl b =>
               have hv' : v = finSumFinEquiv (Sum.inl b) := by rw [← hv, Equiv.apply_symm_apply]
               rw [hu', hv']
-              simp only [Equiv.sumCongr_apply, Sum.map_inr, Sum.map_inl, disjUnion_adj_inr_inl]
+              simp only [Equiv.sumCongr_apply, Sum.map_inr, Sum.map_inl, x12]
             | inr b =>
               have hv' : v = finSumFinEquiv (Sum.inr b) := by rw [← hv, Equiv.apply_symm_apply]
               rw [hu', hv']
-              simp only [Equiv.sumCongr_apply, Sum.map_inr, disjUnion_adj_inr_inr, SimpleGraph.comap_adj]
-      let iso2 : G ≃g disjUnion (inducedFin G C) (inducedFin G Cᶜ) :=
-        isoDisjUnionOfClosed G C (compFinset_closed G r)
-      let isoFull : ((disjUnion ((inducedFin G C).comap e1) ((inducedFin G Cᶜ).comap e2)).comap eN) ≃g G :=
-        ((isoOfEquiv _ eN).trans iso1).trans iso2.symm
+              simp only [Equiv.sumCongr_apply, Sum.map_inr, x10, SimpleGraph.comap_adj]
+      let iso2 : G ≃g x8 (x22 G C) (x22 G Cᶜ) :=
+        x32 G C (x29 G r)
+      let isoFull : ((x8 ((x22 G C).comap e1) ((x22 G Cᶜ).comap e2)).comap eN) ≃g G :=
+        ((x6 _ eN).trans iso1).trans iso2.symm
       refine ⟨isoFull, ?_⟩
       -- Show `isoFull` maps the root to `r`!
       apply iso2.injective
       change iso2 (isoFull (eN.symm (finSumFinEquiv (Sum.inl (e1.symm ((C.orderIsoOfFin rfl).symm ⟨r, hrC⟩)))))) = iso2 r
       dsimp only [isoFull]
       rw [RelIso.trans_apply, iso2.apply_symm_apply, RelIso.trans_apply]
-      dsimp only [isoOfEquiv, iso1, mkIso, eSum, iso2, isoDisjUnionOfClosed, RelIso.coe_fn_mk,
+      dsimp only [x6, iso1, x7, eSum, iso2, x32, RelIso.coe_fn_mk,
         Equiv.trans_apply, Equiv.coe_fn_mk]
       change finSumFinEquiv ((e1.sumCongr e2) (finSumFinEquiv.symm
         (eN (eN.symm (finSumFinEquiv (Sum.inl (e1.symm ((C.orderIsoOfFin rfl).symm ⟨r, hrC⟩)))))))) = _
@@ -896,24 +896,24 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
       rw [e1.apply_symm_apply]
   right_inv := fun ⟨k, q1, q2⟩ => by
       refine Quotient.inductionOn₂ q1 q2 fun ⟨⟨G1, r1⟩, hG1c, hG1e⟩ ⟨G2, hG2e⟩ => ?_
-      simp only [decompToFun, decompInvFun, Quotient.lift_mk]
+      simp only [x33, x34, Quotient.lift_mk]
       have hsum : (k.1 + 1) + (n - (k.1 + 1)) = n := by omega
       let eN : Fin n ≃ Fin ((k.1 + 1) + (n - (k.1 + 1))) := finCongr hsum.symm
-      let U : SimpleGraph (Fin n) := (disjUnion G1 G2).comap eN
+      let U : SimpleGraph (Fin n) := (x8 G1 G2).comap eN
       let rU : Fin n := eN.symm (finSumFinEquiv (Sum.inl r1))
-      -- Show `compFinset U rU` is precisely the image of `Sum.inl`!
-      have hCU : ∀ v : Fin n, v ∈ compFinset U rU ↔ ∃ a : Fin (k.1 + 1), eN v = finSumFinEquiv (Sum.inl a) := by
+      -- Show `x28 U rU` is precisely the image of `Sum.inl`!
+      have hCU : ∀ v : Fin n, v ∈ x28 U rU ↔ ∃ a : Fin (k.1 + 1), eN v = finSumFinEquiv (Sum.inl a) := by
         intro v
-        simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-        have hreach : U.Reachable rU v ↔ (disjUnion G1 G2).Reachable (finSumFinEquiv (Sum.inl r1)) (eN v) := by
+        simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and]
+        have hreach : U.Reachable rU v ↔ (x8 G1 G2).Reachable (finSumFinEquiv (Sum.inl r1)) (eN v) := by
           constructor
-          · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).toHom).copy (by dsimp [isoOfEquiv, rU]; exact eN.apply_symm_apply _) rfl⟩
-          · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).symm.toHom).copy rfl (by dsimp [isoOfEquiv]; exact eN.symm_apply_apply _)⟩
-        rw [hreach, disjUnion_reachable_inl_iff]
+          · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).toHom).copy (by dsimp [x6, rU]; exact eN.apply_symm_apply _) rfl⟩
+          · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).symm.toHom).copy rfl (by dsimp [x6]; exact eN.symm_apply_apply _)⟩
+        rw [hreach, x16]
         constructor
         · rintro ⟨a, ha, _⟩; exact ⟨a, ha⟩
         · rintro ⟨a, ha⟩; exact ⟨a, ha, hG1c r1 a⟩
-      have hcardC : (compFinset U rU).card = k.1 + 1 := by
+      have hcardC : (x28 U rU).card = k.1 + 1 := by
         symm
         rw [show k.1 + 1 = (Finset.univ : Finset (Fin (k.1 + 1))).card by simp]
         apply Finset.card_bij (fun a _ => eN.symm (finSumFinEquiv (Sum.inl a)))
@@ -923,35 +923,35 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
         · intro v hv
           obtain ⟨a, ha⟩ := (hCU v).mp hv
           exact ⟨a, Finset.mem_univ _, by rw [← ha, Equiv.symm_apply_apply]⟩
-      have hk_eq : (⟨(compFinset U rU).card - 1, by omega⟩ : Fin n) = k :=
+      have hk_eq : (⟨(x28 U rU).card - 1, by omega⟩ : Fin n) = k :=
         Fin.ext (by dsimp only; omega)
       refine Sigma.ext hk_eq ?_
       -- Rewrite the dependent sigma fiber cleanly using a helper quantifying `k'`!
       have hpair : ∀ (k' : Fin n) (hk' : k' = k)
-          (h1 : k'.1 + 1 = (compFinset U rU).card)
-          (hd : n - (k'.1 + 1) = (compFinset U rU)ᶜ.card),
+          (h1 : k'.1 + 1 = (x28 U rU).card)
+          (hd : n - (k'.1 + 1) = (x28 U rU)ᶜ.card),
           HEq
             ((Quotient.mk (connRootedEulerIsoSetoid (k'.1 + 1))
-              ⟨((inducedFin U (compFinset U rU)).comap (finCongr h1),
-                (finCongr h1).symm (((compFinset U rU).orderIsoOfFin rfl).symm ⟨rU, mem_compFinset_self U rU⟩)),
-               (connected_iff_of_iso (isoOfEquiv _ (finCongr h1))).mpr (connected_inducedFin_compFinset U rU),
-               (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr h1))).mpr
-                 (isEulerian_inducedFin_of_closed U (compFinset U rU) (compFinset_closed U rU)
-                   ((isEulerian_iff_of_iso (isoOfEquiv _ eN)).mpr ((isEulerian_disjUnion G1 G2).mpr ⟨hG1e, hG2e⟩)))⟩,
+              ⟨((x22 U (x28 U rU)).comap (finCongr h1),
+                (finCongr h1).symm (((x28 U rU).orderIsoOfFin rfl).symm ⟨rU, x30 U rU⟩)),
+               (x5 (x6 _ (finCongr h1))).mpr (x31 U rU),
+               (x4 (x6 _ (finCongr h1))).mpr
+                 (x25 U (x28 U rU) (x29 U rU)
+                   ((x4 (x6 _ eN)).mpr ((x15 G1 G2).mpr ⟨hG1e, hG2e⟩)))⟩,
               Quotient.mk (eulerIsoSetoid (n - (k'.1 + 1)))
-              ⟨(inducedFin U (compFinset U rU)ᶜ).comap (finCongr hd),
-               (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr hd))).mpr
-                 (isEulerian_inducedFin_of_closed U (compFinset U rU)ᶜ
-                   (closed_compl U (compFinset U rU) (compFinset_closed U rU))
-                   ((isEulerian_iff_of_iso (isoOfEquiv _ eN)).mpr ((isEulerian_disjUnion G1 G2).mpr ⟨hG1e, hG2e⟩)))⟩))
+              ⟨(x22 U (x28 U rU)ᶜ).comap (finCongr hd),
+               (x4 (x6 _ (finCongr hd))).mpr
+                 (x25 U (x28 U rU)ᶜ
+                   (x26 U (x28 U rU) (x29 U rU))
+                   ((x4 (x6 _ eN)).mpr ((x15 G1 G2).mpr ⟨hG1e, hG2e⟩)))⟩))
             ((Quotient.mk (connRootedEulerIsoSetoid (k.1 + 1)) ⟨(G1, r1), hG1c, hG1e⟩,
               Quotient.mk (eulerIsoSetoid (n - (k.1 + 1))) ⟨G2, hG2e⟩)) := by
         intro k' hk' h1 hd
         subst hk'
         apply heq_of_eq
         refine Prod.ext (Quotient.sound ?_) (Quotient.sound ?_)
-        · let eC := (compFinset U rU).orderIsoOfFin rfl
-          let eInl : Fin (k'.1 + 1) ≃ compFinset U rU :=
+        · let eC := (x28 U rU).orderIsoOfFin rfl
+          let eInl : Fin (k'.1 + 1) ≃ x28 U rU :=
             Equiv.ofBijective (fun a => ⟨eN.symm (finSumFinEquiv (Sum.inl a)), (hCU _).mpr ⟨a, by simp⟩⟩)
               ⟨fun a1 a2 h => Sum.inl.inj (finSumFinEquiv.injective (eN.symm.injective (congrArg Subtype.val h))),
                fun ⟨v, hv⟩ => by
@@ -959,9 +959,9 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
                  exact ⟨a, Subtype.ext (eN.injective (by dsimp only; rw [eN.apply_symm_apply, ha]))⟩⟩
           let τ1 : Fin (k'.1 + 1) ≃ Fin (k'.1 + 1) :=
             (finCongr h1).trans (eC.toEquiv.trans eInl.symm)
-          refine ⟨mkIso τ1 fun u v => ?_, ?_⟩
+          refine ⟨x7 τ1 fun u v => ?_, ?_⟩
           · change G1.Adj (eInl.symm (eC ((finCongr h1) u))) (eInl.symm (eC ((finCongr h1) v))) ↔
-              (disjUnion G1 G2).Adj (eN (eC ((finCongr h1) u)).1) (eN (eC ((finCongr h1) v)).1)
+              (x8 G1 G2).Adj (eN (eC ((finCongr h1) u)).1) (eN (eC ((finCongr h1) v)).1)
             have hinv : ∀ i : Fin (k'.1 + 1),
                 eN (eC (finCongr h1 i)).1 = finSumFinEquiv (Sum.inl (eInl.symm (eC (finCongr h1 i)))) := by
               intro i
@@ -969,14 +969,14 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
               change eN.symm (finSumFinEquiv (Sum.inl (eInl.symm (eC (finCongr h1 i))))) =
                 (eC (finCongr h1 i)).1 at hval
               rw [← hval, eN.apply_symm_apply]
-            rw [hinv u, hinv v, disjUnion_adj_inl_inl]
-          · change eInl.symm (eC ((finCongr h1) ((finCongr h1).symm (eC.symm ⟨rU, mem_compFinset_self U rU⟩)))) = r1
+            rw [hinv u, hinv v, x9]
+          · change eInl.symm (eC ((finCongr h1) ((finCongr h1).symm (eC.symm ⟨rU, x30 U rU⟩)))) = r1
             rw [Equiv.apply_symm_apply, eC.apply_symm_apply]
             apply eInl.injective
             rw [eInl.apply_symm_apply]
             rfl
-        · let eD := (compFinset U rU)ᶜ.orderIsoOfFin rfl
-          have hDU : ∀ v : Fin n, v ∈ (compFinset U rU)ᶜ ↔ ∃ b : Fin (n - (k'.1 + 1)), eN v = finSumFinEquiv (Sum.inr b) := by
+        · let eD := (x28 U rU)ᶜ.orderIsoOfFin rfl
+          have hDU : ∀ v : Fin n, v ∈ (x28 U rU)ᶜ ↔ ∃ b : Fin (n - (k'.1 + 1)), eN v = finSumFinEquiv (Sum.inr b) := by
             intro v
             rw [Finset.mem_compl, hCU]
             cases hv : finSumFinEquiv.symm (eN v) with
@@ -992,7 +992,7 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
               constructor
               · intro _; exact ⟨b, rfl⟩
               · rintro _ ⟨a, ha⟩; exact absurd (finSumFinEquiv.injective ha) (by simp)
-          let eInr : Fin (n - (k'.1 + 1)) ≃ ↥((compFinset U rU)ᶜ) :=
+          let eInr : Fin (n - (k'.1 + 1)) ≃ ↥((x28 U rU)ᶜ) :=
             Equiv.ofBijective (fun b => ⟨eN.symm (finSumFinEquiv (Sum.inr b)), (hDU _).mpr ⟨b, by simp⟩⟩)
               ⟨fun b1 b2 h => Sum.inr.inj (finSumFinEquiv.injective (eN.symm.injective (congrArg Subtype.val h))),
                fun ⟨v, hv⟩ => by
@@ -1000,9 +1000,9 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
                  exact ⟨b, Subtype.ext (eN.injective (by dsimp only; rw [eN.apply_symm_apply, hb]))⟩⟩
           let τ2 : Fin (n - (k'.1 + 1)) ≃ Fin (n - (k'.1 + 1)) :=
             (finCongr hd).trans (eD.toEquiv.trans eInr.symm)
-          refine ⟨mkIso τ2 fun u v => ?_⟩
+          refine ⟨x7 τ2 fun u v => ?_⟩
           change G2.Adj (eInr.symm (eD ((finCongr hd) u))) (eInr.symm (eD ((finCongr hd) v))) ↔
-            (disjUnion G1 G2).Adj (eN (eD ((finCongr hd) u)).1) (eN (eD ((finCongr hd) v)).1)
+            (x8 G1 G2).Adj (eN (eD ((finCongr hd) u)).1) (eN (eD ((finCongr hd) v)).1)
           have hinv : ∀ i : Fin (n - (k'.1 + 1)),
               eN (eD (finCongr hd i)).1 = finSumFinEquiv (Sum.inr (eInr.symm (eD (finCongr hd i)))) := by
             intro i
@@ -1010,36 +1010,36 @@ private noncomputable def rootedEulerDecompEquiv (n : ℕ) :
             change eN.symm (finSumFinEquiv (Sum.inr (eInr.symm (eD (finCongr hd i))))) =
               (eD (finCongr hd i)).1 at hval
             rw [← hval, eN.apply_symm_apply]
-          rw [hinv u, hinv v, disjUnion_adj_inr_inr]
+          rw [hinv u, hinv v, x10]
       exact hpair _ hk_eq _ _
 
 /-! ## Step 4: Claims 1 & 2 (Jovovic's recurrence and O.g.f. identity `(1 + H(x)) * A(x) = x * G(x)`) -/
 
-private lemma A000088_zero : A000088 0 = 1 := by
+private lemma x36 : A000088 0 = 1 := by
   unfold A000088
   have huniq : Unique (Quotient (graphIsoSetoid 0)) :=
     { default := Quotient.mk _ ⊥
       uniq := fun q => Quotient.inductionOn q fun G => Quotient.sound
-        ⟨mkIso (Equiv.refl (Fin 0)) fun u => Fin.elim0 u⟩ }
+        ⟨x7 (Equiv.refl (Fin 0)) fun u => Fin.elim0 u⟩ }
   exact Nat.card_unique
 
-private lemma A002854_zero : A002854 0 = 1 := by
+private lemma x37 : A002854 0 = 1 := by
   unfold A002854
   have huniq : Unique (Quotient (eulerIsoSetoid 0)) :=
     { default := Quotient.mk _ ⟨⊥, fun v => Fin.elim0 v⟩
       uniq := fun q => Quotient.inductionOn q fun ⟨G, _⟩ => Quotient.sound
-        ⟨mkIso (Equiv.refl (Fin 0)) fun u => Fin.elim0 u⟩ }
+        ⟨x7 (Equiv.refl (Fin 0)) fun u => Fin.elim0 u⟩ }
   exact Nat.card_unique
 
-private lemma jovovic_sum_eq (n : ℕ) (hn : 1 ≤ n) :
+private lemma x38 (n : ℕ) (hn : 1 ≤ n) :
     ∑ k ∈ Finset.Icc 1 n, A007126 k * A002854 (n - k) = A000088 (n - 1) := by
   classical
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hcard1 : Nat.card (Quotient (rootedEulerIsoSetoid (m + 1))) = A000088 m :=
-    Nat.card_congr (rootedEulerQuotEquiv m)
-  have hcard2 : Nat.card (Quotient (rootedEulerIsoSetoid (m + 1))) =
+  have hcard1 : Nat.card (Quotient (x18 (m + 1))) = A000088 m :=
+    Nat.card_congr (x21 m)
+  have hcard2 : Nat.card (Quotient (x18 (m + 1))) =
       ∑ k : Fin (m + 1), A007126 (k.1 + 1) * A002854 (m + 1 - (k.1 + 1)) := by
-    rw [Nat.card_congr (rootedEulerDecompEquiv (m + 1)), Nat.card_eq_fintype_card,
+    rw [Nat.card_congr (x35 (m + 1)), Nat.card_eq_fintype_card,
       Fintype.card_sigma]
     apply Finset.sum_congr rfl
     intro k _
@@ -1053,18 +1053,18 @@ private lemma jovovic_sum_eq (n : ℕ) (hn : 1 ≤ n) :
     Nat.Ico_zero_eq_range]
 
 private lemma claim_one_base : A007126 1 = 1 := by
-  have h := jovovic_sum_eq 1 le_rfl
-  simp [A000088_zero, A002854_zero] at h
+  have h := x38 1 le_rfl
+  simp [x36, x37] at h
   exact h
 
 private lemma claim_one_rec (n : ℕ) (hn : 2 ≤ n) :
     (A007126 n : ℤ) =
       (A000088 (n - 1) : ℤ) -
         ∑ k ∈ Finset.Ico 1 n, (A007126 k : ℤ) * (A002854 (n - k) : ℤ) := by
-  have h := jovovic_sum_eq n (by omega)
+  have h := x38 n (by omega)
   have hsplit : Finset.Icc 1 n = insert n (Finset.Ico 1 n) := by
     ext x; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ico]; omega
-  rw [hsplit, Finset.sum_insert (by simp), Nat.sub_self, A002854_zero, mul_one] at h
+  rw [hsplit, Finset.sum_insert (by simp), Nat.sub_self, x37, mul_one] at h
   have hz := congrArg (Nat.cast (R := ℤ)) h
   push_cast at hz
   linarith
@@ -1084,7 +1084,7 @@ private lemma claim_two_ogf :
       intro i
       rw [map_add, PowerSeries.coeff_one, gfA002854, PowerSeries.coeff_mk]
       cases i with
-      | zero => simp [A002854_zero]
+      | zero => simp [x37]
       | succ i => simp
     have hsum :
         (∑ i ∈ Finset.range (n + 2),
@@ -1114,11 +1114,11 @@ private lemma claim_two_ogf :
           rw [hcoeff1 i, if_neg (by omega), show n + 1 - (n + 1 - i) = i by omega, mul_comm]
       exact hrev
     rw [hsum]
-    have h := jovovic_sum_eq (n + 1) (by omega)
+    have h := x38 (n + 1) (by omega)
     have hz := congrArg (Nat.cast (R := ℤ)) h
     simpa using hz
 
-private lemma ogf_shift :
+private lemma x39 :
     (1 + gfA002854) * gfA007126Shift = gfA000088 := by
   have hX : gfA007126 = PowerSeries.X * gfA007126Shift := by
     ext n
@@ -1134,7 +1134,7 @@ private lemma ogf_shift :
 /-! ## Step 5: General Euler transform for unlabeled graphs and Claim 3 (`A158007` → `A007126(n+1)`) -/
 
 /-- Setoid of connected simple graphs on `Fin n` up to graph isomorphism. -/
-private def connGraphIsoSetoid (n : ℕ) :
+private def x40 (n : ℕ) :
     Setoid { G : SimpleGraph (Fin n) // G.Connected } where
   r G H := Nonempty (G.1 ≃g H.1)
   iseqv :=
@@ -1143,7 +1143,7 @@ private def connGraphIsoSetoid (n : ℕ) :
      fun ⟨e1⟩ ⟨e2⟩ => ⟨e1.trans e2⟩⟩
 
 /-- Setoid of connected Eulerian simple graphs on `Fin n` up to graph isomorphism. -/
-private def connEulerIsoSetoid (n : ℕ) :
+private def x41 (n : ℕ) :
     Setoid { G : SimpleGraph (Fin n) // G.Connected ∧ IsEulerian G } where
   r G H := Nonempty (G.1 ≃g H.1)
   iseqv :=
@@ -1152,19 +1152,19 @@ private def connEulerIsoSetoid (n : ℕ) :
      fun ⟨e1⟩ ⟨e2⟩ => ⟨e1.trans e2⟩⟩
 
 /-- Component-swap cancellation lemma: if `G ≃g H`, `C ⊆ Fin n` is a connected component of `G`,
-`D ⊆ Fin n` is a connected component of `H`, and `inducedFin G C ≃g inducedFin H D`,
-then `inducedFin G Cᶜ ≃g inducedFin H Dᶜ`. -/
-private lemma iso_compl_of_iso_comp {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H)
+`D ⊆ Fin n` is a connected component of `H`, and `x22 G C ≃g x22 H D`,
+then `x22 G Cᶜ ≃g x22 H Dᶜ`. -/
+private lemma x42 {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H)
     {r : Fin n} {s : Fin n}
-    (hcomp : Nonempty (inducedFin G (compFinset G r) ≃g inducedFin H (compFinset H s))) :
-    Nonempty (inducedFin G (compFinset G r)ᶜ ≃g inducedFin H (compFinset H s)ᶜ) := by
+    (hcomp : Nonempty (x22 G (x28 G r) ≃g x22 H (x28 H s))) :
+    Nonempty (x22 G (x28 G r)ᶜ ≃g x22 H (x28 H s)ᶜ) := by
   classical
-  let C := compFinset G r
-  let D := compFinset H s
-  let E := compFinset H (e r)
+  let C := x28 G r
+  let D := x28 H s
+  let E := x28 H (e r)
   have hmapE : ∀ v, v ∈ C ↔ e v ∈ E := by
     intro v
-    simp only [C, E, compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [C, E, x28, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨w⟩; exact ⟨w.map e.toHom⟩
     · rintro ⟨w⟩; exact ⟨(w.map e.symm.toHom).copy (e.symm_apply_apply r) (e.symm_apply_apply v)⟩
@@ -1178,9 +1178,9 @@ private lemma iso_compl_of_iso_comp {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G
         intro w hwE hwD
         apply hED
         ext z
-        simp only [E, D, compFinset, Finset.mem_filter, Finset.mem_univ, true_and] at hwE hwD ⊢
+        simp only [E, D, x28, Finset.mem_filter, Finset.mem_univ, true_and] at hwE hwD ⊢
         exact ⟨fun h => hwD.trans (hwE.symm.trans h), fun h => hwE.trans (hwD.symm.trans h)⟩
-      -- Get an isomorphism `φ : inducedFin H E ≃g inducedFin H D` via `G|_C ≃g H|_E` and `hcomp`
+      -- Get an isomorphism `φ : x22 H E ≃g x22 H D` via `G|_C ≃g H|_E` and `hcomp`
       obtain ⟨ψ⟩ := hcomp
       have hcardCE : C.card = E.card := by
         apply Finset.card_bij (fun v _ => e v)
@@ -1195,20 +1195,20 @@ private lemma iso_compl_of_iso_comp {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G
       let eC := C.orderIsoOfFin rfl
       let eE := E.orderIsoOfFin rfl
       let eD := D.orderIsoOfFin rfl
-      let isoCE : inducedFin G C ≃g inducedFin H E :=
-        mkIso (eC.toEquiv.trans (eCE.trans eE.toEquiv.symm)) fun u v => by
+      let isoCE : x22 G C ≃g x22 H E :=
+        x7 (eC.toEquiv.trans (eCE.trans eE.toEquiv.symm)) fun u v => by
           change H.Adj (eE (eE.symm (eCE (eC u)))).1 (eE (eE.symm (eCE (eC v)))).1 ↔
             G.Adj (eC u).1 (eC v).1
-          rw [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+          rw [x23, x23]
           exact e.map_rel_iff
-      let isoED : inducedFin H E ≃g inducedFin H D := isoCE.symm.trans ψ
+      let isoED : x22 H E ≃g x22 H D := isoCE.symm.trans ψ
       let φ : E ≃ D := eE.toEquiv.symm.trans (isoED.toEquiv.trans eD.toEquiv)
       have hφ_adj : ∀ (a b : E), H.Adj (φ a).1 (φ b).1 ↔ H.Adj a.1 b.1 := by
         intro a b
         have := isoED.map_rel_iff (a := eE.symm a) (b := eE.symm b)
         change H.Adj (eD (isoED (eE.symm a))).1 (eD (isoED (eE.symm b))).1 ↔
           H.Adj (eE (eE.symm a)).1 (eE (eE.symm b)).1 at this
-        rwa [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm] at this
+        rwa [x23, x23] at this
       -- Define involution `σ : Fin n ≃ Fin n` swapping `E` and `D` via `φ` and fixing everything else!
       let σfun : Fin n → Fin n := fun w =>
         if hwE : w ∈ E then (φ ⟨w, hwE⟩).1
@@ -1227,11 +1227,11 @@ private lemma iso_compl_of_iso_comp {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G
             simp
           · simp only [σfun, dif_neg hwE, dif_neg hwD]
       let σ : Fin n ≃ Fin n := hσinv.toPerm
-      refine ⟨mkIso σ fun u v => ?_, fun w => ?_⟩
+      refine ⟨x7 σ fun u v => ?_, fun w => ?_⟩
       · change H.Adj (σfun u) (σfun v) ↔ H.Adj u v
         dsimp only [σfun]
-        have hEcl := compFinset_closed H (e r)
-        have hDcl := compFinset_closed H s
+        have hEcl := x29 H (e r)
+        have hDcl := x29 H s
         by_cases huE : u ∈ E <;> by_cases hvE : v ∈ E
         · rw [dif_pos huE, dif_pos hvE]; exact hφ_adj ⟨u, huE⟩ ⟨v, hvE⟩
         · rw [dif_pos huE, dif_neg hvE]
@@ -1295,35 +1295,35 @@ private lemma iso_compl_of_iso_comp {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G
         (Finset.mem_compl.mp hw) (by simpa using (hmapD (e'.symm w)).mp h)⟩
       left_inv := fun ⟨v, _⟩ => Subtype.ext (e'.symm_apply_apply v)
       right_inv := fun ⟨w, _⟩ => Subtype.ext (e'.apply_symm_apply w) }
-  refine ⟨mkIso (eCG.toEquiv.trans (eCompl.trans eDH.toEquiv.symm)) fun u v => ?_⟩
+  refine ⟨x7 (eCG.toEquiv.trans (eCompl.trans eDH.toEquiv.symm)) fun u v => ?_⟩
   change H.Adj (eDH (eDH.symm (eCompl (eCG u)))).1 (eDH (eDH.symm (eCompl (eCG v)))).1 ↔
     G.Adj (eCG u).1 (eCG v).1
-  rw [orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+  rw [x23, x23]
   exact e'.map_rel_iff
 
 /-- Connected graph classes of size `1 ≤ k ≤ N` satisfying a predicate `P`. -/
-private abbrev ConnClass (N : ℕ) : Type :=
-  Σ k : Fin (N + 1), { _q : Quotient (connGraphIsoSetoid k.1) // 1 ≤ k.1 }
+private abbrev x43 (N : ℕ) : Type :=
+  Σ k : Fin (N + 1), { _q : Quotient (x40 k.1) // 1 ≤ k.1 }
 
-/-- Does the connected component of `v` in `G` have isomorphism class `c : ConnClass N`? -/
-private def hasCompClass {N n : ℕ} (G : SimpleGraph (Fin n)) (v : Fin n) (c : ConnClass N) : Prop :=
-  ∃ h : (compFinset G v).card = c.1.1,
-    Quotient.mk (connGraphIsoSetoid c.1.1)
-      ⟨(inducedFin G (compFinset G v)).comap (finCongr h.symm),
-       (connected_iff_of_iso (isoOfEquiv _ (finCongr h.symm))).mpr (connected_inducedFin_compFinset G v)⟩ = c.2.1
+/-- Does the connected component of `v` in `G` have isomorphism class `c : x43 N`? -/
+private def x44 {N n : ℕ} (G : SimpleGraph (Fin n)) (v : Fin n) (c : x43 N) : Prop :=
+  ∃ h : (x28 G v).card = c.1.1,
+    Quotient.mk (x40 c.1.1)
+      ⟨(x22 G (x28 G v)).comap (finCongr h.symm),
+       (x5 (x6 _ (finCongr h.symm))).mpr (x31 G v)⟩ = c.2.1
 
-private lemma hasCompClass_iff_of_iso {N n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H)
-    (v : Fin n) (c : ConnClass N) :
-    hasCompClass G v c ↔ hasCompClass H (e v) c := by
+private lemma x45 {N n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H)
+    (v : Fin n) (c : x43 N) :
+    x44 G v c ↔ x44 H (e v) c := by
   classical
   have hcomp_iso : ∀ {A B : SimpleGraph (Fin n)} (f : A ≃g B) (u : Fin n),
-      hasCompClass A u c → hasCompClass B (f u) c := by
+      x44 A u c → x44 B (f u) c := by
     intro A B f u ⟨hcard, hmk⟩
-    let CA := compFinset A u
-    let CB := compFinset B (f u)
+    let CA := x28 A u
+    let CB := x28 B (f u)
     have hmap : ∀ x, x ∈ CA ↔ f x ∈ CB := by
       intro x
-      simp only [CA, CB, compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [CA, CB, x28, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · rintro ⟨w⟩; exact ⟨w.map f.toHom⟩
       · rintro ⟨w⟩; exact ⟨(w.map f.symm.toHom).copy (f.symm_apply_apply u) (f.symm_apply_apply x)⟩
@@ -1342,53 +1342,53 @@ private lemma hasCompClass_iff_of_iso {N n : ℕ} {G H : SimpleGraph (Fin n)} (e
         invFun := fun ⟨y, hy⟩ => ⟨f.symm y, (hmap (f.symm y)).mpr (by simpa using hy)⟩
         left_inv := fun ⟨x, _⟩ => Subtype.ext (f.symm_apply_apply x)
         right_inv := fun ⟨y, _⟩ => Subtype.ext (f.apply_symm_apply y) }
-    refine ⟨mkIso ((finCongr (hcard_eq.symm.trans hcard).symm).trans
+    refine ⟨x7 ((finCongr (hcard_eq.symm.trans hcard).symm).trans
         (eCB.toEquiv.trans (eAB.symm.trans (eCA.toEquiv.symm.trans (finCongr hcard.symm).symm)))) fun a b => ?_⟩
     change A.Adj (eCA ((finCongr hcard.symm) ((finCongr hcard.symm).symm (eCA.symm (eAB.symm (eCB ((finCongr (hcard_eq.symm.trans hcard).symm) a))))))).1
         (eCA ((finCongr hcard.symm) ((finCongr hcard.symm).symm (eCA.symm (eAB.symm (eCB ((finCongr (hcard_eq.symm.trans hcard).symm) b))))))).1 ↔
       B.Adj (eCB ((finCongr (hcard_eq.symm.trans hcard).symm) a)).1 (eCB ((finCongr (hcard_eq.symm.trans hcard).symm) b)).1
-    rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+    rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, x23, x23]
     exact f.symm.map_rel_iff
   refine ⟨hcomp_iso e v, fun h => ?_⟩
   have := hcomp_iso e.symm (e v) h
   rwa [e.symm_apply_apply] at this
 
-/-- Unlabeled graphs on `Fin n` whose every connected component belongs to `S : Finset (ConnClass N)`. -/
-private noncomputable def graphsFrom {N : ℕ} (S : Finset (ConnClass N)) (n : ℕ) :
+/-- Unlabeled graphs on `Fin n` whose every connected component belongs to `S : Finset (x43 N)`. -/
+private noncomputable def x46 {N : ℕ} (S : Finset (x43 N)) (n : ℕ) :
     Finset (Quotient (graphIsoSetoid n)) := by
   classical
-  exact Finset.univ.filter (Quotient.lift (fun G => ∀ v : Fin n, ∃ c ∈ S, hasCompClass G v c)
+  exact Finset.univ.filter (Quotient.lift (fun G => ∀ v : Fin n, ∃ c ∈ S, x44 G v c)
     (by
       intro G H ⟨e⟩
       apply propext
       constructor
       · intro hG w
         obtain ⟨c, hcS, hc⟩ := hG (e.symm w)
-        exact ⟨c, hcS, by simpa using (hasCompClass_iff_of_iso e (e.symm w) c).mp hc⟩
+        exact ⟨c, hcS, by simpa using (x45 e (e.symm w) c).mp hc⟩
       · intro hH v
         obtain ⟨c, hcS, hc⟩ := hH (e v)
-        exact ⟨c, hcS, (hasCompClass_iff_of_iso e v c).mpr hc⟩))
+        exact ⟨c, hcS, (x45 e v c).mpr hc⟩))
 
-private noncomputable def graphsFromGF {N : ℕ} (S : Finset (ConnClass N)) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => ((graphsFrom S n).card : ℤ)
+private noncomputable def x47 {N : ℕ} (S : Finset (x43 N)) : PowerSeries ℤ :=
+  PowerSeries.mk fun n => ((x46 S n).card : ℤ)
 
-private lemma graphsFrom_empty_card {N : ℕ} (n : ℕ) :
-    (graphsFrom (∅ : Finset (ConnClass N)) n).card = if n = 0 then 1 else 0 := by
+private lemma x48 {N : ℕ} (n : ℕ) :
+    (x46 (∅ : Finset (x43 N)) n).card = if n = 0 then 1 else 0 := by
   classical
   cases n with
   | zero =>
-    have huniv : graphsFrom (∅ : Finset (ConnClass N)) 0 = Finset.univ := by
+    have huniv : x46 (∅ : Finset (x43 N)) 0 = Finset.univ := by
       ext q
       induction q using Quotient.inductionOn with
-      | h G => simp [graphsFrom]
+      | h G => simp [x46]
     rw [huniv, Finset.card_univ, ← Nat.card_eq_fintype_card]
-    exact A000088_zero
+    exact x36
   | succ n =>
-    have hempty : graphsFrom (∅ : Finset (ConnClass N)) (n + 1) = ∅ := by
+    have hempty : x46 (∅ : Finset (x43 N)) (n + 1) = ∅ := by
       ext q
       induction q using Quotient.inductionOn with
       | h G =>
-        simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
+        simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false]
         intro h
         obtain ⟨c, hc, _⟩ := h 0
@@ -1396,29 +1396,29 @@ private lemma graphsFrom_empty_card {N : ℕ} (n : ℕ) :
     rw [hempty]
     simp
 
-private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : ConnClass N)
+private lemma x49 {N : ℕ} (S : Finset (x43 N)) (c : x43 N)
     (hcS : c ∉ S) (n : ℕ) :
-    (graphsFrom (insert c S) n).card =
-      (graphsFrom S n).card +
-        if c.1.1 ≤ n then (graphsFrom (insert c S) (n - c.1.1)).card else 0 := by
+    (x46 (insert c S) n).card =
+      (x46 S n).card +
+        if c.1.1 ≤ n then (x46 (insert c S) (n - c.1.1)).card else 0 := by
   classical
   let hasC : Quotient (graphIsoSetoid n) → Prop :=
-    Quotient.lift (fun G => ∃ v : Fin n, hasCompClass G v c)
+    Quotient.lift (fun G => ∃ v : Fin n, x44 G v c)
       (by
         intro G H ⟨e⟩
         apply propext
         constructor
-        · rintro ⟨v, hv⟩; exact ⟨e v, (hasCompClass_iff_of_iso e v c).mp hv⟩
-        · rintro ⟨w, hw⟩; exact ⟨e.symm w, by simpa using (hasCompClass_iff_of_iso e (e.symm w) c).mpr (by simpa using hw)⟩)
-  rw [← Finset.card_filter_add_card_filter_not (s := graphsFrom (insert c S) n) (p := hasC),
+        · rintro ⟨v, hv⟩; exact ⟨e v, (x45 e v c).mp hv⟩
+        · rintro ⟨w, hw⟩; exact ⟨e.symm w, by simpa using (x45 e (e.symm w) c).mpr (by simpa using hw)⟩)
+  rw [← Finset.card_filter_add_card_filter_not (s := x46 (insert c S) n) (p := hasC),
     add_comm]
   congr 1
-  · -- Graphs with no component in `c` are exactly `graphsFrom S n`
+  · -- Graphs with no component in `c` are exactly `x46 S n`
     congr 1
     ext q
     induction q using Quotient.inductionOn with
     | h G =>
-      simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and, hasC]
+      simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and, hasC]
       constructor
       · intro ⟨hall, hno⟩ v
         obtain ⟨c', hc', hcomp⟩ := hall v
@@ -1448,44 +1448,44 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
     · rw [if_pos hle]
       -- Pick a representative `G_c` for `c`
       obtain ⟨Gc, hGc_conn⟩ := Quotient.exists_rep c.2.1
-      have hGc_mk : Quotient.mk (connGraphIsoSetoid c.1.1) ⟨Gc.1, Gc.2⟩ = c.2.1 := hGc_conn
-      -- Map `H ∈ graphsFrom (insert c S) (n - c.1.1)` to `[disjUnion Gc.1 H]` (transported to `Fin n`)
+      have hGc_mk : Quotient.mk (x40 c.1.1) ⟨Gc.1, Gc.2⟩ = c.2.1 := hGc_conn
+      -- Map `H ∈ x46 (insert c S) (n - c.1.1)` to `[x8 Gc.1 H]` (transported to `Fin n`)
       have hsum : c.1.1 + (n - c.1.1) = n := by omega
       let eN : Fin n ≃ Fin (c.1.1 + (n - c.1.1)) := finCongr hsum.symm
       let addC : Quotient (graphIsoSetoid (n - c.1.1)) → Quotient (graphIsoSetoid n) :=
-        Quotient.lift (fun H => Quotient.mk (graphIsoSetoid n) ((disjUnion Gc.1 H).comap eN))
+        Quotient.lift (fun H => Quotient.mk (graphIsoSetoid n) ((x8 Gc.1 H).comap eN))
           (by
             intro H1 H2 ⟨eH⟩
             apply Quotient.sound
             let τ : Fin n ≃ Fin n :=
               eN.trans <| finSumFinEquiv.symm.trans <|
                 (Equiv.sumCongr (Equiv.refl _) eH.toEquiv).trans <| finSumFinEquiv.trans eN.symm
-            refine ⟨mkIso τ fun u v => ?_⟩
+            refine ⟨x7 τ fun u v => ?_⟩
             dsimp only [τ, Equiv.trans_apply]
             simp only [SimpleGraph.comap_adj, Equiv.apply_symm_apply]
             cases hu : finSumFinEquiv.symm (eN u) <;> cases hv : finSumFinEquiv.symm (eN v)
-            · simp [disjUnion, hu, hv]
-            · simp [disjUnion, hu, hv]
-            · simp [disjUnion, hu, hv]
-            · simp [disjUnion, hu, hv, eH.map_rel_iff])
+            · simp [x8, hu, hv]
+            · simp [x8, hu, hv]
+            · simp [x8, hu, hv]
+            · simp [x8, hu, hv, eH.map_rel_iff])
       have hG0 : 0 < c.1.1 := c.2.2
       let v0 : Fin c.1.1 := ⟨0, hG0⟩
-      -- Helper: for any `H`, in `U = (disjUnion Gc.1 H).comap eN`, the component of `eN.symm (inl v0)` is `c`
+      -- Helper: for any `H`, in `U = (x8 Gc.1 H).comap eN`, the component of `eN.symm (inl v0)` is `c`
       have hU_inl : ∀ (H : SimpleGraph (Fin (n - c.1.1))) (a : Fin c.1.1),
-          hasCompClass ((disjUnion Gc.1 H).comap eN) (eN.symm (finSumFinEquiv (Sum.inl a))) c := by
+          x44 ((x8 Gc.1 H).comap eN) (eN.symm (finSumFinEquiv (Sum.inl a))) c := by
         intro H a
-        let U := (disjUnion Gc.1 H).comap eN
+        let U := (x8 Gc.1 H).comap eN
         let v := eN.symm (finSumFinEquiv (Sum.inl a))
-        have hCV : ∀ x : Fin n, x ∈ compFinset U v ↔ ∃ b : Fin c.1.1, eN x = finSumFinEquiv (Sum.inl b) := by
+        have hCV : ∀ x : Fin n, x ∈ x28 U v ↔ ∃ b : Fin c.1.1, eN x = finSumFinEquiv (Sum.inl b) := by
           intro x
-          simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-          have hreach : U.Reachable v x ↔ (disjUnion Gc.1 H).Reachable (finSumFinEquiv (Sum.inl a)) (eN x) := by
+          simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and]
+          have hreach : U.Reachable v x ↔ (x8 Gc.1 H).Reachable (finSumFinEquiv (Sum.inl a)) (eN x) := by
             constructor
-            · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).toHom).copy (by dsimp [isoOfEquiv, v]; exact eN.apply_symm_apply _) rfl⟩
-            · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).symm.toHom).copy rfl (by dsimp [isoOfEquiv]; exact eN.symm_apply_apply _)⟩
-          rw [hreach, disjUnion_reachable_inl_iff]
+            · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).toHom).copy (by dsimp [x6, v]; exact eN.apply_symm_apply _) rfl⟩
+            · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).symm.toHom).copy rfl (by dsimp [x6]; exact eN.symm_apply_apply _)⟩
+          rw [hreach, x16]
           exact ⟨fun ⟨b, hb, _⟩ => ⟨b, hb⟩, fun ⟨b, hb⟩ => ⟨b, hb, Gc.2 a b⟩⟩
-        have hcard : (compFinset U v).card = c.1.1 := by
+        have hcard : (x28 U v).card = c.1.1 := by
           symm
           rw [show c.1.1 = (Finset.univ : Finset (Fin c.1.1)).card by simp]
           apply Finset.card_bij (fun b _ => eN.symm (finSumFinEquiv (Sum.inl b)))
@@ -1497,16 +1497,16 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
         refine ⟨hcard, ?_⟩
         rw [← hGc_mk]
         apply Quotient.sound
-        let eC := (compFinset U v).orderIsoOfFin rfl
-        let eInl : Fin c.1.1 ≃ compFinset U v :=
+        let eC := (x28 U v).orderIsoOfFin rfl
+        let eInl : Fin c.1.1 ≃ x28 U v :=
           Equiv.ofBijective (fun b => ⟨eN.symm (finSumFinEquiv (Sum.inl b)), (hCV _).mpr ⟨b, by simp⟩⟩)
             ⟨fun b1 b2 h => Sum.inl.inj (finSumFinEquiv.injective (eN.symm.injective (congrArg Subtype.val h))),
              fun ⟨x, hx⟩ => by
                obtain ⟨b, hb⟩ := (hCV x).mp hx
                exact ⟨b, Subtype.ext (eN.injective (by dsimp only; rw [eN.apply_symm_apply, hb]))⟩⟩
-        refine ⟨mkIso ((finCongr hcard.symm).trans (eC.toEquiv.trans eInl.symm)) fun i j => ?_⟩
+        refine ⟨x7 ((finCongr hcard.symm).trans (eC.toEquiv.trans eInl.symm)) fun i j => ?_⟩
         change Gc.1.Adj (eInl.symm (eC ((finCongr hcard.symm) i))) (eInl.symm (eC ((finCongr hcard.symm) j))) ↔
-          (disjUnion Gc.1 H).Adj (eN (eC ((finCongr hcard.symm) i)).1) (eN (eC ((finCongr hcard.symm) j)).1)
+          (x8 Gc.1 H).Adj (eN (eC ((finCongr hcard.symm) i)).1) (eN (eC ((finCongr hcard.symm) j)).1)
         have hinv : ∀ k : Fin c.1.1,
             eN (eC (finCongr hcard.symm k)).1 = finSumFinEquiv (Sum.inl (eInl.symm (eC (finCongr hcard.symm k)))) := by
           intro k
@@ -1514,23 +1514,23 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
           change eN.symm (finSumFinEquiv (Sum.inl (eInl.symm (eC (finCongr hcard.symm k))))) =
             (eC (finCongr hcard.symm k)).1 at h1
           rw [← h1, eN.apply_symm_apply]
-        rw [hinv i, hinv j, disjUnion_adj_inl_inl]
-      have hU_inr : ∀ (H : SimpleGraph (Fin (n - c.1.1))) (b : Fin (n - c.1.1)) (c' : ConnClass N),
-          hasCompClass H b c' →
-          hasCompClass ((disjUnion Gc.1 H).comap eN) (eN.symm (finSumFinEquiv (Sum.inr b))) c' := by
+        rw [hinv i, hinv j, x9]
+      have hU_inr : ∀ (H : SimpleGraph (Fin (n - c.1.1))) (b : Fin (n - c.1.1)) (c' : x43 N),
+          x44 H b c' →
+          x44 ((x8 Gc.1 H).comap eN) (eN.symm (finSumFinEquiv (Sum.inr b))) c' := by
         intro H b c' ⟨hcard, hmk⟩
-        let U := (disjUnion Gc.1 H).comap eN
+        let U := (x8 Gc.1 H).comap eN
         let v := eN.symm (finSumFinEquiv (Sum.inr b))
-        have hCV : ∀ x : Fin n, x ∈ compFinset U v ↔
-            ∃ b' : Fin (n - c.1.1), eN x = finSumFinEquiv (Sum.inr b') ∧ b' ∈ compFinset H b := by
+        have hCV : ∀ x : Fin n, x ∈ x28 U v ↔
+            ∃ b' : Fin (n - c.1.1), eN x = finSumFinEquiv (Sum.inr b') ∧ b' ∈ x28 H b := by
           intro x
-          simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-          have hreach : U.Reachable v x ↔ (disjUnion Gc.1 H).Reachable (finSumFinEquiv (Sum.inr b)) (eN x) := by
+          simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and]
+          have hreach : U.Reachable v x ↔ (x8 Gc.1 H).Reachable (finSumFinEquiv (Sum.inr b)) (eN x) := by
             constructor
-            · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).toHom).copy (by dsimp [isoOfEquiv, v]; exact eN.apply_symm_apply _) rfl⟩
-            · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).symm.toHom).copy rfl (by dsimp [isoOfEquiv]; exact eN.symm_apply_apply _)⟩
-          rw [hreach, disjUnion_reachable_inr_iff]
-        have hcard_eq : (compFinset U v).card = (compFinset H b).card := by
+            · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).toHom).copy (by dsimp [x6, v]; exact eN.apply_symm_apply _) rfl⟩
+            · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).symm.toHom).copy rfl (by dsimp [x6]; exact eN.symm_apply_apply _)⟩
+          rw [hreach, x17]
+        have hcard_eq : (x28 U v).card = (x28 H b).card := by
           symm
           apply Finset.card_bij (fun b' _ => eN.symm (finSumFinEquiv (Sum.inr b')))
           · intro b' hb'; exact (hCV _).mpr ⟨b', by simp, hb'⟩
@@ -1541,9 +1541,9 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
         refine ⟨hcard_eq.trans hcard, ?_⟩
         rw [← hmk]
         apply Quotient.sound
-        let eCU := (compFinset U v).orderIsoOfFin rfl
-        let eCH := (compFinset H b).orderIsoOfFin rfl
-        let eB : compFinset H b ≃ compFinset U v :=
+        let eCU := (x28 U v).orderIsoOfFin rfl
+        let eCH := (x28 H b).orderIsoOfFin rfl
+        let eB : x28 H b ≃ x28 U v :=
           { toFun := fun ⟨b', hb'⟩ => ⟨eN.symm (finSumFinEquiv (Sum.inr b')), (hCV _).mpr ⟨b', by simp, hb'⟩⟩
             invFun := fun ⟨x, hx⟩ =>
               ⟨(Classical.choose ((hCV x).mp hx)), (Classical.choose_spec ((hCV x).mp hx)).2⟩
@@ -1555,13 +1555,13 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
             right_inv := fun ⟨x, hx⟩ => Subtype.ext (by
               have hspec := (Classical.choose_spec ((hCV x).mp hx)).1
               exact eN.injective (by rw [eN.apply_symm_apply, ← hspec])) }
-        refine ⟨mkIso ((finCongr (hcard_eq.trans hcard).symm).trans
+        refine ⟨x7 ((finCongr (hcard_eq.trans hcard).symm).trans
             (eCU.toEquiv.trans (eB.symm.trans (eCH.toEquiv.symm.trans (finCongr hcard.symm).symm)))) fun i j => ?_⟩
         change H.Adj (eCH ((finCongr hcard.symm) ((finCongr hcard.symm).symm (eCH.symm (eB.symm (eCU ((finCongr (hcard_eq.trans hcard).symm) i))))))).1
             (eCH ((finCongr hcard.symm) ((finCongr hcard.symm).symm (eCH.symm (eB.symm (eCU ((finCongr (hcard_eq.trans hcard).symm) j))))))).1 ↔
-          (disjUnion Gc.1 H).Adj (eN (eCU ((finCongr (hcard_eq.trans hcard).symm) i)).1)
+          (x8 Gc.1 H).Adj (eN (eCU ((finCongr (hcard_eq.trans hcard).symm) i)).1)
             (eN (eCU ((finCongr (hcard_eq.trans hcard).symm) j)).1)
-        rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+        rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, x23, x23]
         have hinv2 : ∀ k : Fin c'.1.1,
             eN (eCU (finCongr (hcard_eq.trans hcard).symm k)).1 =
               finSumFinEquiv (Sum.inr (eB.symm (eCU (finCongr (hcard_eq.trans hcard).symm k))).1) := by
@@ -1570,14 +1570,14 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
           change eN.symm (finSumFinEquiv (Sum.inr (eB.symm (eCU (finCongr (hcard_eq.trans hcard).symm k))).1)) =
             (eCU (finCongr (hcard_eq.trans hcard).symm k)).1 at h1
           rw [← h1, eN.apply_symm_apply]
-        rw [hinv2 i, hinv2 j, disjUnion_adj_inr_inr]
+        rw [hinv2 i, hinv2 j, x10]
       symm
       apply Finset.card_bij (fun q _ => addC q)
-      · -- Maps into `filter hasC (graphsFrom (insert c S) n)`
+      · -- Maps into `filter hasC (x46 (insert c S) n)`
         intro q hq
         induction q using Quotient.inductionOn with
         | h H =>
-          simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+          simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
           refine ⟨fun x => ?_, ⟨eN.symm (finSumFinEquiv (Sum.inl v0)), hU_inl H v0⟩⟩
           cases hx : finSumFinEquiv.symm (eN x) with
           | inl a =>
@@ -1591,39 +1591,39 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
             rw [hx_eq]
             obtain ⟨c', hc', hcomp⟩ := hq b
             exact ⟨c', hc', hU_inr H b c' hcomp⟩
-      · -- Injectivity via `iso_compl_of_iso_comp`!
+      · -- Injectivity via `x42`!
         intro q1 _ q2 _ heq
         induction q1 using Quotient.inductionOn with
         | h H1 =>
           induction q2 using Quotient.inductionOn with
           | h H2 =>
             obtain ⟨eU⟩ := Quotient.exact heq
-            let U1 := (disjUnion Gc.1 H1).comap eN
-            let U2 := (disjUnion Gc.1 H2).comap eN
+            let U1 := (x8 Gc.1 H1).comap eN
+            let U2 := (x8 Gc.1 H2).comap eN
             let r0 := eN.symm (finSumFinEquiv (Sum.inl v0))
             have hc1 := hU_inl H1 v0
             have hc2 := hU_inl H2 v0
             obtain ⟨hcard1, hmk1⟩ := hc1
             obtain ⟨hcard2, hmk2⟩ := hc2
-            have hiso_c : Nonempty (inducedFin U1 (compFinset U1 r0) ≃g inducedFin U2 (compFinset U2 r0)) := by
+            have hiso_c : Nonempty (x22 U1 (x28 U1 r0) ≃g x22 U2 (x28 U2 r0)) := by
               obtain ⟨iso1⟩ := Quotient.exact (hmk1.trans hmk2.symm)
-              exact ⟨((isoOfEquiv _ (finCongr hcard1.symm)).symm.trans iso1).trans (isoOfEquiv _ (finCongr hcard2.symm))⟩
-            obtain ⟨isoCompl⟩ := iso_compl_of_iso_comp eU hiso_c
-            -- Each `inducedFin U_i (compFinset U_i r0)ᶜ` is isomorphic to `H_i`!
+              exact ⟨((x6 _ (finCongr hcard1.symm)).symm.trans iso1).trans (x6 _ (finCongr hcard2.symm))⟩
+            obtain ⟨isoCompl⟩ := x42 eU hiso_c
+            -- Each `x22 U_i (x28 U_i r0)ᶜ` is isomorphic to `H_i`!
             have hisoH : ∀ (H : SimpleGraph (Fin (n - c.1.1))),
-                Nonempty (inducedFin ((disjUnion Gc.1 H).comap eN) (compFinset ((disjUnion Gc.1 H).comap eN) r0)ᶜ ≃g H) := by
+                Nonempty (x22 ((x8 Gc.1 H).comap eN) (x28 ((x8 Gc.1 H).comap eN) r0)ᶜ ≃g H) := by
               intro H
-              let U := (disjUnion Gc.1 H).comap eN
-              have hDU : ∀ x : Fin n, x ∈ (compFinset U r0)ᶜ ↔ ∃ b : Fin (n - c.1.1), eN x = finSumFinEquiv (Sum.inr b) := by
+              let U := (x8 Gc.1 H).comap eN
+              have hDU : ∀ x : Fin n, x ∈ (x28 U r0)ᶜ ↔ ∃ b : Fin (n - c.1.1), eN x = finSumFinEquiv (Sum.inr b) := by
                 intro x
                 rw [Finset.mem_compl]
-                have hCU : x ∈ compFinset U r0 ↔ ∃ a : Fin c.1.1, eN x = finSumFinEquiv (Sum.inl a) := by
-                  simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-                  have hreach : U.Reachable r0 x ↔ (disjUnion Gc.1 H).Reachable (finSumFinEquiv (Sum.inl v0)) (eN x) := by
+                have hCU : x ∈ x28 U r0 ↔ ∃ a : Fin c.1.1, eN x = finSumFinEquiv (Sum.inl a) := by
+                  simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and]
+                  have hreach : U.Reachable r0 x ↔ (x8 Gc.1 H).Reachable (finSumFinEquiv (Sum.inl v0)) (eN x) := by
                     constructor
-                    · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).toHom).copy (by dsimp [isoOfEquiv, r0]; exact eN.apply_symm_apply _) rfl⟩
-                    · rintro ⟨w⟩; exact ⟨(w.map (isoOfEquiv _ eN).symm.toHom).copy rfl (by dsimp [isoOfEquiv]; exact eN.symm_apply_apply _)⟩
-                  rw [hreach, disjUnion_reachable_inl_iff]
+                    · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).toHom).copy (by dsimp [x6, r0]; exact eN.apply_symm_apply _) rfl⟩
+                    · rintro ⟨w⟩; exact ⟨(w.map (x6 _ eN).symm.toHom).copy rfl (by dsimp [x6]; exact eN.symm_apply_apply _)⟩
+                  rw [hreach, x16]
                   exact ⟨fun ⟨a, ha, _⟩ => ⟨a, ha⟩, fun ⟨a, ha⟩ => ⟨a, ha, Gc.2 v0 a⟩⟩
                 rw [hCU]
                 cases hx : finSumFinEquiv.symm (eN x) with
@@ -1639,58 +1639,58 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
                   constructor
                   · intro _; exact ⟨b, rfl⟩
                   · rintro _ ⟨a, ha⟩; exact absurd (finSumFinEquiv.injective ha) (by simp)
-              let eD := (compFinset U r0)ᶜ.orderIsoOfFin rfl
-              let eInr : Fin (n - c.1.1) ≃ ↥((compFinset U r0)ᶜ) :=
+              let eD := (x28 U r0)ᶜ.orderIsoOfFin rfl
+              let eInr : Fin (n - c.1.1) ≃ ↥((x28 U r0)ᶜ) :=
                 Equiv.ofBijective (fun b => ⟨eN.symm (finSumFinEquiv (Sum.inr b)), (hDU _).mpr ⟨b, by simp⟩⟩)
                   ⟨fun b1 b2 h => Sum.inr.inj (finSumFinEquiv.injective (eN.symm.injective (congrArg Subtype.val h))),
                    fun ⟨x, hx⟩ => by
                      obtain ⟨b, hb⟩ := (hDU x).mp hx
                      exact ⟨b, Subtype.ext (eN.injective (by dsimp only; rw [eN.apply_symm_apply, hb]))⟩⟩
-              refine ⟨mkIso (eD.toEquiv.trans eInr.symm) fun i j => ?_⟩
+              refine ⟨x7 (eD.toEquiv.trans eInr.symm) fun i j => ?_⟩
               change H.Adj (eInr.symm (eD i)) (eInr.symm (eD j)) ↔
-                (disjUnion Gc.1 H).Adj (eN (eD i).1) (eN (eD j).1)
+                (x8 Gc.1 H).Adj (eN (eD i).1) (eN (eD j).1)
               have hinv : ∀ k, eN (eD k).1 = finSumFinEquiv (Sum.inr (eInr.symm (eD k))) := by
                 intro k
                 have h1 := congrArg Subtype.val (eInr.apply_symm_apply (eD k))
                 change eN.symm (finSumFinEquiv (Sum.inr (eInr.symm (eD k)))) = (eD k).1 at h1
                 rw [← h1, eN.apply_symm_apply]
-              rw [hinv i, hinv j, disjUnion_adj_inr_inr]
+              rw [hinv i, hinv j, x10]
             obtain ⟨i1⟩ := hisoH H1
             obtain ⟨i2⟩ := hisoH H2
             exact Quotient.sound ⟨(i1.symm.trans isoCompl).trans i2⟩
-      · -- Surjectivity: decompose `G` along a component `C = compFinset G v` isomorphic to `c`!
+      · -- Surjectivity: decompose `G` along a component `C = x28 G v` isomorphic to `c`!
         intro q hq
         induction q using Quotient.inductionOn with
         | h G =>
-          simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and, hasC] at hq
+          simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and, hasC] at hq
           obtain ⟨hall, ⟨v, hcardC, hmkC⟩⟩ := hq
-          let C := compFinset G v
+          let C := x28 G v
           have hcardD : Cᶜ.card = n - c.1.1 := by
             rw [Finset.card_compl, Fintype.card_fin, hcardC]
           let eD : Fin (n - c.1.1) ≃ Fin Cᶜ.card := finCongr hcardD.symm
-          let H : SimpleGraph (Fin (n - c.1.1)) := (inducedFin G Cᶜ).comap eD
+          let H : SimpleGraph (Fin (n - c.1.1)) := (x22 G Cᶜ).comap eD
           refine ⟨Quotient.mk (graphIsoSetoid (n - c.1.1)) H, ?_, ?_⟩
           · -- Show every component of `H` belongs to `insert c S`
-            simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and]
             intro b
             let w : Fin n := (Cᶜ.orderIsoOfFin rfl (eD b)).1
             obtain ⟨c', hc', hcard', hmk'⟩ := hall w
             refine ⟨c', hc', ?_⟩
-            -- `compFinset H b` is isomorphic to `compFinset G w` (since `Cᶜ` is `Adj`-closed!)
-            have hDcl := closed_compl G C (compFinset_closed G v)
+            -- `x28 H b` is isomorphic to `x28 G w` (since `Cᶜ` is `Adj`-closed!)
+            have hDcl := x26 G C (x29 G v)
             have hwD : w ∈ Cᶜ := (Cᶜ.orderIsoOfFin rfl (eD b)).2
-            have hmap : ∀ x : Fin (n - c.1.1), x ∈ compFinset H b ↔
-                (Cᶜ.orderIsoOfFin rfl (eD x)).1 ∈ compFinset G w := by
+            have hmap : ∀ x : Fin (n - c.1.1), x ∈ x28 H b ↔
+                (Cᶜ.orderIsoOfFin rfl (eD x)).1 ∈ x28 G w := by
               intro x
-              simp only [compFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-              have h1 : H.Reachable b x ↔ (inducedFin G Cᶜ).Reachable (eD b) (eD x) := by
+              simp only [x28, Finset.mem_filter, Finset.mem_univ, true_and]
+              have h1 : H.Reachable b x ↔ (x22 G Cᶜ).Reachable (eD b) (eD x) := by
                 constructor
-                · rintro ⟨p⟩; exact ⟨p.map (isoOfEquiv _ eD).toHom⟩
-                · rintro ⟨p⟩; exact ⟨(p.map (isoOfEquiv _ eD).symm.toHom).copy
-                    (by dsimp [isoOfEquiv]; exact eD.symm_apply_apply _)
-                    (by dsimp [isoOfEquiv]; exact eD.symm_apply_apply _)⟩
-              rw [h1, reachable_inducedFin_of_closed G Cᶜ hDcl]
-            have hcard_eq : (compFinset H b).card = (compFinset G w).card := by
+                · rintro ⟨p⟩; exact ⟨p.map (x6 _ eD).toHom⟩
+                · rintro ⟨p⟩; exact ⟨(p.map (x6 _ eD).symm.toHom).copy
+                    (by dsimp [x6]; exact eD.symm_apply_apply _)
+                    (by dsimp [x6]; exact eD.symm_apply_apply _)⟩
+              rw [h1, x27 G Cᶜ hDcl]
+            have hcard_eq : (x28 H b).card = (x28 G w).card := by
               apply Finset.card_bij (fun x _ => (Cᶜ.orderIsoOfFin rfl (eD x)).1)
               · intro x hx; exact (hmap x).mp hx
               · intro x1 _ x2 _ h; exact eD.injective ((Cᶜ.orderIsoOfFin rfl).injective (Subtype.ext h))
@@ -1705,19 +1705,19 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
                   | @cons a1 a2 a3 ha _ ih => intro haD; exact ih (hDcl a1 haD a2 ha)
                 let x := eD.symm ((Cᶜ.orderIsoOfFin rfl).symm ⟨y, hyD⟩)
                 have hx_val : (Cᶜ.orderIsoOfFin rfl (eD x)).1 = y := by
-                  dsimp only [x]; rw [eD.apply_symm_apply, orderIsoOfFin_val_symm]
+                  dsimp only [x]; rw [eD.apply_symm_apply, x23]
                 refine ⟨x, (hmap x).mpr (by rwa [hx_val]), hx_val⟩
             refine ⟨hcard_eq.trans hcard', ?_⟩
             rw [← hmk']
             apply Quotient.sound
-            let eCH := (compFinset H b).orderIsoOfFin rfl
-            let eCG := (compFinset G w).orderIsoOfFin rfl
-            let eHG : compFinset H b ≃ compFinset G w :=
+            let eCH := (x28 H b).orderIsoOfFin rfl
+            let eCG := (x28 G w).orderIsoOfFin rfl
+            let eHG : x28 H b ≃ x28 G w :=
               Equiv.ofBijective (fun ⟨x, hx⟩ => ⟨(Cᶜ.orderIsoOfFin rfl (eD x)).1, (hmap x).mp hx⟩)
                 ⟨fun ⟨x1, _⟩ ⟨x2, _⟩ h => by
                    dsimp only at h
                    have hv : (Cᶜ.orderIsoOfFin rfl (eD x1)).1 = (Cᶜ.orderIsoOfFin rfl (eD x2)).1 :=
-                     congrArg (Subtype.val : ↥(compFinset G w) → Fin n) h
+                     congrArg (Subtype.val : ↥(x28 G w) → Fin n) h
                    exact Subtype.ext (eD.injective ((Cᶜ.orderIsoOfFin rfl).injective (Subtype.ext hv))),
                  fun ⟨y, hy⟩ => by
                    have hyD : y ∈ Cᶜ := by
@@ -1730,70 +1730,70 @@ private lemma graphsFrom_insert_card {N : ℕ} (S : Finset (ConnClass N)) (c : C
                      | @cons a1 a2 a3 ha _ ih => intro haD; exact ih (hDcl a1 haD a2 ha)
                    let x := eD.symm ((Cᶜ.orderIsoOfFin rfl).symm ⟨y, hyD⟩)
                    have hx_val : (Cᶜ.orderIsoOfFin rfl (eD x)).1 = y := by
-                     dsimp only [x]; rw [eD.apply_symm_apply, orderIsoOfFin_val_symm]
+                     dsimp only [x]; rw [eD.apply_symm_apply, x23]
                    exact ⟨⟨x, (hmap x).mpr (by rwa [hx_val])⟩, Subtype.ext hx_val⟩⟩
-            refine ⟨mkIso ((finCongr (hcard_eq.trans hcard').symm).trans
+            refine ⟨x7 ((finCongr (hcard_eq.trans hcard').symm).trans
                 (eCH.toEquiv.trans (eHG.trans (eCG.toEquiv.symm.trans (finCongr hcard'.symm).symm)))) fun i j => ?_⟩
             change G.Adj (eCG ((finCongr hcard'.symm) ((finCongr hcard'.symm).symm (eCG.symm (eHG (eCH ((finCongr (hcard_eq.trans hcard').symm) i))))))).1
                 (eCG ((finCongr hcard'.symm) ((finCongr hcard'.symm).symm (eCG.symm (eHG (eCH ((finCongr (hcard_eq.trans hcard').symm) j))))))).1 ↔
               G.Adj (Cᶜ.orderIsoOfFin rfl (eD (eCH ((finCongr (hcard_eq.trans hcard').symm) i)).1)).1
                 (Cᶜ.orderIsoOfFin rfl (eD (eCH ((finCongr (hcard_eq.trans hcard').symm) j)).1)).1
-            rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, orderIsoOfFin_val_symm, orderIsoOfFin_val_symm]
+            rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, x23, x23]
             rfl
-          · -- Show `addC [H] = [G]` via `isoDisjUnionOfClosed`!
+          · -- Show `addC [H] = [G]` via `x32`!
             apply Quotient.sound
             obtain ⟨isoGc⟩ := Quotient.exact (hGc_mk.trans hmkC.symm)
-            have hiso1 : Gc.1 ≃g inducedFin G C :=
-              isoGc.trans (isoOfEquiv (inducedFin G C) (finCongr hcardC.symm))
-            have hiso2 : H ≃g inducedFin G Cᶜ := isoOfEquiv (inducedFin G Cᶜ) eD
-            let isoDisj : disjUnion Gc.1 H ≃g disjUnion (inducedFin G C) (inducedFin G Cᶜ) :=
-              mkIso (finSumFinEquiv.symm.trans ((Equiv.sumCongr hiso1.toEquiv hiso2.toEquiv).trans finSumFinEquiv)) fun u v => by
+            have hiso1 : Gc.1 ≃g x22 G C :=
+              isoGc.trans (x6 (x22 G C) (finCongr hcardC.symm))
+            have hiso2 : H ≃g x22 G Cᶜ := x6 (x22 G Cᶜ) eD
+            let isoDisj : x8 Gc.1 H ≃g x8 (x22 G C) (x22 G Cᶜ) :=
+              x7 (finSumFinEquiv.symm.trans ((Equiv.sumCongr hiso1.toEquiv hiso2.toEquiv).trans finSumFinEquiv)) fun u v => by
                 dsimp only [Equiv.trans_apply]
                 cases hu : finSumFinEquiv.symm u <;> cases hv : finSumFinEquiv.symm v
-                · simp [disjUnion, hu, hv, hiso1.map_rel_iff]
-                · simp [disjUnion, hu, hv]
-                · simp [disjUnion, hu, hv]
-                · simp [disjUnion, hu, hv, hiso2.map_rel_iff]
-            exact ⟨((isoOfEquiv _ eN).trans isoDisj).trans (isoDisjUnionOfClosed G C (compFinset_closed G v)).symm⟩
+                · simp [x8, hu, hv, hiso1.map_rel_iff]
+                · simp [x8, hu, hv]
+                · simp [x8, hu, hv]
+                · simp [x8, hu, hv, hiso2.map_rel_iff]
+            exact ⟨((x6 _ eN).trans isoDisj).trans (x32 G C (x29 G v)).symm⟩
     · rw [if_neg hle, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro q _ hhas
       induction q using Quotient.inductionOn with
       | h G =>
         obtain ⟨v, hcardC, _⟩ := hhas
-        have hle' : (compFinset G v).card ≤ n := by simpa using Finset.card_le_univ (compFinset G v)
+        have hle' : (x28 G v).card ≤ n := by simpa using Finset.card_le_univ (x28 G v)
         omega
 
 /-- General Euler transform identity: for ANY finite set `S` of connected graph classes of size `1..N`,
-`(∏ c ∈ S, (1 - X^(size c))) * graphsFromGF S = 1`. -/
-private lemma prod_mul_graphsFromGF {N : ℕ} (S : Finset (ConnClass N)) :
-    (∏ c ∈ S, ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1)) * graphsFromGF S = 1 := by
+`(∏ c ∈ S, (1 - X^(size c))) * x47 S = 1`. -/
+private lemma x50 {N : ℕ} (S : Finset (x43 N)) :
+    (∏ c ∈ S, ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1)) * x47 S = 1 := by
   classical
   induction S using Finset.induction_on with
   | empty =>
     ext n
-    simp [graphsFromGF, graphsFrom_empty_card, PowerSeries.coeff_one]
+    simp [x47, x48, PowerSeries.coeff_one]
   | @insert c S hcS ih =>
     rw [Finset.prod_insert hcS, mul_assoc, mul_left_comm]
-    have hstep : ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1) * graphsFromGF (insert c S) = graphsFromGF S := by
+    have hstep : ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1) * x47 (insert c S) = x47 S := by
       ext n
       rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul']
-      simp only [graphsFromGF, PowerSeries.coeff_mk]
-      have hcard := graphsFrom_insert_card S c hcS n
+      simp only [x47, PowerSeries.coeff_mk]
+      have hcard := x49 S c hcS n
       split_ifs with hle
       · rw [if_pos hle] at hcard; omega
       · rw [if_neg hle] at hcard; omega
     rw [hstep, ih]
 
-private lemma prod_coeff_A000088 (N n : ℕ) (hn : n ≤ N) :
+private lemma x51 (N n : ℕ) (hn : n ≤ N) :
     PowerSeries.coeff n
       ((∏ k ∈ Finset.Icc 1 N,
-          ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (connGraphIsoSetoid k)))) *
+          ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (x40 k)))) *
         gfA000088) = PowerSeries.coeff n (1 : PowerSeries ℤ) := by
-  let S : Finset (ConnClass N) := Finset.univ
+  let S : Finset (x43 N) := Finset.univ
   have hprod_eq :
       (∏ c ∈ S, ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1)) =
       ∏ k ∈ Finset.Icc 1 N,
-        ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (connGraphIsoSetoid k))) := by
+        ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (x40 k))) := by
     have hmaps : ∀ c ∈ S, c.1.1 ∈ Finset.Icc 1 N := by
       intro c _
       exact Finset.mem_Icc.mpr ⟨c.2.2, by omega⟩
@@ -1808,8 +1808,8 @@ private lemma prod_coeff_A000088 (N n : ℕ) (hn : n ≤ N) :
     rw [Finset.prod_congr rfl hconst, Finset.prod_const]
     congr 1
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-    apply Finset.card_bij (fun (c : ConnClass N) (hc : c ∈ S.filter (fun c => c.1.1 = k)) =>
-      ((Finset.mem_filter.mp hc).2 ▸ c.2.1 : Quotient (connGraphIsoSetoid k)))
+    apply Finset.card_bij (fun (c : x43 N) (hc : c ∈ S.filter (fun c => c.1.1 = k)) =>
+      ((Finset.mem_filter.mp hc).2 ▸ c.2.1 : Quotient (x40 k)))
     · intro _ _; exact Finset.mem_univ _
     · intro c1 hc1 c2 hc2 heq
       have h1 : c1.1.1 = k := (Finset.mem_filter.mp hc1).2
@@ -1827,52 +1827,52 @@ private lemma prod_coeff_A000088 (N n : ℕ) (hn : n ≤ N) :
     · intro q _
       refine ⟨⟨⟨k, by omega⟩, ⟨q, hk1⟩⟩, ?_, rfl⟩
       simp [S]
-  have hgf_eq : ∀ m ≤ N, PowerSeries.coeff m (graphsFromGF S) = PowerSeries.coeff m gfA000088 := by
+  have hgf_eq : ∀ m ≤ N, PowerSeries.coeff m (x47 S) = PowerSeries.coeff m gfA000088 := by
     intro m hm
-    simp only [graphsFromGF, gfA000088, PowerSeries.coeff_mk]
+    simp only [x47, gfA000088, PowerSeries.coeff_mk]
     congr 1
-    have huniv : graphsFrom S m = Finset.univ := by
+    have huniv : x46 S m = Finset.univ := by
       ext q
       induction q using Quotient.inductionOn with
       | h G =>
-        simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
         intro v
-        let C := compFinset G v
-        have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨v, mem_compFinset_self G v⟩
+        let C := x28 G v
+        have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨v, x30 G v⟩
         have hle : C.card ≤ N := le_trans (by simpa using Finset.card_le_univ C) hm
         refine ⟨⟨⟨C.card, by omega⟩,
-          ⟨Quotient.mk (connGraphIsoSetoid C.card)
-            ⟨inducedFin G C, connected_inducedFin_compFinset G v⟩, hpos⟩⟩, Finset.mem_univ _, rfl, ?_⟩
+          ⟨Quotient.mk (x40 C.card)
+            ⟨x22 G C, x31 G v⟩, hpos⟩⟩, Finset.mem_univ _, rfl, ?_⟩
         simp [finCongr, C]
     rw [huniv, Finset.card_univ, ← Nat.card_eq_fintype_card]
     rfl
-  have hmul := congrArg (PowerSeries.coeff n) (prod_mul_graphsFromGF S)
+  have hmul := congrArg (PowerSeries.coeff n) (x50 S)
   rw [hprod_eq] at hmul
   rw [← hmul, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j => PowerSeries.coeff i (∏ k ∈ Finset.Icc 1 N, ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^
-          Nat.card (Quotient (connGraphIsoSetoid k))) * PowerSeries.coeff j gfA000088),
+          Nat.card (Quotient (x40 k))) * PowerSeries.coeff j gfA000088),
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j => PowerSeries.coeff i (∏ k ∈ Finset.Icc 1 N, ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^
-          Nat.card (Quotient (connGraphIsoSetoid k))) * PowerSeries.coeff j (graphsFromGF S))]
+          Nat.card (Quotient (x40 k))) * PowerSeries.coeff j (x47 S))]
   apply Finset.sum_congr rfl
   intro i hi
   have hile : i ≤ n := by simp only [Finset.mem_range] at hi; omega
   rw [hgf_eq (n - i) (by omega)]
 
-private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
+private lemma x52 (N n : ℕ) (hn : n ≤ N) :
     PowerSeries.coeff n
       ((∏ k ∈ Finset.Icc 1 N,
-          ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (connEulerIsoSetoid k)))) *
+          ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (x41 k)))) *
         (1 + gfA002854)) = PowerSeries.coeff n (1 : PowerSeries ℤ) := by
-  let isEulClass : ConnClass N → Prop := fun c =>
-    Quotient.lift (s := connGraphIsoSetoid c.1.1) (fun G => IsEulerian G.1)
-      (fun _ _ ⟨e⟩ => propext (isEulerian_iff_of_iso e)) c.2.1
-  let S : Finset (ConnClass N) := Finset.univ.filter isEulClass
+  let isEulClass : x43 N → Prop := fun c =>
+    Quotient.lift (s := x40 c.1.1) (fun G => IsEulerian G.1)
+      (fun _ _ ⟨e⟩ => propext (x4 e)) c.2.1
+  let S : Finset (x43 N) := Finset.univ.filter isEulClass
   have hprod_eq :
       (∏ c ∈ S, ((1 : PowerSeries ℤ) - PowerSeries.X ^ c.1.1)) =
       ∏ k ∈ Finset.Icc 1 N,
-        ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (connEulerIsoSetoid k))) := by
+        ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^ (Nat.card (Quotient (x41 k))) := by
     have hmaps : ∀ c ∈ S, c.1.1 ∈ Finset.Icc 1 N := fun c _ =>
       Finset.mem_Icc.mpr ⟨c.2.2, by omega⟩
     rw [← Finset.prod_fiberwise_of_maps_to hmaps]
@@ -1889,8 +1889,8 @@ private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
     symm
     apply Finset.card_bij (fun q _ =>
       (⟨⟨k, by omega⟩,
-       ⟨Quotient.liftOn q (fun G => Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩)
-          (fun _ _ h => Quotient.sound h), hk1⟩⟩ : ConnClass N))
+       ⟨Quotient.liftOn q (fun G => Quotient.mk (x40 k) ⟨G.1, G.2.1⟩)
+          (fun _ _ h => Quotient.sound h), hk1⟩⟩ : x43 N))
     · intro q _
       induction q using Quotient.inductionOn with
       | h G =>
@@ -1901,8 +1901,8 @@ private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
       | h G1 =>
         induction q2 using Quotient.inductionOn with
         | h G2 =>
-          have hq : Quotient.mk (connGraphIsoSetoid k) ⟨G1.1, G1.2.1⟩ =
-              Quotient.mk (connGraphIsoSetoid k) ⟨G2.1, G2.2.1⟩ := by
+          have hq : Quotient.mk (x40 k) ⟨G1.1, G1.2.1⟩ =
+              Quotient.mk (x40 k) ⟨G2.1, G2.2.1⟩ := by
             have h2 := eq_of_heq (Sigma.mk.inj heq).2
             exact congrArg Subtype.val h2
           have hiso : Nonempty (G1.1 ≃g G2.1) := Quotient.exact hq
@@ -1915,16 +1915,16 @@ private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
       subst hk_eq
       induction qval using Quotient.inductionOn with
       | h G =>
-        refine ⟨Quotient.mk (connEulerIsoSetoid kc) ⟨G.1, G.2, heul⟩, Finset.mem_univ _, rfl⟩
-  have hgf_eq : ∀ m ≤ N, PowerSeries.coeff m (graphsFromGF S) = PowerSeries.coeff m (1 + gfA002854) := by
+        refine ⟨Quotient.mk (x41 kc) ⟨G.1, G.2, heul⟩, Finset.mem_univ _, rfl⟩
+  have hgf_eq : ∀ m ≤ N, PowerSeries.coeff m (x47 S) = PowerSeries.coeff m (1 + gfA002854) := by
     intro m hm
     have hcoeff1 : PowerSeries.coeff m (1 + gfA002854) = (A002854 m : ℤ) := by
       rw [map_add, PowerSeries.coeff_one, gfA002854, PowerSeries.coeff_mk]
       cases m with
-      | zero => simp [A002854_zero]
+      | zero => simp [x37]
       | succ m => simp
     rw [hcoeff1]
-    simp only [graphsFromGF, PowerSeries.coeff_mk]
+    simp only [x47, PowerSeries.coeff_mk]
     congr 1
     rw [A002854, Nat.card_eq_fintype_card, ← Finset.card_univ]
     symm
@@ -1933,17 +1933,17 @@ private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
     · intro q _
       induction q using Quotient.inductionOn with
       | h G =>
-        simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and]
         intro v
-        let C := compFinset G.1 v
-        have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨v, mem_compFinset_self G.1 v⟩
+        let C := x28 G.1 v
+        have hpos : 1 ≤ C.card := Finset.card_pos.mpr ⟨v, x30 G.1 v⟩
         have hle : C.card ≤ N := le_trans (by simpa using Finset.card_le_univ C) hm
         refine ⟨⟨⟨C.card, by omega⟩,
-          ⟨Quotient.mk (connGraphIsoSetoid C.card) ⟨inducedFin G.1 C, connected_inducedFin_compFinset G.1 v⟩, hpos⟩⟩,
+          ⟨Quotient.mk (x40 C.card) ⟨x22 G.1 C, x31 G.1 v⟩, hpos⟩⟩,
           ?_, rfl, by simp [finCongr, C]⟩
         dsimp only [S]
         rw [Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, isEulerian_inducedFin_of_closed G.1 C (compFinset_closed G.1 v) G.2⟩
+        exact ⟨Finset.mem_univ _, x25 G.1 C (x29 G.1 v) G.2⟩
     · intro q1 _ q2 _ heq
       induction q1 using Quotient.inductionOn with
       | h G1 =>
@@ -1954,79 +1954,79 @@ private lemma prod_coeff_A002854 (N n : ℕ) (hn : n ≤ N) :
     · intro q hq
       induction q using Quotient.inductionOn with
       | h G =>
-        simp only [graphsFrom, Finset.mem_filter, Finset.mem_univ, true_and] at hq
+        simp only [x46, Finset.mem_filter, Finset.mem_univ, true_and] at hq
         have hGeul : IsEulerian G := by
           intro v
           obtain ⟨c, hcS, hcardC, hmkC⟩ := hq v
           have heulC : isEulClass c := (Finset.mem_filter.mp hcS).2
           dsimp only [isEulClass] at heulC
           rw [← hmkC] at heulC
-          have h1 : IsEulerian (inducedFin G (compFinset G v)) :=
-            (isEulerian_iff_of_iso (isoOfEquiv _ (finCongr hcardC.symm))).mp heulC
-          have h2 := h1 ((compFinset G v).orderIsoOfFin rfl |>.symm ⟨v, mem_compFinset_self G v⟩)
-          rw [degree_inducedFin_of_closed G (compFinset G v) (compFinset_closed G v),
-            orderIsoOfFin_val_symm] at h2
+          have h1 : IsEulerian (x22 G (x28 G v)) :=
+            (x4 (x6 _ (finCongr hcardC.symm))).mp heulC
+          have h2 := h1 ((x28 G v).orderIsoOfFin rfl |>.symm ⟨v, x30 G v⟩)
+          rw [x24 G (x28 G v) (x29 G v),
+            x23] at h2
           exact h2
         exact ⟨Quotient.mk (eulerIsoSetoid m) ⟨G, hGeul⟩, Finset.mem_univ _, rfl⟩
-  have hmul := congrArg (PowerSeries.coeff n) (prod_mul_graphsFromGF S)
+  have hmul := congrArg (PowerSeries.coeff n) (x50 S)
   rw [hprod_eq] at hmul
   rw [← hmul, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j => PowerSeries.coeff i (∏ k ∈ Finset.Icc 1 N, ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^
-          Nat.card (Quotient (connEulerIsoSetoid k))) * PowerSeries.coeff j (1 + gfA002854)),
+          Nat.card (Quotient (x41 k))) * PowerSeries.coeff j (1 + gfA002854)),
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j => PowerSeries.coeff i (∏ k ∈ Finset.Icc 1 N, ((1 : PowerSeries ℤ) - PowerSeries.X ^ k) ^
-          Nat.card (Quotient (connEulerIsoSetoid k))) * PowerSeries.coeff j (graphsFromGF S))]
+          Nat.card (Quotient (x41 k))) * PowerSeries.coeff j (x47 S))]
   apply Finset.sum_congr rfl
   intro i hi
   have hile : i ≤ n := by simp only [Finset.mem_range] at hi; omega
   rw [hgf_eq (n - i) (by omega)]
 
-private lemma card_conn_split (k : ℕ) :
-    Nat.card (Quotient (connGraphIsoSetoid k)) =
-      Nat.card (Quotient (connEulerIsoSetoid k)) + A158007 k := by
+private lemma x53 (k : ℕ) :
+    Nat.card (Quotient (x40 k)) =
+      Nat.card (Quotient (x41 k)) + A158007 k := by
   unfold A158007
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-  let isEulQ : Quotient (connGraphIsoSetoid k) → Prop :=
-    Quotient.lift (s := connGraphIsoSetoid k) (fun G => IsEulerian G.1)
-      (fun _ _ ⟨e⟩ => propext (isEulerian_iff_of_iso e))
-  have h1 : Fintype.card (Quotient (connEulerIsoSetoid k)) =
-      Fintype.card { q : Quotient (connGraphIsoSetoid k) // isEulQ q } := by
+  let isEulQ : Quotient (x40 k) → Prop :=
+    Quotient.lift (s := x40 k) (fun G => IsEulerian G.1)
+      (fun _ _ ⟨e⟩ => propext (x4 e))
+  have h1 : Fintype.card (Quotient (x41 k)) =
+      Fintype.card { q : Quotient (x40 k) // isEulQ q } := by
     apply Fintype.card_congr
     refine {
-      toFun := Quotient.lift (fun G => ⟨Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩, G.2.2⟩)
+      toFun := Quotient.lift (fun G => ⟨Quotient.mk (x40 k) ⟨G.1, G.2.1⟩, G.2.2⟩)
         (fun _ _ h => Subtype.ext (Quotient.sound h))
       invFun := fun ⟨q, hq⟩ =>
         let G := Classical.choose (Quotient.exists_rep q)
-        have hG : Quotient.mk (connGraphIsoSetoid k) G = q :=
+        have hG : Quotient.mk (x40 k) G = q :=
           Classical.choose_spec (Quotient.exists_rep q)
-        Quotient.mk (connEulerIsoSetoid k) ⟨G.1, G.2, by rwa [← hG] at hq⟩
+        Quotient.mk (x41 k) ⟨G.1, G.2, by rwa [← hG] at hq⟩
       left_inv := fun q => Quotient.inductionOn q fun G => by
         apply Quotient.sound
         have hiso : Nonempty ((Classical.choose (Quotient.exists_rep
-            (Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩))).1 ≃g G.1) :=
+            (Quotient.mk (x40 k) ⟨G.1, G.2.1⟩))).1 ≃g G.1) :=
           Quotient.exact (Classical.choose_spec (Quotient.exists_rep
-            (Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩)))
+            (Quotient.mk (x40 k) ⟨G.1, G.2.1⟩)))
         exact hiso
       right_inv := fun ⟨q, hq⟩ => Subtype.ext (Classical.choose_spec (Quotient.exists_rep q))
     }
   have h2 : Fintype.card (Quotient (connNonEulerIsoSetoid k)) =
-      Fintype.card { q : Quotient (connGraphIsoSetoid k) // ¬ isEulQ q } := by
+      Fintype.card { q : Quotient (x40 k) // ¬ isEulQ q } := by
     apply Fintype.card_congr
     refine {
-      toFun := Quotient.lift (fun G => ⟨Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩, G.2.2⟩)
+      toFun := Quotient.lift (fun G => ⟨Quotient.mk (x40 k) ⟨G.1, G.2.1⟩, G.2.2⟩)
         (fun _ _ h => Subtype.ext (Quotient.sound h))
       invFun := fun ⟨q, hq⟩ =>
         let G := Classical.choose (Quotient.exists_rep q)
-        have hG : Quotient.mk (connGraphIsoSetoid k) G = q :=
+        have hG : Quotient.mk (x40 k) G = q :=
           Classical.choose_spec (Quotient.exists_rep q)
         Quotient.mk (connNonEulerIsoSetoid k) ⟨G.1, G.2, by rwa [← hG] at hq⟩
       left_inv := fun q => Quotient.inductionOn q fun G => by
         apply Quotient.sound
         have hiso : Nonempty ((Classical.choose (Quotient.exists_rep
-            (Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩))).1 ≃g G.1) :=
+            (Quotient.mk (x40 k) ⟨G.1, G.2.1⟩))).1 ≃g G.1) :=
           Quotient.exact (Classical.choose_spec (Quotient.exists_rep
-            (Quotient.mk (connGraphIsoSetoid k) ⟨G.1, G.2.1⟩)))
+            (Quotient.mk (x40 k) ⟨G.1, G.2.1⟩)))
         exact hiso
       right_inv := fun ⟨q, hq⟩ => Subtype.ext (Classical.choose_spec (Quotient.exists_rep q))
     }
@@ -2042,9 +2042,9 @@ private lemma claim_three_euler_transform (N n : ℕ) (hn : n ≤ N) :
         gfA007126Shift) =
     PowerSeries.coeff n (1 : PowerSeries ℤ) := by
   let P_all : PowerSeries ℤ := ∏ k ∈ Finset.Icc 1 N,
-    ((1 - PowerSeries.X ^ k : PowerSeries ℤ) ^ Nat.card (Quotient (connGraphIsoSetoid k)))
+    ((1 - PowerSeries.X ^ k : PowerSeries ℤ) ^ Nat.card (Quotient (x40 k)))
   let P_eul : PowerSeries ℤ := ∏ k ∈ Finset.Icc 1 N,
-    ((1 - PowerSeries.X ^ k : PowerSeries ℤ) ^ Nat.card (Quotient (connEulerIsoSetoid k)))
+    ((1 - PowerSeries.X ^ k : PowerSeries ℤ) ^ Nat.card (Quotient (x41 k)))
   let P_non : PowerSeries ℤ := ∏ k ∈ Finset.Icc 1 N,
     ((1 - PowerSeries.X ^ k : PowerSeries ℤ) ^ A158007 k)
   have hP_split : P_all = P_eul * P_non := by
@@ -2052,10 +2052,10 @@ private lemma claim_three_euler_transform (N n : ℕ) (hn : n ≤ N) :
     rw [← Finset.prod_mul_distrib]
     apply Finset.prod_congr rfl
     intro k _
-    rw [← pow_add, card_conn_split k]
-  -- Multiply `ogf_shift : (1 + gfA002854) * gfA007126Shift = gfA000088` by `P_all`
+    rw [← pow_add, x53 k]
+  -- Multiply `x39 : (1 + gfA002854) * gfA007126Shift = gfA000088` by `P_all`
   have hprod_eq : (P_eul * (1 + gfA002854)) * (P_non * gfA007126Shift) = P_all * gfA000088 := by
-    rw [hP_split, ← ogf_shift]
+    rw [hP_split, ← x39]
     ring
   have hLHS : PowerSeries.coeff n ((P_eul * (1 + gfA002854)) * (P_non * gfA007126Shift)) =
       PowerSeries.coeff n (P_non * gfA007126Shift) := by
@@ -2063,7 +2063,7 @@ private lemma claim_three_euler_transform (N n : ℕ) (hn : n ≤ N) :
       (fun i j => PowerSeries.coeff i (P_eul * (1 + gfA002854)) * PowerSeries.coeff j (P_non * gfA007126Shift))]
     rw [Finset.sum_range_succ']
     have h0 : PowerSeries.coeff 0 (P_eul * (1 + gfA002854)) = 1 := by
-      simpa [P_eul] using prod_coeff_A002854 N 0 (Nat.zero_le N)
+      simpa [P_eul] using x52 N 0 (Nat.zero_le N)
     have hrest :
         ∑ i ∈ Finset.range n,
           PowerSeries.coeff (i + 1) (P_eul * (1 + gfA002854)) *
@@ -2071,12 +2071,12 @@ private lemma claim_three_euler_transform (N n : ℕ) (hn : n ≤ N) :
       apply Finset.sum_eq_zero
       intro i hi
       have hile : i + 1 ≤ N := by simp only [Finset.mem_range] at hi; omega
-      have hz := prod_coeff_A002854 N (i + 1) hile
+      have hz := x52 N (i + 1) hile
       simp only [PowerSeries.coeff_one, show i + 1 ≠ 0 by omega, ↓reduceIte] at hz
       rw [hz, zero_mul]
     rw [hrest, zero_add, h0, one_mul, Nat.sub_zero]
   rw [← hLHS, hprod_eq]
-  exact prod_coeff_A000088 N n hn
+  exact x51 N n hn
 
 end OMA.P_oeis_a007126
 

@@ -647,13 +647,6 @@ lemma cnt7 : cnt 7 = 9551 := by
   rw [total2 tab6]
   exact beq_iff_eq.mp all_parts.2.2.2.2.2.2
 
-lemma cnt8 : cnt 8 = 21591 := by
-  have h := cnt_rec 0
-  simp only [Nat.zero_add] at h
-  rw [cnt5, cnt6, cnt7] at h
-  generalize cnt 8 = x at h ⊢
-  omega
-
 lemma a_cast (n : ℕ) : (a n : ℚ) = (cnt n : ℚ) := by
   rw [a_eq]
 
@@ -689,10 +682,6 @@ lemma a6 : (a 6 : ℚ) = 4158 := by
 
 lemma a7 : (a 7 : ℚ) = 9551 := by
   rw [a_cast, cnt7]
-  norm_num
-
-lemma a8 : (a 8 : ℚ) = 21591 := by
-  rw [a_cast, cnt8]
   norm_num
 
 /-- The g.f. as stated. -/
@@ -758,126 +747,6 @@ theorem closed : ∀ n : ℕ, 4 < n → (a n : ℚ) = 19 + 377 * 2 ^ ((n : ℤ) 
   rw [zpow_sub₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_natCast,
     show (2 : ℚ) ^ (6 : ℤ) = 64 by norm_num]
   ring
-
-/-- Controls: the entry's data. -/
-theorem controls : a 1 = 47 ∧ a 2 = 132 ∧ a 3 = 306 ∧ a 4 = 742 ∧ a 5 = 1775 ∧ a 6 = 4158 ∧ a 7 = 9551 ∧ a 8 = 21591 ∧ a 9 = 48179 ∧ a 10 = 106371 ∧ a 11 = 232787 ∧ a 12 = 505683 ∧ a 13 = 1091603 ∧ a 14 = 2343699 ∧ a 15 = 5008403 ∧ a 16 = 10658835 ∧ a 17 = 22601747 ∧ a 18 = 47771667 ∧ a 19 = 100679699 ∧ a 20 = 211632147 ∧ a 21 = 443809811 ∧ a 22 = 928710675 ∧ a 23 = 1939603475 ∧ a 24 = 4043571219 ∧ a 25 = 8415870995 ∧ a 26 = 17489199123 := by
-  have v9 : (a 9 : ℚ) = 48179 := by
-    have h := a_rec 1
-    simp only [Nat.reduceAdd] at h
-    rw [a6, a7, a8] at h
-    linarith
-  have v10 : (a 10 : ℚ) = 106371 := by
-    have h := a_rec 2
-    simp only [Nat.reduceAdd] at h
-    rw [a7, a8, v9] at h
-    linarith
-  have v11 : (a 11 : ℚ) = 232787 := by
-    have h := a_rec 3
-    simp only [Nat.reduceAdd] at h
-    rw [a8, v9, v10] at h
-    linarith
-  have v12 : (a 12 : ℚ) = 505683 := by
-    have h := a_rec 4
-    simp only [Nat.reduceAdd] at h
-    rw [v9, v10, v11] at h
-    linarith
-  have v13 : (a 13 : ℚ) = 1091603 := by
-    have h := a_rec 5
-    simp only [Nat.reduceAdd] at h
-    rw [v10, v11, v12] at h
-    linarith
-  have v14 : (a 14 : ℚ) = 2343699 := by
-    have h := a_rec 6
-    simp only [Nat.reduceAdd] at h
-    rw [v11, v12, v13] at h
-    linarith
-  have v15 : (a 15 : ℚ) = 5008403 := by
-    have h := a_rec 7
-    simp only [Nat.reduceAdd] at h
-    rw [v12, v13, v14] at h
-    linarith
-  have v16 : (a 16 : ℚ) = 10658835 := by
-    have h := a_rec 8
-    simp only [Nat.reduceAdd] at h
-    rw [v13, v14, v15] at h
-    linarith
-  have v17 : (a 17 : ℚ) = 22601747 := by
-    have h := a_rec 9
-    simp only [Nat.reduceAdd] at h
-    rw [v14, v15, v16] at h
-    linarith
-  have v18 : (a 18 : ℚ) = 47771667 := by
-    have h := a_rec 10
-    simp only [Nat.reduceAdd] at h
-    rw [v15, v16, v17] at h
-    linarith
-  have v19 : (a 19 : ℚ) = 100679699 := by
-    have h := a_rec 11
-    simp only [Nat.reduceAdd] at h
-    rw [v16, v17, v18] at h
-    linarith
-  have v20 : (a 20 : ℚ) = 211632147 := by
-    have h := a_rec 12
-    simp only [Nat.reduceAdd] at h
-    rw [v17, v18, v19] at h
-    linarith
-  have v21 : (a 21 : ℚ) = 443809811 := by
-    have h := a_rec 13
-    simp only [Nat.reduceAdd] at h
-    rw [v18, v19, v20] at h
-    linarith
-  have v22 : (a 22 : ℚ) = 928710675 := by
-    have h := a_rec 14
-    simp only [Nat.reduceAdd] at h
-    rw [v19, v20, v21] at h
-    linarith
-  have v23 : (a 23 : ℚ) = 1939603475 := by
-    have h := a_rec 15
-    simp only [Nat.reduceAdd] at h
-    rw [v20, v21, v22] at h
-    linarith
-  have v24 : (a 24 : ℚ) = 4043571219 := by
-    have h := a_rec 16
-    simp only [Nat.reduceAdd] at h
-    rw [v21, v22, v23] at h
-    linarith
-  have v25 : (a 25 : ℚ) = 8415870995 := by
-    have h := a_rec 17
-    simp only [Nat.reduceAdd] at h
-    rw [v22, v23, v24] at h
-    linarith
-  have v26 : (a 26 : ℚ) = 17489199123 := by
-    have h := a_rec 18
-    simp only [Nat.reduceAdd] at h
-    rw [v23, v24, v25] at h
-    linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact_mod_cast a1
-  · exact_mod_cast a2
-  · exact_mod_cast a3
-  · exact_mod_cast a4
-  · exact_mod_cast a5
-  · exact_mod_cast a6
-  · exact_mod_cast a7
-  · exact_mod_cast a8
-  · exact_mod_cast v9
-  · exact_mod_cast v10
-  · exact_mod_cast v11
-  · exact_mod_cast v12
-  · exact_mod_cast v13
-  · exact_mod_cast v14
-  · exact_mod_cast v15
-  · exact_mod_cast v16
-  · exact_mod_cast v17
-  · exact_mod_cast v18
-  · exact_mod_cast v19
-  · exact_mod_cast v20
-  · exact_mod_cast v21
-  · exact_mod_cast v22
-  · exact_mod_cast v23
-  · exact_mod_cast v24
-  · exact_mod_cast v25
-  · exact_mod_cast v26
 
 /-- The conjunction stated as `main`. -/
 theorem conjecture :

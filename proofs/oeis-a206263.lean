@@ -457,43 +457,47 @@ def tab7 (c : ℕ) : ℕ := L7 / 2 ^ (10 * c) % 2 ^ 10
 
 def t7 (r s : Row) : ℕ := tab7 (pc r s)
 
-def step0 (c : ℕ) : Bool := tab0 c == (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then 1 else 0)
+private def qb (c : ℕ) : Bool :=
+  QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)
 
-def step1 (c : ℕ) : Bool := tab1 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab0 (c % 32 * 32 + t))).sum else 0)
+private def tl (c : ℕ) : List ℕ :=
+  Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)
 
-def step2 (c : ℕ) : Bool := tab2 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab1 (c % 32 * 32 + t))).sum else 0)
+private def sm (f : ℕ → ℕ) (c : ℕ) : ℕ :=
+  (bif qb c then ((tl c).map (fun t => f (c % 32 * 32 + t))).sum else 0)
 
-def step3 (c : ℕ) : Bool := tab3 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab2 (c % 32 * 32 + t))).sum else 0)
+private def S (f : ℕ → ℕ) : ℕ := Ts (fun x => Ts (fun y => f (x * 32 + y)))
 
-def step4 (c : ℕ) : Bool := tab4 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab3 (c % 32 * 32 + t))).sum else 0)
+def step0 (c : ℕ) : Bool := tab0 c == (bif qb c then 1 else 0)
 
-def step5 (c : ℕ) : Bool := tab5 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab4 (c % 32 * 32 + t))).sum else 0)
+def step1 (c : ℕ) : Bool := tab1 c == sm tab0 c
 
-def step6 (c : ℕ) : Bool := tab6 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab5 (c % 32 * 32 + t))).sum else 0)
+def step2 (c : ℕ) : Bool := tab2 c == sm tab1 c
 
-def step7 (c : ℕ) : Bool := tab7 c ==
-  (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab6 (c % 32 * 32 + t))).sum else 0)
+def step3 (c : ℕ) : Bool := tab3 c == sm tab2 c
+
+def step4 (c : ℕ) : Bool := tab4 c == sm tab3 c
+
+def step5 (c : ℕ) : Bool := tab5 c == sm tab4 c
+
+def step6 (c : ℕ) : Bool := tab6 c == sm tab5 c
+
+def step7 (c : ℕ) : Bool := tab7 c == sm tab6 c
 
 /-- The relation on the tables at the pair code c. -/
-def relB (c : ℕ) : Bool := (bif QB (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2) then ((Tl (c / 32 / 16 % 2) (c / 32 / 8 % 2) (c / 32 / 4 % 2) (c / 32 / 2 % 2) (c / 32 % 2) (c % 32 / 16 % 2) (c % 32 / 8 % 2) (c % 32 / 4 % 2) (c % 32 / 2 % 2) (c % 32 % 2)).map (fun t => tab7 ((c % 32) * 32 + t))).sum else 0) + 9 * tab6 c + 9 * tab3 c + tab1 c == 5 * tab7 c + 5 * tab5 c + 5 * tab4 c + 5 * tab2 c
+def relB (c : ℕ) : Bool := sm tab7 c + 9 * tab6 c + 9 * tab3 c + tab1 c == 5 * tab7 c + 5 * tab5 c + 5 * tab4 c + 5 * tab2 c
 
 def rowB (c : ℕ) : Bool := step0 c && step1 c && step2 c && step3 c && step4 c && step5 c && step6 c && step7 c && relB c
 
 lemma chunk0_ok : (List.range' 0 1024).all rowB = true := by
   decide +kernel
 
-def allB : Bool := (Ts (fun x => Ts (fun y => tab0 (x * 32 + y))) == 50) && (Ts (fun x => Ts (fun y => tab1 (x * 32 + y))) == 64) && (Ts (fun x => Ts (fun y => tab2 (x * 32 + y))) == 135) && (Ts (fun x => Ts (fun y => tab3 (x * 32 + y))) == 260) && (Ts (fun x => Ts (fun y => tab4 (x * 32 + y))) == 471) && (Ts (fun x => Ts (fun y => tab5 (x * 32 + y))) == 800) && (Ts (fun x => Ts (fun y => tab6 (x * 32 + y))) == 1296) && (Ts (fun x => Ts (fun y => tab7 (x * 32 + y))) == 2010)
+def allB : Bool := (S tab0 == 50) && (S tab1 == 64) && (S tab2 == 135) && (S tab3 == 260) && (S tab4 == 471) && (S tab5 == 800) && (S tab6 == 1296) && (S tab7 == 2010)
 
 lemma all_ok : allB = true := by
   decide +kernel
 
-lemma all_parts : (Ts (fun x => Ts (fun y => tab0 (x * 32 + y))) == 50) = true ∧ (Ts (fun x => Ts (fun y => tab1 (x * 32 + y))) == 64) = true ∧ (Ts (fun x => Ts (fun y => tab2 (x * 32 + y))) == 135) = true ∧ (Ts (fun x => Ts (fun y => tab3 (x * 32 + y))) == 260) = true ∧ (Ts (fun x => Ts (fun y => tab4 (x * 32 + y))) == 471) = true ∧ (Ts (fun x => Ts (fun y => tab5 (x * 32 + y))) == 800) = true ∧ (Ts (fun x => Ts (fun y => tab6 (x * 32 + y))) == 1296) = true ∧ (Ts (fun x => Ts (fun y => tab7 (x * 32 + y))) == 2010) = true := by
+lemma all_parts : (S tab0 == 50) = true ∧ (S tab1 == 64) = true ∧ (S tab2 == 135) = true ∧ (S tab3 == 260) = true ∧ (S tab4 == 471) = true ∧ (S tab5 == 800) = true ∧ (S tab6 == 1296) = true ∧ (S tab7 == 2010) = true := by
   have h := all_ok
   unfold allB at h
   simp only [Bool.and_eq_true] at h
@@ -516,7 +520,7 @@ lemma pc_digits (r s : Row) :
 lemma W0f (r s : Row) : W 0 r s = t0 r s := by
   rw [W_zero]
   have h := (row_ok (pc r s) (pc_lt r s)).1
-  unfold step0 at h
+  unfold step0 qb at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9] at h
   rw [Bool.cond_eq_ite] at h
@@ -528,7 +532,7 @@ lemma W1f (r s : Row) : W 1 r s = t1 r s := by
   simp only [W0f, t0, pc]
   rw [bridge (fun t => tab0 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.1
-  unfold step1 at h
+  unfold step1 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -540,7 +544,7 @@ lemma W2f (r s : Row) : W 2 r s = t2 r s := by
   simp only [W1f, t1, pc]
   rw [bridge (fun t => tab1 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.1
-  unfold step2 at h
+  unfold step2 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -552,7 +556,7 @@ lemma W3f (r s : Row) : W 3 r s = t3 r s := by
   simp only [W2f, t2, pc]
   rw [bridge (fun t => tab2 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.1
-  unfold step3 at h
+  unfold step3 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -564,7 +568,7 @@ lemma W4f (r s : Row) : W 4 r s = t4 r s := by
   simp only [W3f, t3, pc]
   rw [bridge (fun t => tab3 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.2.1
-  unfold step4 at h
+  unfold step4 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -576,7 +580,7 @@ lemma W5f (r s : Row) : W 5 r s = t5 r s := by
   simp only [W4f, t4, pc]
   rw [bridge (fun t => tab4 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.2.2.1
-  unfold step5 at h
+  unfold step5 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -588,7 +592,7 @@ lemma W6f (r s : Row) : W 6 r s = t6 r s := by
   simp only [W5f, t5, pc]
   rw [bridge (fun t => tab5 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.2.2.2.1
-  unfold step6 at h
+  unfold step6 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -600,7 +604,7 @@ lemma W7f (r s : Row) : W 7 r s = t7 r s := by
   simp only [W6f, t6, pc]
   rw [bridge (fun t => tab6 (code s * 32 + t)) r s, Tn_list]
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.2.2.2.2.1
-  unfold step7 at h
+  unfold step7 sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   rw [Bool.cond_eq_ite] at h
@@ -609,7 +613,7 @@ lemma W7f (r s : Row) : W 7 r s = t7 r s := by
 
 lemma rel_at (r s : Row) : (if QB (r 0).val (r 1).val (r 2).val (r 3).val (r 4).val (s 0).val (s 1).val (s 2).val (s 3).val (s 4).val = true then ((Tl (r 0).val (r 1).val (r 2).val (r 3).val (r 4).val (s 0).val (s 1).val (s 2).val (s 3).val (s 4).val).map (fun t => tab7 ((code s) * 32 + t))).sum else 0) + 9 * tab6 (pc r s) + 9 * tab3 (pc r s) + tab1 (pc r s) = 5 * tab7 (pc r s) + 5 * tab5 (pc r s) + 5 * tab4 (pc r s) + 5 * tab2 (pc r s) := by
   have h := (row_ok (pc r s) (pc_lt r s)).2.2.2.2.2.2.2.2
-  unfold relB at h
+  unfold relB sm qb tl at h
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := pc_digits r s
   rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, pc_mod] at h
   simp only [Bool.cond_eq_ite] at h

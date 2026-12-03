@@ -32,81 +32,14 @@ def cls (b c : Fin 16) : Fin 4 :=
 
 theorem neighbors_correct : ∀ x y : Fin 16, y ∈ neighbors x ↔ adj x y := by decide +kernel
 
-def counts (b c : Fin 16) (k : Fin 4) : ℕ :=
-  ((neighbors b).flatMap (fun u => (neighbors c).flatMap (fun v =>
-    (neighbors v).map (fun w => (u,v,w))))).filter (fun t => adj t.1 t.2.1 ∧ cls t.2.1 t.2.2 = k) |>.length
-
 def mat (i j : Fin 4) : ℕ := ![![10,5,1,2], ![6,3,2,4], ![4,2,3,6], ![2,1,4,8]] i j
 
-theorem counts_0 : ∀ b c : Fin 16, b.val = 0 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_1 : ∀ b c : Fin 16, b.val = 1 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_2 : ∀ b c : Fin 16, b.val = 2 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_3 : ∀ b c : Fin 16, b.val = 3 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_4 : ∀ b c : Fin 16, b.val = 4 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_5 : ∀ b c : Fin 16, b.val = 5 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_6 : ∀ b c : Fin 16, b.val = 6 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_7 : ∀ b c : Fin 16, b.val = 7 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_8 : ∀ b c : Fin 16, b.val = 8 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_9 : ∀ b c : Fin 16, b.val = 9 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_10 : ∀ b c : Fin 16, b.val = 10 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_11 : ∀ b c : Fin 16, b.val = 11 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_12 : ∀ b c : Fin 16, b.val = 12 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_13 : ∀ b c : Fin 16, b.val = 13 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_14 : ∀ b c : Fin 16, b.val = 14 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-theorem counts_15 : ∀ b c : Fin 16, b.val = 15 → adj b c → ∀ k, counts b c k = mat (cls b c) k := by decide +kernel
-
-
 def weights (i : Fin 4) : ℤ := ![48, 24, 24, 48] i
-
-def matZ (i j : Fin 4) : ℤ := mat i j
-
-theorem annihilates : ∀ j : Fin 4,
-    (∑ i : Fin 4, ∑ k : Fin 4, weights i * matZ i k * matZ k j) -
-      24 * (∑ i : Fin 4, weights i * matZ i j) + 127 * weights j = 0 := by
-  decide +kernel
-
 
 theorem initial_weights : ∀ k : Fin 4,
     (3 * (((Finset.univ : Finset (Fin 16 × Fin 16)).filter
       (fun bc => adj bc.1 bc.2 ∧ cls bc.1 bc.2 = k)).card) : ℤ) = weights k := by
   decide +kernel
-
-
-theorem all_counts (b c : Fin 16) (h : adj b c) (k : Fin 4) :
-    counts b c k = mat (cls b c) k := by
-  have hb : b.val < 16 := b.isLt
-  fin_cases b
-  · exact counts_0 _ c rfl h k
-  · exact counts_1 _ c rfl h k
-  · exact counts_2 _ c rfl h k
-  · exact counts_3 _ c rfl h k
-  · exact counts_4 _ c rfl h k
-  · exact counts_5 _ c rfl h k
-  · exact counts_6 _ c rfl h k
-  · exact counts_7 _ c rfl h k
-  · exact counts_8 _ c rfl h k
-  · exact counts_9 _ c rfl h k
-  · exact counts_10 _ c rfl h k
-  · exact counts_11 _ c rfl h k
-  · exact counts_12 _ c rfl h k
-  · exact counts_13 _ c rfl h k
-  · exact counts_14 _ c rfl h k
-  · exact counts_15 _ c rfl h k
 
 
 open Finset PowerSeries

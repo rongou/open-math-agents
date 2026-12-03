@@ -1,4 +1,6 @@
 import OMAReductions.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H2_R1
+open Filter MeasureTheory Metric ODE OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations Set
+open scoped ContDiff NNReal Pointwise RealInnerProductSpace Topology
 /- Physical finite-prefix adaptation of OpenAI, openai/math@3344da59991ed94f9ba711217b29c1d760badfa6. Modified for SI units and finitely many species.
 Credit: @my-other-github-account
 Apache License
@@ -210,8 +212,6 @@ namespace OAI
 /-! The one-species relativistic Vlasov–Maxwell system on three-dimensional Euclidean space. -/
 
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVM
 
@@ -229,15 +229,15 @@ def cross (a b : Vec) : Vec := WithLp.toLp 2
   ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2,
     a 0 * b 1 - a 1 * b 0]
 
-def spatialPartial (g : Vec → ℝ) (x : Vec) (i : Fin 3) : ℝ :=
+def sp (g : Vec → ℝ) (x : Vec) (i : Fin 3) : ℝ :=
   fderiv ℝ g x (basis i)
 def divergence (F : Vec → Vec) (x : Vec) : ℝ :=
-  ∑ i : Fin 3, spatialPartial (fun y => F y i) x i
+  ∑ i : Fin 3, sp (fun y => F y i) x i
 
 def curl (F : Vec → Vec) (x : Vec) : Vec := WithLp.toLp 2
-  ![spatialPartial (fun y => F y 2) x 1 - spatialPartial (fun y => F y 1) x 2,
-    spatialPartial (fun y => F y 0) x 2 - spatialPartial (fun y => F y 2) x 0,
-    spatialPartial (fun y => F y 1) x 0 - spatialPartial (fun y => F y 0) x 1]
+  ![sp (fun y => F y 2) x 1 - sp (fun y => F y 1) x 2,
+    sp (fun y => F y 0) x 2 - sp (fun y => F y 2) x 0,
+    sp (fun y => F y 1) x 0 - sp (fun y => F y 0) x 1]
 
 def rho (g : Phase → ℝ) (x : Vec) : ℝ := ∫ v : Vec, g (x, v)
 def current (g : Phase → ℝ) (x : Vec) : Vec :=
@@ -281,8 +281,6 @@ namespace OAI
 /-! Elementary relativistic geometry needed by the retarded-force identity. -/
 
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVM
 
@@ -352,7 +350,6 @@ lemma dot_self (a : Vec) : dot a a = ‖a‖ ^ 2 := by
 
 
 
-open scoped Topology
 
 end RVM
 end
@@ -366,11 +363,8 @@ section
 namespace OAI
 
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVM
-open scoped Topology
 
 
 
@@ -434,8 +428,8 @@ lemma full_directional_derivative {f : Particle} {t : ℝ} {x v u K : Vec}
     (hf : DifferentiableAt ℝ f (t,x,v)) :
     fderiv ℝ f (t,x,v) (1,u,K) =
       deriv (fun t' => f (t',x,v)) t +
-      (∑ i : Fin 3, u i * spatialPartial (fun y => f (t,y,v)) x i) +
-      (∑ i : Fin 3, K i * spatialPartial (fun v' => f (t,x,v')) v i) := by
+      (∑ i : Fin 3, u i * sp (fun y => f (t,y,v)) x i) +
+      (∑ i : Fin 3, K i * sp (fun v' => f (t,x,v')) v i) := by
   let L := fderiv ℝ f (t,x,v)
   have hT := hf.hasFDerivAt.comp_hasDerivAt t
     ((hasDerivAt_id t).prodMk (hasDerivAt_const t (x,v)))
@@ -513,12 +507,12 @@ lemma fderiv_velocity_apply (v h : Vec) :
   simpa using he
 
 lemma spatialPartial_velocity (v : Vec) (i j : Fin 3) :
-    spatialPartial (fun w => velocity w j) v i =
+    sp (fun w => velocity w j) v i =
       (q v)⁻¹ * ((if i=j then 1 else 0)-velocity v i*velocity v j) := by
   have hv : DifferentiableAt ℝ velocity v := contDiff_velocity.differentiable (by simp : (1 : ℕ∞ω) ≠ 0) v
   have hj := (PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) j).hasFDerivAt.comp v hv.hasFDerivAt
   have hp := congrArg (fun L : Vec →L[ℝ] ℝ => L (basis i)) hj.fderiv
-  have h : spatialPartial (fun w => velocity w j) v i =
+  have h : sp (fun w => velocity w j) v i =
       (fderiv ℝ velocity v (basis i)) j := by
     convert hp using 1 <;> rfl
   rw [h, fderiv_velocity_apply]
@@ -526,16 +520,16 @@ lemma spatialPartial_velocity (v : Vec) (i j : Fin 3) :
 
 lemma spatialPartial_mul {f g : Vec → ℝ} {x : Vec}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (i : Fin 3) :
-    spatialPartial (fun y => f y*g y) x i =
-      f x*spatialPartial g x i+g x*spatialPartial f x i := by
+    sp (fun y => f y*g y) x i =
+      f x*sp g x i+g x*sp f x i := by
   change fderiv ℝ (f*g) x (basis i) = _
   rw [fderiv_mul hf hg]
   rfl
 
 lemma spatialPartial_sub {f g : Vec → ℝ} {x : Vec}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (i : Fin 3) :
-    spatialPartial (fun y => f y-g y) x i =
-      spatialPartial f x i-spatialPartial g x i := by
+    sp (fun y => f y-g y) x i =
+      sp f x i-sp g x i := by
   change fderiv ℝ (f-g) x (basis i) = _
   rw [fderiv_sub hf hg]
   rfl
@@ -546,12 +540,12 @@ lemma divergence_magnetic_force (v B : Vec) :
     (PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) j).differentiableAt.comp v
       (contDiff_velocity.differentiable (by simp : (1 : ℕ∞ω) ≠ 0) v)
   simp only [divergence, Fin.sum_univ_succ]
-  change spatialPartial (fun w => velocity w 1 * B 2 - velocity w 2 * B 1) v 0 +
-    (spatialPartial (fun w => velocity w 2 * B 0 - velocity w 0 * B 2) v 1 +
-    (spatialPartial (fun w => velocity w 0 * B 1 - velocity w 1 * B 0) v 2 + 0)) = 0
+  change sp (fun w => velocity w 1 * B 2 - velocity w 2 * B 1) v 0 +
+    (sp (fun w => velocity w 2 * B 0 - velocity w 0 * B 2) v 1 +
+    (sp (fun w => velocity w 0 * B 1 - velocity w 1 * B 0) v 2 + 0)) = 0
   simp only [spatialPartial_sub ((hd _).mul_const _) ((hd _).mul_const _),
     spatialPartial_mul (hd _) (differentiableAt_const _), spatialPartial_velocity]
-  simp [spatialPartial]
+  simp [sp]
   ring
 
 lemma divergence_cross {F G : Vec → Vec} {x : Vec}
@@ -563,13 +557,13 @@ lemma divergence_cross {F G : Vec → Vec} {x : Vec}
   have hg (i : Fin 3) : DifferentiableAt ℝ (fun y => G y i) x :=
     (PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) i).differentiableAt.comp x hG
   simp only [divergence, Fin.sum_univ_succ]
-  change spatialPartial (fun y => F y 1 * G y 2 - F y 2 * G y 1) x 0 +
-    (spatialPartial (fun y => F y 2 * G y 0 - F y 0 * G y 2) x 1 +
-    (spatialPartial (fun y => F y 0 * G y 1 - F y 1 * G y 0) x 2+0)) = _
+  change sp (fun y => F y 1 * G y 2 - F y 2 * G y 1) x 0 +
+    (sp (fun y => F y 2 * G y 0 - F y 0 * G y 2) x 1 +
+    (sp (fun y => F y 0 * G y 1 - F y 1 * G y 0) x 2+0)) = _
   have hm (i j k : Fin 3) :
-      spatialPartial ((fun y => F y i) * (fun y => G y j)) x k =
-        F x i * spatialPartial (fun y => G y j) x k +
-        G x j * spatialPartial (fun y => F y i) x k :=
+      sp ((fun y => F y i) * (fun y => G y j)) x k =
+        F x i * sp (fun y => G y j) x k +
+        G x j * sp (fun y => F y i) x k :=
     spatialPartial_mul (hf i) (hg j) k
   have hs (i j k l r : Fin 3) := spatialPartial_sub ((hf i).mul (hg j)) ((hf k).mul (hg l)) r
   simp only [Pi.mul_apply] at hs
@@ -625,19 +619,16 @@ section
 namespace OAI
 
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVM
-open scoped Topology
 
 
 
 lemma integral_mul_spatialPartial {F g : Vec → ℝ}
     (hF : ContDiff ℝ 1 F) (hg : ContDiff ℝ 1 g) (hc : HasCompactSupport g)
     (i : Fin 3) :
-    (∫ v, F v * spatialPartial g v i) =
-      -(∫ v, spatialPartial F v i * g v) := by
+    (∫ v, F v * sp g v i) =
+      -(∫ v, sp F v i * g v) := by
   apply integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
   · exact (((hF.continuous_fderiv (by simp)).clm_apply continuous_const).mul hg.continuous).integrable_of_hasCompactSupport hc.mul_left
   · exact (hF.continuous.mul
@@ -654,9 +645,9 @@ lemma contDiff_lorentz (E B : Vec) {k : ℕ∞ω} :
 
 lemma divergence_lorentz (v E B : Vec) :
     divergence (fun w => E+cross (velocity w) B) v = 0 := by
-  have hh (i : Fin 3) : spatialPartial (fun w => (E+cross (velocity w) B) i) v i =
-      spatialPartial (fun w => cross (velocity w) B i) v i := by
-    simp only [PiLp.add_apply, spatialPartial]
+  have hh (i : Fin 3) : sp (fun w => (E+cross (velocity w) B) i) v i =
+      sp (fun w => cross (velocity w) B i) v i := by
+    simp only [PiLp.add_apply, sp]
     rw [fderiv_const_add]
   simpa only [divergence, hh] using divergence_magnetic_force v B
 
@@ -900,11 +891,8 @@ namespace OAI
 noncomputable section
 
 section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVM
-open scoped Topology
 
 lemma deriv_time_slice {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     {G : ℝ × Vec → W} {t : ℝ} {x : Vec} (hG : DifferentiableAt ℝ G (t,x)) :
@@ -914,7 +902,7 @@ lemma deriv_time_slice {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 lemma spatialPartial_time_slice {G : ℝ × Vec → ℝ} {t : ℝ} {x : Vec}
     (hG : DifferentiableAt ℝ G (t,x)) (i : Fin 3) :
-    spatialPartial (fun y => G (t,y)) x i = fderiv ℝ G (t,x) (0,basis i) := by
+    sp (fun y => G (t,y)) x i = fderiv ℝ G (t,x) (0,basis i) := by
   exact congrArg (fun L : Vec →L[ℝ] ℝ => L (basis i))
     (hG.hasFDerivAt.comp x ((hasFDerivAt_const t x).prodMk (hasFDerivAt_id x))).fderiv
 
@@ -941,7 +929,7 @@ lemma divergence_add {F G : Vec → Vec} {x : Vec}
     (fderiv_add (hf i) (hg i))
   change ∀ i : Fin 3, fderiv ℝ (fun y => F y i + G y i) x (basis i) =
     fderiv ℝ (fun y => F y i) x (basis i) + fderiv ℝ (fun y => G y i) x (basis i) at ha
-  simp only [divergence, PiLp.add_apply, spatialPartial, ha, Finset.sum_add_distrib]
+  simp only [divergence, PiLp.add_apply, sp, ha, Finset.sum_add_distrib]
 
 
 
@@ -999,19 +987,19 @@ lemma integral_mul_divergence {F : Vec → Vec} {g : Vec → ℝ}
     (∫ x, g x * divergence F x) = -(∫ x, fderiv ℝ g x (F x)) := by
   have hFi (i : Fin 3) : ContDiff ℝ 1 (fun x => F x i) :=
     (PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) i).contDiff.comp hF
-  have hI (i : Fin 3) : Integrable (fun x => g x * spatialPartial (fun y => F y i) x i) :=
+  have hI (i : Fin 3) : Integrable (fun x => g x * sp (fun y => F y i) x i) :=
     (hg.continuous.mul (((hFi i).continuous_fderiv (by simp)).clm_apply continuous_const)).integrable_of_hasCompactSupport hc.mul_right
-  have hJ (i : Fin 3) : Integrable (fun x => F x i * spatialPartial g x i) :=
+  have hJ (i : Fin 3) : Integrable (fun x => F x i * sp g x i) :=
     ((hFi i).continuous.mul ((hg.continuous_fderiv (by simp)).clm_apply continuous_const)).integrable_of_hasCompactSupport
       (hc.fderiv_apply ℝ (basis i)).mul_left
   simp only [divergence, Finset.mul_sum]
   conv_rhs => enter [1,2,x]; rw [clm_sum_basis]
-  change (∫ x, ∑ i : Fin 3, g x * spatialPartial (fun y => F y i) x i) =
-    -(∫ x, ∑ i : Fin 3, F x i * spatialPartial g x i)
+  change (∫ x, ∑ i : Fin 3, g x * sp (fun y => F y i) x i) =
+    -(∫ x, ∑ i : Fin 3, F x i * sp g x i)
   rw [integral_finsetSum _ (fun i _ => hI i), integral_finsetSum _ (fun i _ => hJ i)]
-  simp_rw [mul_comm (g _) (spatialPartial _ _ _)]
-  have he (i : Fin 3) : (∫ x, spatialPartial (fun y => F y i) x i * g x) =
-      -(∫ x, F x i * spatialPartial g x i) := by
+  simp_rw [mul_comm (g _) (sp _ _ _)]
+  have he (i : Fin 3) : (∫ x, sp (fun y => F y i) x i * g x) =
+      -(∫ x, F x i * sp g x i) := by
     have hh := integral_mul_spatialPartial (hFi i) hg hc i
     linarith
   simp only [he, Finset.sum_neg_distrib]
@@ -1092,9 +1080,6 @@ end RVM
 
 end
 
-open Filter Set
-open Set MeasureTheory Filter
-open scoped Topology ContDiff
 
 namespace RVM
 
@@ -1159,7 +1144,7 @@ lemma weighted_density_hasDerivAt
 
 lemma continuous_divergence {F : Vec → Vec} (hF : ContDiff ℝ 1 F) :
     Continuous (divergence F) := by
-  unfold divergence spatialPartial
+  unfold divergence sp
   apply continuous_finsetSum
   intro i _
   have hi : ContDiff ℝ 1 (fun x => F x i) :=
@@ -1542,12 +1527,6 @@ namespace OAI
 noncomputable section
 
 section
-open MeasureTheory Set
-open scoped ContDiff
-open Filter Set
-open scoped Topology
-open Set MeasureTheory Filter
-open scoped Topology ContDiff
 
 namespace RVM
 
@@ -1574,7 +1553,7 @@ lemma curl_sub {F G : Vec → Vec} {x : Vec}
       ((PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) i).differentiableAt.comp x hF)
       ((PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin 3 => ℝ) i).differentiableAt.comp x hG)
   ext i
-  fin_cases i <;> simp [curl,spatialPartial,h] <;> ring
+  fin_cases i <;> simp [curl,sp,h] <;> ring
 
 
 
@@ -1597,8 +1576,6 @@ end RVM
 
 end
 
-open Set Filter Metric MeasureTheory
-open scoped Topology ContDiff RealInnerProductSpace
 
 namespace RVM
 
@@ -1631,8 +1608,6 @@ namespace OAI
 /-! The multispecies relativistic Vlasov–Maxwell system on three-dimensional Euclidean space. -/
 
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 
 namespace RVMS
 
@@ -1650,15 +1625,15 @@ def cross (a b : Vec) : Vec := WithLp.toLp 2
   ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2,
     a 0 * b 1 - a 1 * b 0]
 
-def spatialPartial (g : Vec → ℝ) (x : Vec) (i : Fin 3) : ℝ :=
+def sp (g : Vec → ℝ) (x : Vec) (i : Fin 3) : ℝ :=
   fderiv ℝ g x (basis i)
 def divergence (F : Vec → Vec) (x : Vec) : ℝ :=
-  ∑ i : Fin 3, spatialPartial (fun y => F y i) x i
+  ∑ i : Fin 3, sp (fun y => F y i) x i
 
 def curl (F : Vec → Vec) (x : Vec) : Vec := WithLp.toLp 2
-  ![spatialPartial (fun y => F y 2) x 1 - spatialPartial (fun y => F y 1) x 2,
-    spatialPartial (fun y => F y 0) x 2 - spatialPartial (fun y => F y 2) x 0,
-    spatialPartial (fun y => F y 1) x 0 - spatialPartial (fun y => F y 0) x 1]
+  ![sp (fun y => F y 2) x 1 - sp (fun y => F y 1) x 2,
+    sp (fun y => F y 0) x 2 - sp (fun y => F y 2) x 0,
+    sp (fun y => F y 1) x 0 - sp (fun y => F y 0) x 1]
 
 structure Species (ι : Type) [Fintype ι] where
   kappa : ι → ℝ
@@ -1710,29 +1685,7 @@ section
 namespace OAI
 
 noncomputable section
-open MeasureTheory Set
-open Filter Set
-open scoped Topology
-open scoped Topology Pointwise
-open Set MeasureTheory Metric ODE
-open scoped Topology NNReal
-open scoped ContDiff
-open Set MeasureTheory Metric
-open Set MeasureTheory
-open Set MeasureTheory Metric Filter ODE
-open Set MeasureTheory Filter Metric ODE
-open Set MeasureTheory Filter Metric
-open scoped Topology NNReal ContDiff
-open Set MeasureTheory Filter
-open scoped Topology ContDiff RealInnerProductSpace NNReal
-open Set Filter MeasureTheory Metric
-open scoped Topology ContDiff RealInnerProductSpace
-open scoped Topology ContDiff NNReal RealInnerProductSpace
-open scoped Topology ContDiff NNReal
 open scoped Topology ContDiff ENNReal
-open Set
-open Set Filter Metric MeasureTheory
-open scoped Topology ContDiff
 
 namespace RVM
 
@@ -1782,21 +1735,6 @@ noncomputable section
 
 namespace RVM
 
-open MeasureTheory Set
-open Filter Set
-open scoped Topology
-open scoped Topology ContDiff RealInnerProductSpace
-open scoped Topology Pointwise
-open Set MeasureTheory Metric ODE
-open scoped Topology NNReal
-open scoped ContDiff
-open Set MeasureTheory Metric
-open scoped Topology ContDiff NNReal
-open Set MeasureTheory
-open Set MeasureTheory Filter
-open scoped Topology ContDiff
-open Set MeasureTheory Metric Filter ODE
-open scoped Topology NNReal ContDiff
 
 section WithinFlow
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1829,7 +1767,6 @@ lemma cross_smul_right (a b : Vec) (c : ℝ) : cross a (c • b) = c • cross a
 
 
 
-open Set MeasureTheory Filter Metric ODE
 
 section SlabUniqueness
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -1840,7 +1777,6 @@ end SlabUniqueness
 
 
 
-open Set MeasureTheory Filter Metric
 
 section
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -1878,7 +1814,6 @@ end HaarFlow
 
 
 
-open Set Filter Metric MeasureTheory
 
 
 
@@ -1908,31 +1843,9 @@ namespace OAI
 
 noncomputable section
 
-open MeasureTheory Set
-open Filter Set
-open scoped Topology
-open scoped Topology Pointwise
-open Set MeasureTheory Metric ODE
-open scoped Topology NNReal
-open scoped ContDiff
-open Set MeasureTheory Metric
-open Set MeasureTheory Metric Filter ODE
-open Set MeasureTheory Filter Metric ODE
-open Set MeasureTheory Filter Metric
-open scoped Topology NNReal ContDiff
-open Set MeasureTheory Filter
-open scoped Topology ContDiff RealInnerProductSpace NNReal
-open Set Filter MeasureTheory Metric
-open scoped Topology ContDiff NNReal RealInnerProductSpace
 open scoped Topology ContDiff NNReal ENNReal
-open Set
-open Set MeasureTheory
 open scoped ENNReal
 open scoped Topology ContDiff ENNReal
-open scoped Topology ContDiff
-open scoped Topology ContDiff NNReal
-open Set Filter Metric MeasureTheory
-open scoped Topology ContDiff RealInnerProductSpace
 
 namespace RVM
 
@@ -2023,8 +1936,6 @@ section
 
 namespace OAI.RVMS
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped Topology ContDiff
 variable {ι : Type} [Fintype ι]
 
 /-- A density and the common fields. This slice need not solve single-species Maxwell. -/
@@ -2048,7 +1959,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set MeasureTheory
 variable {ι : Type} [Fintype ι] {σ : Species ι} {s : Solution ι} {d : Datum ι}
 /-- Kernel adapter only: these scaled fields need not solve Maxwell for this density. -/
 def kernelSlice (σ : Species ι) (s : Solution ι) (b : ι) : RVM.Solution :=
@@ -2063,31 +1973,9 @@ section
 namespace OAI.RVMS.MomentDivision
 open OAI.RVM
 noncomputable section
-open MeasureTheory Set
-open Filter Set
-open scoped Topology
-open scoped Topology Pointwise
-open Set MeasureTheory Metric ODE
-open scoped Topology NNReal
-open scoped ContDiff
-open Set MeasureTheory Metric
-open Set MeasureTheory Metric Filter ODE
-open Set MeasureTheory Filter Metric ODE
-open Set MeasureTheory Filter Metric
-open scoped Topology NNReal ContDiff
-open Set MeasureTheory Filter
-open scoped Topology ContDiff RealInnerProductSpace NNReal
-open Set Filter MeasureTheory Metric
-open scoped Topology ContDiff NNReal RealInnerProductSpace
 open scoped Topology ContDiff NNReal ENNReal
-open Set
-open Set MeasureTheory
 open scoped ENNReal
 open scoped Topology ContDiff ENNReal
-open scoped Topology ContDiff
-open scoped Topology ContDiff NNReal
-open Set Filter Metric MeasureTheory
-open scoped Topology ContDiff RealInnerProductSpace
 
 
 
@@ -2122,15 +2010,13 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open MeasureTheory Set
-open scoped ContDiff
 variable {ι : Type} [Fintype ι]
 def EquationsBefore (σ : Species ι) (s : Solution ι) (H : ℝ) : Prop := ∀ t, 0 ≤ t → t < H →
   (∀ a x v,
     derivWithin (fun t' => s.f a (t', x, v)) (Ici 0) t +
-    (∑ i : Fin 3, velocity v i * spatialPartial (fun y => s.f a (t, y, v)) x i) +
+    (∑ i : Fin 3, velocity v i * sp (fun y => s.f a (t, y, v)) x i) +
     (∑ i : Fin 3, (σ.kappa a • (s.E (t, x) + cross (velocity v) (s.B (t, x)))) i *
-      spatialPartial (fun v' => s.f a (t, x, v')) v i) = 0) ∧
+      sp (fun v' => s.f a (t, x, v')) v i) = 0) ∧
   (∀ x, derivWithin (fun t' => s.E (t', x)) (Ici 0) t -
     curl (fun y => s.B (t, y)) x = -current σ (fun a z => s.f a (t, z)) x) ∧
   (∀ x, derivWithin (fun t' => s.B (t', x)) (Ici 0) t +
@@ -2152,9 +2038,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set MeasureTheory Metric Filter
-open scoped Topology
-open scoped ContDiff
 variable {ι : Type} [Fintype ι] {σ : Species ι} {s : Solution ι} {d : Datum ι} {H : ℝ}
 
 /-- Classical regularity on the half-space, with the equations required only before `H`. -/
@@ -2229,8 +2112,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVM
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped ContDiff Topology RealInnerProductSpace
 lemma particle_difference_direction_before_msVB {H : ℝ} {s₁ s₂ : Solution}
     (hs₁ : RVMS.MomentDivision.VB s₁ H) (hs₂ : RVMS.MomentDivision.VB s₂ H) {t : ℝ} (ht : 0 < t) (hth : t < H) (x v : Vec) :
     fderiv ℝ (particleBySpacetime (squareDifference s₁ s₂)) ((t,x),v)
@@ -2377,8 +2258,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVM
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped ContDiff Topology RealInnerProductSpace
 lemma signed_difference_source_pointwise (k w : ℝ) {g L : ℝ} {D : Vec →L[ℝ] ℝ} {E B : Vec}
     (hL : 0 ≤ L) (hD : ‖D‖ ≤ L) (v : Vec) :
     -k*(g*D (E+cross (velocity v) B))-w*dot E (g • velocity v) ≤
@@ -2460,8 +2339,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped ContDiff Topology RealInnerProductSpace
 variable {ι : Type} [Fintype ι] {σ : Species ι} {H : ℝ} {s₁ s₂ : Solution ι}
 abbrev msSq (s₁ s₂ : Solution ι) (b : ι) : Particle := fun p => (s₁.f b p-s₂.f b p)^2/2
 abbrev msPN (s₁ s₂ : Solution ι) (b : ι) := RVM.particleMoment (msSq s₁ s₂ b) (fun _ => (1:ℝ))
@@ -2533,8 +2410,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set MeasureTheory Filter
-open scoped Topology
 variable {ι : Type} [Fintype ι] {σ : Species ι} {s : Solution ι} {d : Datum ι}
 
 
@@ -2545,7 +2420,7 @@ lemma divergence_finsum {F : ι → Vec → Vec} (c : ι → ℝ) {x : Vec}
     RVM.divergence (fun y => ∑ b, c b • F b y) x = ∑ b, c b * RVM.divergence (F b) x := by
   have h : HasFDerivAt (fun y => ∑ b, c b • F b y) (∑ b, c b • fderiv ℝ (F b) x) x :=
     HasFDerivAt.fun_sum (fun b _ => ((hF b).hasFDerivAt.const_smul (c b)))
-  unfold RVM.divergence RVM.spatialPartial
+  unfold RVM.divergence RVM.sp
   simp only [Finset.mul_sum]
   conv_rhs => rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -2581,8 +2456,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped ContDiff Topology RealInnerProductSpace
 variable {ι : Type} [Fintype ι] {σ : Species ι} {H : ℝ} {s₁ s₂ : Solution ι}
 abbrev msFE (a b : Solution ι) (p : ℝ × Vec) := (‖a.E p-b.E p‖^2+‖a.B p-b.B p‖^2)/2
 abbrev msFF (a b : Solution ι) (p : ℝ × Vec) := RVM.cross (a.E p-b.E p) (a.B p-b.B p)
@@ -2651,8 +2524,6 @@ section
 -- generalized from OpenAI OAI.RVM, openai/math@3344da5
 namespace OAI.RVMS
 noncomputable section
-open Set Filter Metric MeasureTheory
-open scoped ContDiff Topology RealInnerProductSpace
 variable {ι : Type} [Fintype ι] {σ : Species ι} {H : ℝ} {s₁ s₂ : Solution ι}
 lemma msDE_vanish (h₁ : ClassicalUpTo σ s₁ H) (h₂ : ClassicalUpTo σ s₂ H)
     (he : RVM.TimeContinuousL2 (s₁.E-s₂.E)) (hb : RVM.TimeContinuousL2 (s₁.B-s₂.B))
@@ -2714,8 +2585,6 @@ end OAI.RVMS
 end
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 def moment (a : ι) := P.mass a * P.c
@@ -2738,8 +2607,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 def fNorm (g : ι → Phase → ℝ) (a : ι) (z : Phase) := (moment P a)^3 * g a (z.1,moment P a • z.2)
@@ -2760,9 +2627,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
-open scoped ContDiff
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 def species : OAI.RVMS.Species ι := ⟨kappa P,weight P,fun a => div_ne_zero (P.charge_ne a) (mul_ne_zero (P.mass_pos a).ne' (pow_ne_zero _ P.c_pos.ne')),fun a => div_ne_zero (P.charge_ne a) P.ε₀_pos.ne', ratio_pos P⟩
@@ -2776,8 +2640,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 def normSol (s : Solution ι) : OAI.RVMS.Solution ι where
@@ -2789,9 +2651,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
-open scoped Pointwise
 noncomputable section
 theorem DT {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : ℝ → F) (a b t : ℝ) (ha : 0 < a) (ht : 0 ≤ t) : derivWithin (fun u => b • f (a*u)) (Ici 0) t = (b*a) • derivWithin f (Ici 0) (a*t) := by
   have hs : a • (Ici (0:ℝ)) = Ici 0 := by
@@ -2808,8 +2667,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 def vr (s : Solution ι) (a : ι) (t : ℝ) (x p : Vec) := derivWithin (fun u => s.f a (u,x,p)) (Ici 0) t + (∑ i, velocity P a p i * partialDeriv (fun y => s.f a (t,y,p)) x i) + P.charge a * (∑ i, (s.E (t,x) + cross (velocity P a p) (s.B (t,x))) i * partialDeriv (fun w => s.f a (t,x,w)) p i)
@@ -2827,8 +2684,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
 noncomputable section
 variable {ι : Type} [Fintype ι] (P : Plasma ι)
 theorem amp (e b j : Vec) : (P.c⁻¹ • e - P.c • b = -j) ↔ (b = P.μ₀ • ((P.c*P.ε₀) • j) + (P.μ₀ * P.ε₀) • e) := by
@@ -2870,9 +2725,6 @@ end
 end MSUnits
 
 namespace MSUnits
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations
-open MeasureTheory Set
-open scoped ContDiff
 noncomputable section
 variable {ι : Type} [Fintype ι]
 theorem smooth_field {F : Field} {S U : Set ℝ} {n : WithTop ℕ∞} (a b : ℝ) (hmap : MapsTo (fun t => a*t) S U) (h : ContDiffOn ℝ n F {z | z.1 ∈ U}) : ContDiffOn ℝ n (fun z : ℝ × Vec => b • F (a*z.1,z.2)) {z | z.1 ∈ S} := by
@@ -2883,8 +2735,6 @@ end
 end MSUnits
 
 namespace OAI.RVM
-open Filter Set
-open scoped Topology ContDiff
 variable {X W : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
 
@@ -2904,8 +2754,7 @@ lemma c1cut {τ H : ℝ} (hτ : τ < H) {F : ℝ × X → W}
       (upperTimeExtend_eventually_zero hτ F (show (τ+H)/2 < p.1 by linarith))).contDiffWithinAt
 end OAI.RVM
 namespace PhysDifference
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations MeasureTheory Set MSUnits
-open scoped ContDiff
+open MSUnits
 noncomputable section
 variable {ι : Type} [Fintype ι]
 private def L (F : Field) (U : ℝ) := ∃ G : ℝ → Lp Vec 2 (volume : Measure Vec), ContinuousOn G (Icc 0 U) ∧ ∀ t ∈ Icc 0 U, (G t : Vec → Vec) =ᵐ[volume] fun x => F (t,x)
@@ -2945,8 +2794,7 @@ private theorem pack (P : Plasma ι) (s : Solution ι) {U t : ℝ} (ht : 0 ≤ t
     · exfalso; apply hz; simp [OAI.RVMS.msCutoff,OAI.RVM.upperTimeExtend,OAI.RVM.upperTimeCut_zero htU (show (P.c*t+P.c*U)/2 ≤ r by linarith)]
 end
 end PhysDifference
-open OMA.S_wp_regularity_of_solutions_of_vlasov_maxwell_equations MSUnits MeasureTheory Set
-open scoped ContDiff
+open MSUnits
 theorem OMA.solution : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H2_R1.H1 := by
   intro ι _ P d _ L A s b U V t hs hb ht hU hV x
   let cut (v : Solution ι) (W : ℝ) := OAI.RVMS.msCutoff (P.c*t) (P.c*W) (normSol P v)

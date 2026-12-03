@@ -13,12 +13,8 @@ open scoped EuclideanGeometry Classical
 private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
     (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
     line[ℝ, p, q] = line[ℝ, a, b] := by
-  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] := by
-    rw [affineSpan_le]
-    intro x hx
-    rcases hx with rfl | rfl
-    · exact hp
-    · exact hq
+  have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] :=
+    affineSpan_le.2 fun x hx => by rcases hx with rfl | rfl <;> assumption
   apply le_antisymm hle
   intro r hr
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq] at hp hq hr ⊢
@@ -27,22 +23,12 @@ private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
   obtain ⟨tr, htr⟩ := hr
   have hne : tq - tp ≠ 0 := by
     intro h0
-    have hteq : tp = tq := by linarith
     apply hpq
-    rw [← htp, ← htq, hteq]
+    rw [← htp, ← htq, sub_eq_zero.mp h0]
   refine ⟨(tr - tp) / (tq - tp), ?_⟩
   ext i
-  have hp_i : p i = (1 - tp) * a i + tp * b i := by
-    have := congrArg (fun v : ℝ² => v i) htp.symm
-    simpa [AffineMap.lineMap_apply_module] using this
-  have hq_i : q i = (1 - tq) * a i + tq * b i := by
-    have := congrArg (fun v : ℝ² => v i) htq.symm
-    simpa [AffineMap.lineMap_apply_module] using this
-  have hr_i : r i = (1 - tr) * a i + tr * b i := by
-    have := congrArg (fun v : ℝ² => v i) htr.symm
-    simpa [AffineMap.lineMap_apply_module] using this
+  rw [← htp, ← htq, ← htr]
   simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [hp_i, hq_i, hr_i]
   field_simp [hne]
   ring
 
@@ -60,14 +46,11 @@ private lemma line_mem_iff_slope_eq (s : ℝ) {x y : ℝ²} (hxy : x ≠ y)
   · intro hr
     have hx0 : y 0 - x 0 ≠ 0 := by
       intro h0
+      rw [sub_eq_zero.mp h0] at hsl
       apply hxy
       ext i
       have hi : i = 0 ∨ i = 1 := by omega
-      rcases hi with rfl | rfl
-      · linarith
-      · have : x 0 = y 0 := by linarith
-        rw [this] at hsl
-        linarith
+      rcases hi with rfl | rfl <;> linarith
     refine ⟨(r 0 - x 0) / (y 0 - x 0), ?_⟩
     ext i
     simp only [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
@@ -118,15 +101,13 @@ private lemma slope_four_point_bound (s : ℝ) (V : Finset ℝ²)
     have hcoe : ((V.filter (fun r => r ∈ L) : Finset ℝ²) : Set ℝ²) =
         (↑L : Set ℝ²) ∩ (V : Set ℝ²) := by
       ext x
-      simp [Set.mem_inter_iff, and_comm]
+      simp [and_comm]
     have hnc := (hG L hLG).2
     rw [← hcoe, Set.ncard_coe_finset] at hnc
     exact hnc
   have hbi : (Gs.biUnion (fun L => V.filter (fun r => r ∈ L))).card = 4 * Gs.card := by
-    rw [Finset.card_biUnion hdisj]
-    calc ∑ L ∈ Gs, (V.filter (fun r => r ∈ L)).card
-        = ∑ _L ∈ Gs, 4 := Finset.sum_congr rfl hcard4
-      _ = 4 * Gs.card := by simp [Nat.mul_comm]
+    rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hcard4]
+    simp [Nat.mul_comm]
   rw [← hbi]
   exact Finset.card_le_card hsub
 

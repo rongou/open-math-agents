@@ -40,14 +40,15 @@ lemma mem_carries (F c q j : ℕ) (hF : ∀ m, 0 < m → m ≤ 3705664 → m ∣
   rw [hmod]
   exact hc
 
-lemma finish (F c q j1 j2 : ℕ) (hF : ∀ m, 0 < m → m ≤ 3705664 → m ∣ F) (hq : q.Prime)
-    (hq2 : q ^ 2 ≤ 3705664)
-    (hnd : ¬ q ^ 2 ∣ (1852832 + 1) * (1852832 + 2) * (1852832 + 3))
-    (h1 : 1 ≤ j1) (h12 : j1 < j2) (hle1 : q ^ j1 ≤ 3705664) (hle2 : q ^ j2 ≤ 3705664)
-    (hc1 : q ^ j1 ≤ 2 * (1852832 % q ^ j1)) (hc2 : q ^ j2 ≤ 2 * (1852832 % q ^ j2)) :
+lemma finish (F c q j1 j2 : ℕ) (hF : ∀ m, 0 < m → m ≤ 3705664 → m ∣ F)
+    (hn : q.Prime ∧ q ^ 2 ≤ 3705664 ∧
+      ¬ q ^ 2 ∣ (1852832 + 1) * (1852832 + 2) * (1852832 + 3) ∧
+      1 ≤ j1 ∧ j1 < j2 ∧ q ^ j1 ≤ 3705664 ∧ q ^ j2 ≤ 3705664 ∧
+      q ^ j1 ≤ 2 * (1852832 % q ^ j1) ∧ q ^ j2 ≤ 2 * (1852832 % q ^ j2)) :
     2 * (∏ i ∈ Icc 1 3, (1852832 + F * c + i)).factorization q ≤
       ((Ico 1 (Nat.log q (2 * (1852832 + F * c)) + 1)).filter
         (fun j ↦ q ^ j ≤ 2 * ((1852832 + F * c) % q ^ j))).card := by
+  obtain ⟨hq, hq2, hnd, h1, h12, hle1, hle2, hc1, hc2⟩ := hn
   rw [prod_three]
   have hW0 : (1852832 + F * c + 1) * (1852832 + F * c + 2) * (1852832 + F * c + 3) ≠ 0 := by
     positivity
@@ -80,18 +81,14 @@ lemma key (F c p : ℕ) (hF : ∀ m, 0 < m → m ≤ 3705664 → m ∣ F) (hp : 
   simp only [hp.dvd_mul] at h0
   rcases h0 with (((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h)
   · rw [(Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 h]
-    exact finish F c 2 6 8 hF (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    exact finish F c 2 6 8 hF (by norm_num)
   · rw [(Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 h]
-    exact finish F c 3 1 5 hF (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    exact finish F c 3 1 5 hF (by norm_num)
   · rw [(Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 h]
-    exact finish F c 5 3 4 hF (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    exact finish F c 5 3 4 hF (by norm_num)
   all_goals
     rw [(Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 h]
-    exact finish F c _ 1 2 hF (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    exact finish F c _ 1 2 hF (by norm_num)
 
 end OMA.Erdos727H2
 

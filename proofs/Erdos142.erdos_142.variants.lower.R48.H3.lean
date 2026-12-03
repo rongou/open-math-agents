@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R48
-import Mathlib
 
 /-!
 # The two-term case: r_2(N) is o(N / log N)
@@ -41,8 +40,7 @@ theorem r_two_le (N : ℕ) : Erdos142.r 2 N ≤ 1 := by
   apply csSup_le
   · refine ⟨0, ∅, by simp, ?_, by simp⟩
     intro t ht hap
-    have ht' : t = ∅ := Set.subset_empty_iff.mp (by simpa using ht)
-    subst ht'
+    obtain rfl : t = ∅ := Set.subset_empty_iff.mp (by simpa using ht)
     exact absurd hap (Set.not_isAPOfLength_empty (by norm_num))
   · rintro n ⟨S, _, hS, rfl⟩
     exact card_le_one S hS
@@ -51,13 +49,10 @@ theorem one_isLittleO :
     (fun _ : ℕ => (1 : ℝ)) =o[atTop] (fun N : ℕ => (N : ℝ) / Real.log (N : ℝ)) := by
   rw [isLittleO_const_left]
   right
-  have h0 : Tendsto (fun x : ℝ => Real.log x / x) atTop (nhds 0) :=
-    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero
-  have hpos : ∀ᶠ x : ℝ in atTop, Real.log x / x ∈ Set.Ioi (0 : ℝ) := by
-    filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
-    exact div_pos (Real.log_pos hx) (by linarith)
   have h2 : Tendsto (fun x : ℝ => Real.log x / x) atTop (nhdsWithin 0 (Set.Ioi 0)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨h0, hpos⟩
+    tendsto_nhdsWithin_iff.mpr ⟨Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero, by
+      filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+      exact div_pos (Real.log_pos hx) (by linarith)⟩
   have h3 : Tendsto (fun x : ℝ => x / Real.log x) atTop atTop := by
     refine (h2.inv_tendsto_nhdsGT_zero).congr fun x => ?_
     simp [inv_div]
@@ -67,10 +62,8 @@ theorem two_term :
     (fun N : ℕ ↦ (Erdos142.r 2 N : ℝ)) =o[atTop] (fun N : ℕ ↦ (N : ℝ) / Real.log (N : ℝ)) := by
   refine IsBigO.trans_isLittleO ?_ one_isLittleO
   refine IsBigO.of_bound 1 (Eventually.of_forall fun N => ?_)
-  have h := r_two_le N
-  have h' : (Erdos142.r 2 N : ℝ) ≤ 1 := by exact_mod_cast h
   simp only [Real.norm_natCast, norm_one, mul_one]
-  exact h'
+  exact_mod_cast r_two_le N
 
 end OMATwoTerm
 

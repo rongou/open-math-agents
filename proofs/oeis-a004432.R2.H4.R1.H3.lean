@@ -1,5 +1,11 @@
 import OMAReductions.R_oeis_a004432_R2_H4_R1
 
+/-!
+# oeis-a004432.R2.H4.R1.H3
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 -- Credit: @MattGaiser
 
 namespace A004432FactorSieve
@@ -89,65 +95,9 @@ def leaf (N d : Nat) : Bool :=
   let V := (N-1)/d
   decide (V < 524288) && decide (sieve d V rows (((1 <<< V)-1) <<< 1) = 0)
 
-def enabled (N : Nat) (f : Bool) (r d p : Nat) : Bool :=
-  allowed f p && decide (d*p^(r+2)<N)
-
-def branch (N : Nat) (f : Bool) (r d p : Nat) : Bool :=
-  if enabled N f r d p then
-    match d*p with
-    | 0 => false
-    | k+1 => tree N f (leaf N) r (p+1) (k+1)
-  else true
-
-abbrev tree_of_children (N : Nat) (f : Bool) (r lo d : Nat) (P : List Nat)
-    (guard : decide (N ≤ d*(cap N d (r+2))^(r+2))=true)
-    (cover : (List.range' lo (cap N d (r+2)-lo)).all
-      (fun p => !(enabled N f r d p) || decide (p ∈ P))=true)
-    (children : P.all (branch N f r d)=true) :
-    tree N f (leaf N) (r+1) lo d = true := by
-  rw [tree]
-  split
-  · rfl
-  · apply Bool.and_eq_true_iff.mpr
-    refine ⟨guard,?_⟩
-    change (List.range' lo (cap N d (r+2)-lo)).all (branch N f r d)=true
-    apply List.all_eq_true.mpr
-    intro p hp
-    have h := List.all_eq_true.mp cover p hp
-    cases he : enabled N f r d p with
-    | false => simp [branch,he]
-    | true =>
-      have hmem : p ∈ P := by simpa [he] using h
-      exact List.all_eq_true.mp children p hmem
-
 end A004432FactorSieve
 
 namespace A004432FactorSieve
-
-abbrev branch_of_record (N : Nat) (f : Bool) (r d p lo m : Nat)
-    (hl : p + 1 = lo) (hm : d * p = m) (hp : 0 < m)
-    (h : tree N f (leaf N) r lo m = true) : branch N f r d p=true := by
-  cases m with
-  | zero => omega
-  | succ m =>
-    unfold branch
-    split
-    · simpa only [hm,hl] using h
-    · rfl
-
-abbrev all_cons_of_records {α : Type} {g : α → Bool} {p : α} {ps : List α}
-    (h : g p=true) (ht : ps.all g=true) : (p::ps).all g=true := by
-  simp only [List.all_cons,h,ht,Bool.true_and]
-
-abbrev tree_of_records (N : Nat) (f : Bool) (r parent lo d : Nat) (P : List Nat)
-    (height : r+1=parent)
-    (guard : decide (N ≤ d*(cap N d (r+2))^(r+2))=true)
-    (cover : (List.range' lo (cap N d (r+2)-lo)).all
-      (fun p => !(enabled N f r d p) || decide (p ∈ P))=true)
-    (children : P.all (branch N f r d)=true) :
-    tree N f (leaf N) parent lo d = true := by
-  rw [←height]
-  exact tree_of_children N f r lo d P guard cover children
 
 end A004432FactorSieve
 

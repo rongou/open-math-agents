@@ -1,24 +1,13 @@
 import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1
 import Mathlib
-
-
 -- Step Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H1: hypothesis H1 of reduction Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1
 -- Credit: @carterleffen
-
-/-! # The standard boundary coefficient -/
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 namespace NumberTheoryLean.PairedDeficitPositivity
-
 open Filter Set
 open scoped Topology
-
 theorem mass_lower_bound {b : ℝ → ℝ} {l u m : ℝ} (hl : 0 < l) (hlu : l ≤ u)
     (hc : ContinuousOn b (Icc l u)) (hbl : m ≤ b l)
     (hd : ∀ t ∈ Ioo l u, ∃ v, HasDerivAt (fun s => s * b s) v t ∧ m ≤ v) :
@@ -39,7 +28,6 @@ theorem mass_lower_bound {b : ℝ → ℝ} {l u m : ℝ} (hl : 0 < l) (hlu : l �
   have hbase : l * m ≤ l * b l := mul_le_mul_of_nonneg_left hbl hl.le
   have hu : 0 < u := lt_of_lt_of_le hl hlu
   nlinarith
-
 theorem feedback_lower_bound_upto {b : ℝ → ℝ} {r m : ℝ} (hr : 0 < r)
     (hc : ContinuousOn b (Ici r))
     (hi : ∀ s ∈ Icc r (r + 1), m ≤ b s)
@@ -62,7 +50,6 @@ theorem feedback_lower_bound_upto {b : ℝ → ℝ} {r m : ℝ} (hr : 0 < r)
         · linarith [ht.1, Nat.cast_nonneg (α := ℝ) n]
         · push_cast at hs
           linarith [ht.2, hs.2]
-
 theorem feedback_lower_bound {b : ℝ → ℝ} {r m : ℝ} (hr : 0 < r)
     (hc : ContinuousOn b (Ici r))
     (hi : ∀ s ∈ Icc r (r + 1), m ≤ b s)
@@ -71,7 +58,6 @@ theorem feedback_lower_bound {b : ℝ → ℝ} {r m : ℝ} (hr : 0 < r)
     {s : ℝ} (hs : r ≤ s) : m ≤ b s := by
   obtain ⟨n, hn⟩ := exists_nat_ge (s - r - 1)
   exact feedback_lower_bound_upto hr hc hi hd n s ⟨hs, by linarith⟩
-
 theorem feedback_not_tendsto_zero {b d : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
     (hc : ContinuousOn b (Ici r)) (hz : b r = 0)
     (hi : ∀ s ∈ Ioc r (r + 1), 0 < b s)
@@ -118,7 +104,6 @@ theorem feedback_not_tendsto_zero {b d : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
   have hevent : ∀ᶠ s in atTop, b s < m := (tendsto_order.mp hlim).2 m hm
   obtain ⟨s, hs, hsm⟩ := (hevent.and (eventually_ge_atTop (r + 1))).exists
   exact (not_lt_of_ge (htail s hsm)) hs
-
 theorem first_zero_of_nonpos {z : ℝ → ℝ} (hc : ContinuousOn z (Ici 1))
     (hi : ∀ s ∈ Icc 1 2, 0 < z s) {S : ℝ} (hS : 1 ≤ S) (hzS : z S ≤ 0) :
     ∃ r, 2 < r ∧ z r = 0 ∧ ∀ s ∈ Ico 1 r, 0 < z s := by
@@ -147,7 +132,6 @@ theorem first_zero_of_nonpos {z : ℝ → ℝ} (hc : ContinuousOn z (Ici 1))
     obtain ⟨t, ht, hzt⟩ := intermediate_value_Icc' (le_of_not_ge hs2) hcs ⟨hz, h2.le⟩
     have htr : r ≤ t := hr.2 ⟨⟨ht.1, by linarith [ht.2, hs.2]⟩, hzt⟩
     linarith [ht.2, hs.2]
-
 theorem no_first_zero {a c : ℝ → ℝ} {r : ℝ} (hr : 2 < r)
     (ha : ContinuousOn a (Ici 1)) (har : a r = 0)
     (hcprev : ∀ s ∈ Ico 1 r, 0 < c s)
@@ -182,7 +166,6 @@ theorem no_first_zero {a c : ℝ → ℝ} {r : ℝ} (hr : 2 < r)
     convert! hbder s (by linarith) using 1
     dsimp [b]
     ring
-
 theorem paired_pos {a c : ℝ → ℝ}
     (ha : ContinuousOn a (Ici 1)) (hc : ContinuousOn c (Ici 1))
     (hai : ∀ s ∈ Icc 1 2, 0 < a s) (hci : ∀ s ∈ Icc 1 2, 0 < c s)
@@ -203,388 +186,56 @@ theorem paired_pos {a c : ℝ → ℝ}
   · have hcr : c r = 0 := by simpa only [min_eq_right (le_of_not_ge harc)] using hzero
     exact no_first_zero hr hc hcr (fun s hs => (lt_min_iff.mp (hpre s hs)).1)
       (fun s hs => by simpa only [add_comm] using hsum s hs) hdc hlc
-
 end NumberTheoryLean.PairedDeficitPositivity
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open scoped BigOperators
-
 namespace ErdosAverageCertificates
-
-def PairwiseCoprime (A : Finset ℕ) : Prop :=
-  (A : Set ℕ).Pairwise Nat.Coprime
-
-def Admissible (n : ℕ) (A : Finset ℕ) : Prop :=
-  A ⊆ Finset.Ico 1 n ∧ PairwiseCoprime A
-
-def shiftedWeightQ (n : ℕ) (A : Finset ℕ) : ℚ :=
-  ∑ a ∈ A, 1 / ((n - a : ℕ) : ℚ)
-
-noncomputable def admissibleSets (n : ℕ) : Finset (Finset ℕ) := by
-  classical
-  exact (Finset.Ico 1 n).powerset.filter (Admissible n)
-
-@[simp]
-theorem mem_admissibleSets {n : ℕ} {A : Finset ℕ} :
-    A ∈ admissibleSets n ↔ Admissible n A := by
-  simp [admissibleSets, Admissible]
-
-@[simp]
-theorem empty_admissible (n : ℕ) : Admissible n ∅ := by
-  simp [Admissible, PairwiseCoprime]
-
-theorem admissibleSets_nonempty (n : ℕ) : (admissibleSets n).Nonempty :=
-  ⟨∅, by simp⟩
-
-noncomputable def attainableWeights (n : ℕ) : Finset ℚ := by
-  classical
-  exact (admissibleSets n).image (shiftedWeightQ n)
-
-theorem attainableWeights_nonempty (n : ℕ) : (attainableWeights n).Nonempty := by
-  refine ⟨0, ?_⟩
-  refine Finset.mem_image.mpr ⟨∅, ?_, ?_⟩
-  · exact mem_admissibleSets.mpr (empty_admissible n)
-  · simp [shiftedWeightQ]
-
-noncomputable def extremalQ (n : ℕ) : ℚ :=
-  (attainableWeights n).max' (attainableWeights_nonempty n)
-
-noncomputable def extremal (n : ℕ) : ℝ :=
-  extremalQ n
-
-theorem exists_extremizer (n : ℕ) :
-    ∃ A : Finset ℕ, Admissible n A ∧ shiftedWeightQ n A = extremalQ n := by
-  have hmax : extremalQ n ∈ attainableWeights n := by
-    exact Finset.max'_mem _ _
-  obtain ⟨A, hA, hw⟩ := Finset.mem_image.mp hmax
-  exact ⟨A, mem_admissibleSets.mp hA, hw⟩
-
-theorem shiftedWeightQ_le_extremalQ {n : ℕ} {A : Finset ℕ}
-    (hA : Admissible n A) : shiftedWeightQ n A ≤ extremalQ n := by
-  apply Finset.le_max'
-  exact Finset.mem_image.mpr ⟨A, mem_admissibleSets.mpr hA, rfl⟩
-
-def IsRough (m y : ℕ) : Prop :=
-  m = 1 ∨ ∀ p : ℕ, p.Prime → p ∣ m → y < p
-
-@[simp]
-theorem one_isRough (y : ℕ) : IsRough 1 y :=
-  Or.inl rfl
-
-theorem isRough_of_minFac_lt {m y : ℕ} (h : y < m.minFac) :
-    IsRough m y := by
-  right
-  intro p hp hpm
-  exact h.trans_le (Nat.minFac_le_of_dvd hp.two_le hpm)
-
-theorem minFac_lt_of_isRough {m y : ℕ} (hm : m ≠ 1) (h : IsRough m y) :
-    y < m.minFac := by
-  rcases h with h_one | h_divisors
-  · exact (hm h_one).elim
-  exact h_divisors m.minFac (Nat.minFac_prime hm) (Nat.minFac_dvd m)
-
-theorem isRough_iff_minFac {m y : ℕ} (hm : m ≠ 1) :
-    IsRough m y ↔ y < m.minFac :=
-  ⟨minFac_lt_of_isRough hm, isRough_of_minFac_lt⟩
-
-noncomputable def roughCount (x y : ℕ) : ℕ := by
-  classical
-  exact ((Finset.Icc 1 x).filter fun m ↦ IsRough m y).card
-
-noncomputable def selfRoughSet (n : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.Ico 1 n).filter fun a ↦ IsRough a (n - a)
-
-noncomputable def selfRoughSumQ (n : ℕ) : ℚ :=
-  shiftedWeightQ n (selfRoughSet n)
-
-end ErdosAverageCertificates
-
-end
-
-section
-
-open scoped BigOperators
-
-namespace ErdosAverageCertificates
-
 noncomputable section
-
-noncomputable def roughSet (x y : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.Icc 1 x).filter fun m ↦ IsRough m y
-
-@[simp]
-theorem mem_roughSet {x y m : ℕ} :
-    m ∈ roughSet x y ↔ 1 ≤ m ∧ m ≤ x ∧ IsRough m y := by
-  classical
-  simp [roughSet, and_assoc]
-
-theorem roughCount_eq_card (x y : ℕ) :
-    roughCount x y = (roughSet x y).card := by
-  rfl
-
-noncomputable def roughLayer (x y z : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.Icc 2 x).filter fun m ↦ y < m.minFac ∧ m.minFac ≤ z
-
-@[simp]
-theorem mem_roughLayer {x y z m : ℕ} :
-    m ∈ roughLayer x y z ↔
-      2 ≤ m ∧ m ≤ x ∧ y < m.minFac ∧ m.minFac ≤ z := by
-  classical
-  simp [roughLayer, and_assoc]
-
-noncomputable def leastPrimeFiber (x p : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.Icc 2 x).filter fun m ↦ m.minFac = p
-
-@[simp]
-theorem mem_leastPrimeFiber {x p m : ℕ} :
-    m ∈ leastPrimeFiber x p ↔ 2 ≤ m ∧ m ≤ x ∧ m.minFac = p := by
-  classical
-  simp [leastPrimeFiber, and_assoc]
-
-def layerPrimes (y z : ℕ) : Finset ℕ :=
-  (Finset.Ioc y z).filter Nat.Prime
-
-@[simp]
-theorem mem_layerPrimes {y z p : ℕ} :
-    p ∈ layerPrimes y z ↔ y < p ∧ p ≤ z ∧ p.Prime := by
-  simp [layerPrimes, and_assoc]
-
-theorem minFac_mul_eq_left_of_prime_of_rough {p k : ℕ}
-    (hp : p.Prime) (hk : 1 ≤ k) (hrough : IsRough k (p - 1)) :
-    (p * k).minFac = p := by
-  have hprod : p * k ≠ 1 := by
-    have hpk : 2 * 1 ≤ p * k := Nat.mul_le_mul hp.two_le hk
-    have : 2 ≤ p * k := by simpa using hpk
-    omega
-  apply le_antisymm
-  · exact Nat.minFac_le_of_dvd hp.two_le (dvd_mul_right p k)
-  · have hqprime : (p * k).minFac.Prime := Nat.minFac_prime hprod
-    have hqdiv : (p * k).minFac ∣ p * k := Nat.minFac_dvd (p * k)
-    rcases hqprime.dvd_mul.mp hqdiv with hqp | hqk
-    · exact le_of_eq (Nat.prime_dvd_prime_iff_eq hqprime hp |>.mp hqp).symm
-    · rcases hrough with hk_one | hk_divisors
-      · subst k
-        simpa using (le_of_eq hp.minFac_eq.symm)
-      · have := hk_divisors (p * k).minFac hqprime hqk
-        omega
-
-theorem rough_of_minFac_eq_prime {m p : ℕ}
-    (_hm : 2 ≤ m) (_hp : p.Prime) (hmin : m.minFac = p) :
-    IsRough (m / p) (p - 1) := by
-  right
-  intro q hq hqdiv
-  have hpdiv : p ∣ m := by simpa [hmin] using Nat.minFac_dvd m
-  have hrecover : p * (m / p) = m := Nat.mul_div_cancel' hpdiv
-  have hqdivm : q ∣ m := by
-    rw [← hrecover]
-    exact dvd_mul_of_dvd_right hqdiv p
-  have hle : p ≤ q := by
-    rw [← hmin]
-    exact Nat.minFac_le_of_dvd hq.two_le hqdivm
-  have hq2 : 2 ≤ q := hq.two_le
-  omega
-
-theorem card_leastPrimeFiber_eq_roughCount {x p : ℕ} (hp : p.Prime) :
-    (leastPrimeFiber x p).card = roughCount (x / p) (p - 1) := by
-  rw [roughCount_eq_card]
-  symm
-  apply Finset.card_bij (fun k _ ↦ p * k)
-  · intro k hk
-    rw [mem_leastPrimeFiber]
-    have hk' := mem_roughSet.mp hk
-    refine ⟨?_, ?_, minFac_mul_eq_left_of_prime_of_rough hp hk'.1 hk'.2.2⟩
-    · have hpk : 2 * 1 ≤ p * k := Nat.mul_le_mul hp.two_le hk'.1
-      simpa using hpk
-    · have hmul : k * p ≤ x :=
-        (Nat.le_div_iff_mul_le hp.pos).mp hk'.2.1
-      simpa [mul_comm] using hmul
-  · intro k₁ hk₁ k₂ hk₂ hmul
-    exact Nat.eq_of_mul_eq_mul_left hp.pos hmul
-  · intro m hm
-    have hm' := mem_leastPrimeFiber.mp hm
-    have hpdiv : p ∣ m := by
-      simpa [hm'.2.2] using Nat.minFac_dvd m
-    refine ⟨m / p, ?_, ?_⟩
-    · rw [mem_roughSet]
-      refine ⟨?_, Nat.div_le_div_right hm'.2.1,
-        rough_of_minFac_eq_prime hm'.1 hp hm'.2.2⟩
-      exact Nat.div_pos (by
-        rw [← hm'.2.2]
-        exact Nat.minFac_le (by omega)) hp.pos
-    · exact Nat.mul_div_cancel' hpdiv
-
-theorem roughSet_eq_union_layer {x y z : ℕ} (hyz : y ≤ z) :
-    roughSet x y = roughSet x z ∪ roughLayer x y z := by
-  classical
-  ext m
-  by_cases hm1 : m = 1
-  · subst m
-    simp
-  have hmrough_y : IsRough m y ↔ y < m.minFac := isRough_iff_minFac hm1
-  have hmrough_z : IsRough m z ↔ z < m.minFac := isRough_iff_minFac hm1
-  by_cases hmx : 1 ≤ m ∧ m ≤ x
-  · have hm2 : 2 ≤ m := by omega
-    simp only [mem_roughSet, Finset.mem_union, mem_roughLayer, hmrough_y,
-      hmrough_z, hmx.1, hmx.2, hm2, true_and]
-    omega
-  · simp only [mem_roughSet, Finset.mem_union, mem_roughLayer, hmrough_y,
-      hmrough_z]
-    omega
-
-theorem roughSet_disjoint_layer (x y z : ℕ) :
-    Disjoint (roughSet x z) (roughLayer x y z) := by
-  classical
-  rw [Finset.disjoint_left]
-  intro m hmrough hmlayer
-  have hm1 : m ≠ 1 := by
-    have := (mem_roughLayer.mp hmlayer).1
-    omega
-  have hzlt : z < m.minFac :=
-    (isRough_iff_minFac hm1).mp (mem_roughSet.mp hmrough).2.2
-  exact (not_lt_of_ge (mem_roughLayer.mp hmlayer).2.2.2) hzlt
-
-theorem roughCount_eq_add_layer {x y z : ℕ} (hyz : y ≤ z) :
-    roughCount x y = roughCount x z + (roughLayer x y z).card := by
-  simp only [roughCount_eq_card, roughSet_eq_union_layer hyz,
-    Finset.card_union_of_disjoint (roughSet_disjoint_layer x y z)]
-
-theorem roughLayer_mapsTo_layerPrimes {x y z : ℕ} :
-    (roughLayer x y z : Set ℕ).MapsTo Nat.minFac (layerPrimes y z) := by
-  intro m hm
-  have hm' := mem_roughLayer.mp hm
-  exact mem_layerPrimes.mpr
-    ⟨hm'.2.2.1, hm'.2.2.2, Nat.minFac_prime (by omega)⟩
-
-theorem roughLayer_fiber_eq {x y z p : ℕ} (hp : p ∈ layerPrimes y z) :
-    {m ∈ roughLayer x y z | m.minFac = p} = leastPrimeFiber x p := by
-  classical
-  ext m
-  have hp' := mem_layerPrimes.mp hp
-  simp only [Finset.mem_filter, mem_roughLayer, mem_leastPrimeFiber]
-  constructor
-  · rintro ⟨⟨hm2, hmx, -, -⟩, hmin⟩
-    exact ⟨hm2, hmx, hmin⟩
-  · rintro ⟨hm2, hmx, hmin⟩
-    exact ⟨⟨hm2, hmx, hmin ▸ hp'.1, hmin ▸ hp'.2.1⟩, hmin⟩
-
-theorem card_roughLayer_eq_sum_roughCount (x y z : ℕ) :
-    (roughLayer x y z).card =
-      ∑ p ∈ layerPrimes y z, roughCount (x / p) (p - 1) := by
-  rw [Finset.card_eq_sum_card_fiberwise roughLayer_mapsTo_layerPrimes]
-  apply Finset.sum_congr rfl
-  intro p hp
-  rw [roughLayer_fiber_eq hp, card_leastPrimeFiber_eq_roughCount
-    (mem_layerPrimes.mp hp).2.2]
-
-theorem roughCount_buchstab_recursion {x y z : ℕ} (hyz : y ≤ z) :
-    roughCount x y = roughCount x z +
-      ∑ p ∈ layerPrimes y z, roughCount (x / p) (p - 1) := by
-  rw [roughCount_eq_add_layer hyz, card_roughLayer_eq_sum_roughCount]
-
 end
-
 end ErdosAverageCertificates
-
 end
-
 end Erdos970
-
 end OAI
-
-
 /-
 This file has been adapted from an external source.
 An attribution header has been generated because the source file did not contain a copyright header.
 The applicable license information is stated below.
 -/
-
 /-
 Generated attribution header: the source file did not contain a copyright header.
 This file is adapted from PrimeNumberTheoremAnd.IEANTN.PVIdentity.
 Source: https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/c39a751132c88b6e8080b74c74023fd95b3d8be0/PrimeNumberTheoremAnd/IEANTN/PVIdentity.lean
 License: Apache License 2.0.
-
 This code has been modified.
 -/
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Real Set MeasureTheory Filter Topology Finset
 open scoped NNReal ENNReal
-
-lemma integral_exp_div_neg_eq {ε : ℝ} (hε : 0 < ε) :
-    ∫ u in (-1/ε)..(-ε), exp u / u = -(∫ t in ε..(1/ε), exp (-t) / t) := by
-  have _ := hε
-  have h_subst : ∫ u in (-1 / ε)..(-ε), Real.exp u / u = ∫ t in (ε : ℝ)..1 / ε, Real.exp (-t) / (-t) := by
-    have h_sub : ∀ a b : ℝ, ∫ u in a..b, Real.exp u / u = ∫ t in (-b)..(-a), Real.exp (-t) / (-t) := by
-      norm_num [ ← intervalIntegral.integral_comp_neg ]
-    grind;
-  simpa [ div_neg ] using h_subst
-
-lemma integral_exp_div_split {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    ∫ u in a..b, exp u / u = (∫ u in a..b, (exp u - 1) / u) + (log b - log a) := by
-  simp +decide [ sub_div ];
-  rw [ intervalIntegral.integral_sub ];
-  · rw [ integral_inv_of_pos, Real.log_div ] <;> linarith;
-  · exact ContinuousOn.intervalIntegrable ( by exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.div ( Real.continuous_exp.continuousAt ) continuousAt_id <| by linarith [ Set.mem_Icc.mp <| by simpa [ hab ] using hu ] ) ..;
-  · apply_rules [ ContinuousOn.intervalIntegrable ];
-    exact continuousOn_of_forall_continuousAt fun x hx => ContinuousAt.inv₀ continuousAt_id ( by cases Set.mem_uIcc.mp hx <;> linarith )
-
 lemma integrableOn_one_sub_exp_neg_div :
     IntegrableOn (fun t => (1 - exp (-t)) / t) (Ioc 0 1) := by
-
   have h_bound : ∀ t ∈ Set.Ioc 0 1, (1 - Real.exp (-t)) / t ≤ 1 := by
     exact fun t ht => by rw [ div_le_iff₀ ht.1 ] ; linarith [ Real.add_one_le_exp ( -t ) ] ;
   refine' MeasureTheory.Integrable.mono' _ _ _;
   exacts [ fun t => 1, by norm_num, by exact Measurable.aestronglyMeasurable ( by exact Measurable.div ( measurable_const.sub ( Real.continuous_exp.measurable.comp ( measurable_neg ) ) ) measurable_id' ), Filter.eventually_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioc ) fun t ht => by rw [ Real.norm_of_nonneg ( div_nonneg ( sub_nonneg.2 <| Real.exp_le_one_iff.2 <| by linarith [ ht.1, ht.2 ] ) ht.1.le ) ] ; exact h_bound t ht ]
-
 lemma integrableOn_exp_neg_div_Ioi :
     IntegrableOn (fun t => exp (-t) / t) (Ioi 1) := by
-
   have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => Real.exp (-t)) (Set.Ioi 1) := by
     exact MeasureTheory.IntegrableOn.mono_set ( by exact MeasureTheory.integrable_of_integral_eq_one ( by simpa using integral_exp_neg_Ioi_zero ) ) ( Set.Ioi_subset_Ioi zero_le_one );
   refine' h_integrable.mono' _ _;
   · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.div ( ContinuousAt.rexp ( continuousAt_id.neg ) ) continuousAt_id ( by linarith [ ht.out ] ) ) ) measurableSet_Ioi;
   · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with x hx using by rw [ Real.norm_of_nonneg ( div_nonneg ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ) ] ; exact div_le_self ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ;
-
-lemma integrableOn_exp_sub_one_div {y : ℝ} (hy : 0 < y) :
-    IntegrableOn (fun u => (exp u - 1) / u) (Ioc 0 y) := by
-  have _ := hy
-  have h_bounded : ∀ u ∈ Set.Ioc 0 y, |(Real.exp u - 1) / u| ≤ Real.exp y := by
-    norm_num [ abs_div ];
-    intro u hu huy; rw [ abs_of_nonneg ( sub_nonneg_of_le ( Real.one_le_exp hu.le ) ), abs_of_nonneg hu.le ] ; rw [ div_le_iff₀ hu ] ; nlinarith [ Real.exp_pos u, Real.exp_le_exp.2 huy, Real.exp_neg u, mul_inv_cancel₀ ( ne_of_gt ( Real.exp_pos u ) ), Real.add_one_le_exp u, Real.add_one_le_exp ( -u ) ] ;
-  refine' MeasureTheory.Integrable.mono' _ _ _;
-  exacts [ fun u => Real.exp y, by norm_num, by exact Measurable.aestronglyMeasurable ( by exact Measurable.div ( Real.continuous_exp.measurable.sub measurable_const ) measurable_id' ), Filter.eventually_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioc ) fun u hu => h_bounded u hu ]
-
 lemma tendsto_integral_one_sub_exp_neg_div :
     Tendsto (fun ε => ∫ t in ε..1, (1 - exp (-t)) / t)
       (𝓝[>] (0 : ℝ)) (𝓝 (∫ t in (0:ℝ)..1, (1 - exp (-t)) / t)) := by
-
   have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => (1 - Real.exp (-t)) / t) (Set.Ioc 0 1) := by
     exact integrableOn_one_sub_exp_neg_div;
-
   have h_cont : ContinuousOn (fun ε => ∫ t in (ε)..1, (1 - Real.exp (-t)) / t) (Set.Icc 0 1) := by
     have h_cont : ContinuousOn (fun ε => ∫ t in (1 : ℝ)..ε, (1 - Real.exp (-t)) / t) (Set.Icc 0 1) := by
       intro ε hε; apply_rules [ intervalIntegral.continuousWithinAt_primitive ] ; aesop;
@@ -593,59 +244,19 @@ lemma tendsto_integral_one_sub_exp_neg_div :
   have := h_cont 0 ( by norm_num );
   convert this.tendsto.mono_left _ using 2 ; norm_num [ Set.Ioi_subset_Ici_self ];
   exact nhdsWithin_mono _ <| Set.Ioi_subset_Ici_self
-
-lemma tendsto_integral_exp_neg_div_Ioi :
-    Tendsto (fun ε => ∫ t in (1:ℝ)..(1/ε), exp (-t) / t)
-      (𝓝[>] (0 : ℝ)) (𝓝 (∫ t in Ioi (1:ℝ), exp (-t) / t)) := by
-
-  simp at * ; have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => Real.exp (-t) / t) (Set.Ioi 1) := by
-    exact integrableOn_exp_neg_div_Ioi;
-  apply_rules [ MeasureTheory.intervalIntegral_tendsto_integral_Ioi ];
-  norm_num [ Filter.Tendsto ]
-
-lemma tendsto_integral_exp_sub_one_div {y : ℝ} (hy : 0 < y) :
-    Tendsto (fun ε => ∫ u in ε..y, (exp u - 1) / u)
-      (𝓝[>] (0 : ℝ)) (𝓝 (∫ u in (0:ℝ)..y, (exp u - 1) / u)) := by
-
-  have h_integrable : MeasureTheory.IntegrableOn (fun u => (Real.exp u - 1) / u) (Set.Ioc 0 y) := by
-    exact integrableOn_exp_sub_one_div hy;
-
-  obtain ⟨M, hM⟩ : ∃ M > y, True := by
-    exact ⟨ y + 1, by linarith, trivial ⟩;
-
-  have h_cont : ContinuousOn (fun ε => ∫ u in ε..y, (Real.exp u - 1) / u) (Set.Icc 0 M) := by
-    have h_integrable_M : MeasureTheory.IntegrableOn (fun u => (Real.exp u - 1) / u) (Set.Ioc 0 M) := by
-      have h_integrable_M : MeasureTheory.IntegrableOn (fun u => (Real.exp u - 1) / u) (Set.Ioc y M) := by
-        exact ContinuousOn.integrableOn_Icc ( by exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.div ( ContinuousAt.sub ( Real.continuous_exp.continuousAt ) continuousAt_const ) continuousAt_id <| by linarith [ hu.1 ] ) |> fun h => h.mono_set <| Set.Ioc_subset_Icc_self;
-      convert h_integrable.union h_integrable_M using 1 ; rw [ Set.Ioc_union_Ioc_eq_Ioc ] <;> linarith;
-    have h_cont : ContinuousOn (fun ε => ∫ u in (y)..ε, (Real.exp u - 1) / u) (Set.Icc 0 M) := by
-      intro ε hε; apply_rules [ intervalIntegral.continuousWithinAt_primitive ] ; aesop;
-      rw [ min_eq_right hy.le, max_eq_right hM.1.le ] ; rw [ intervalIntegrable_iff_integrableOn_Ioc_of_le ( by linarith ) ] ; aesop;
-    exact ContinuousOn.congr ( h_cont.fun_neg ) fun x hx => by rw [ ← intervalIntegral.integral_symm ] ;
-  have := h_cont 0 ⟨ by norm_num, by linarith ⟩;
-  convert this.tendsto.mono_left _ using 2;
-  norm_num [ nhdsWithin, Filter.mem_inf_principal ];
-  exact Filter.eventually_of_mem ( Iio_mem_nhds <| show 0 < M by linarith ) fun x hx => fun hx' => ⟨ le_of_lt hx', le_of_lt hx ⟩
-
 lemma eulerMascheroni_eq_integral :
     eulerMascheroniConstant =
       (∫ t in (0:ℝ)..1, (1 - exp (-t)) / t) - ∫ t in Ioi (1:ℝ), exp (-t) / t := by
-
   have h_gamma_deriv : Real.eulerMascheroniConstant = -∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t := by
     have h_gamma_deriv : deriv Real.Gamma 1 = ∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t := by
-
       have h_gamma_deriv : deriv Real.Gamma 1 = ∫ t in Set.Ioi 0, t^0 * Real.exp (-t) * Real.log t := by
         have h_def : ∀ s > 0, Real.Gamma s = ∫ t in Set.Ioi 0, t^(s-1) * Real.exp (-t) := by
           exact fun s hs => by rw [ Real.Gamma_eq_integral hs ] ; congr; ext; ring;
-
         have h_dominated : Filter.Tendsto (fun h => ∫ t in Set.Ioi 0, (t^h - 1) / h * Real.exp (-t)) (nhdsWithin 0 (Set.Ioi 0)) (nhds (∫ t in Set.Ioi 0, Real.log t * Real.exp (-t))) := by
-
           have h_dominate : ∀ h ∈ Set.Ioo 0 1, ∀ t ∈ Set.Ioi 0, abs ((t^h - 1) / h * Real.exp (-t)) ≤ abs (Real.log t) * Real.exp (-t) * (t + 1) := by
             intros h hh t ht
             have h_abs : abs ((t^h - 1) / h) ≤ abs (Real.log t) * (t + 1) := by
-
               obtain ⟨c, hc⟩ : ∃ c ∈ Set.Ioo 0 h, t^h - 1 = h * t^c * Real.log t := by
-
                 have h_mean_value : ∃ c ∈ Set.Ioo 0 h, deriv (fun x => t^x) c = (t^h - 1) / h := by
                   have := exists_deriv_eq_slope ( f := fun x => t ^ x ) hh.1;
                   simpa using this ( continuousOn_of_forall_continuousAt fun x hx => by exact ContinuousAt.rpow continuousAt_const continuousAt_id <| Or.inl <| by linarith [ ht.out ] ) ( fun x hx => by exact DifferentiableAt.differentiableWithinAt <| by exact DifferentiableAt.rpow ( differentiableAt_const _ ) differentiableAt_id <| by linarith [ ht.out ] );
@@ -656,7 +267,6 @@ lemma eulerMascheroni_eq_integral :
               · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( Real.rpow_nonneg ht.le _ ) ] ; exact le_trans ( Real.rpow_le_one ht.le h₂ ( by linarith ) ) ( by linarith ) ) ( abs_nonneg _ );
               · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( Real.rpow_nonneg ht.le _ ) ] ; exact le_trans ( Real.rpow_le_rpow_of_exponent_le ( by linarith ) ( show c ≤ 1 by linarith ) ) ( by norm_num ) ) ( abs_nonneg _ );
             rw [ abs_mul, abs_of_nonneg ( Real.exp_pos _ |> LT.lt.le ) ] ; nlinarith [ Real.exp_pos ( -t ) ];
-
           have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t) * (t + 1)) (Set.Ioi 0) := by
             have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t) * t) (Set.Ioi 0) := by
               have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t) * abs (Real.log t)) (Set.Ioi 0) := by
@@ -709,12 +319,10 @@ lemma eulerMascheroni_eq_integral :
           · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht;
             refine' Filter.Tendsto.mul _ tendsto_const_nhds;
             simpa [ div_eq_inv_mul, Real.rpow_def_of_pos ht ] using HasDerivAt.tendsto_slope_zero_right ( HasDerivAt.sub ( HasDerivAt.exp ( HasDerivAt.const_mul ( Real.log t ) ( hasDerivAt_id 0 ) ) ) ( hasDerivAt_const 0 1 ) );
-
         have h_deriv : Filter.Tendsto (fun h => (Real.Gamma (1 + h) - Real.Gamma 1) / h) (nhdsWithin 0 (Set.Ioi 0)) (nhds (deriv Real.Gamma 1)) := by
           have h_deriv : HasDerivAt Real.Gamma (deriv Real.Gamma 1) 1 := by
             exact DifferentiableAt.hasDerivAt ( Real.differentiableAt_Gamma fun m => by linarith );
           simpa [ div_eq_inv_mul ] using h_deriv.tendsto_slope_zero_right;
-
         have h_gamma_def : ∀ h > 0, (Real.Gamma (1 + h) - Real.Gamma 1) / h = ∫ t in Set.Ioi 0, (t^h - 1) / h * Real.exp (-t) := by
           intro h hh; rw [ h_def ( 1 + h ) ( by linarith ), h_def 1 zero_lt_one ] ; simp +decide [ sub_mul, div_mul_eq_mul_div, MeasureTheory.integral_div ] ;
           rw [ MeasureTheory.integral_sub ] <;> norm_num [ integral_exp_Iic ];
@@ -724,7 +332,6 @@ lemma eulerMascheroni_eq_integral :
         simpa [ mul_assoc, mul_comm, mul_left_comm ] using tendsto_nhds_unique h_deriv ( h_dominated.congr' <| Filter.eventuallyEq_of_mem self_mem_nhdsWithin fun x hx => h_gamma_def x hx ▸ rfl );
       aesop;
     rw [ ← h_gamma_deriv, Real.eulerMascheroniConstant_eq_neg_deriv ];
-
   have h_split : ∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t = (∫ t in Set.Ioc 0 1, Real.exp (-t) * Real.log t) + (∫ t in Set.Ioi 1, Real.exp (-t) * Real.log t) := by
     rw [ ← MeasureTheory.setIntegral_union ] <;> norm_num;
     · have h_integrable : MeasureTheory.IntegrableOn (fun t => Real.log t) (Set.Ioc 0 1) := by
@@ -741,12 +348,10 @@ lemma eulerMascheroni_eq_integral :
       refine' h_conv.mono' _ _;
       · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.mul ( ContinuousAt.rexp ( continuousAt_id.neg ) ) ( Real.continuousAt_log ( by linarith [ ht.out ] ) ) ) ) measurableSet_Ioi;
       · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht using by rw [ Real.norm_eq_abs, abs_of_nonneg ( mul_nonneg ( Real.exp_pos _ |> le_of_lt ) ( Real.log_nonneg ht.out.le ) ) ] ; exact mul_le_mul_of_nonneg_left ( le_trans ( Real.log_le_sub_one_of_pos ( zero_lt_one.trans ht.out ) ) ( by linarith ) ) ( Real.exp_pos _ |> le_of_lt ) ;
-
   have h_log_zero_one : ∫ t in Set.Ioc 0 1, Real.exp (-t) * Real.log t = -∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s := by
     have h_log_zero_one : ∀ t ∈ Set.Ioc 0 1, Real.log t = -∫ s in t..1, 1 / s := by
       intro t ht; rw [ integral_one_div_of_pos ] <;> aesop;
     rw [ ← MeasureTheory.integral_neg ] ; exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by rw [ h_log_zero_one x hx ] ; simp +decide [ div_eq_mul_inv, mul_comm ] ;
-
   have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s = ∫ s in Set.Ioc 0 1, ∫ t in Set.Ioc 0 s, Real.exp (-t) / s := by
     have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s = ∫ t in Set.Ioc 0 1, ∫ s in Set.Ioc 0 1, (if t ≤ s then Real.exp (-t) / s else 0) := by
       refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun t ht => _;
@@ -783,11 +388,9 @@ lemma eulerMascheroni_eq_integral :
             · grind;
             · aesop;
       · exact Measurable.aestronglyMeasurable ( by exact Measurable.ite ( measurableSet_le measurable_snd measurable_fst ) ( by exact Measurable.div ( Real.continuous_exp.measurable.comp ( measurable_neg.comp measurable_snd ) ) measurable_fst ) measurable_const );
-
   have h_log_one_infty : ∫ t in Set.Ioi 1, Real.exp (-t) * Real.log t = ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s := by
     refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => _;
     norm_num [ div_eq_mul_inv, ht.out.le ];
-
   have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi s, Real.exp (-t) / s := by
     have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi 1, Real.exp (-t) / s * (if s ≤ t then 1 else 0) := by
       rw [ ← MeasureTheory.integral_integral_swap ];
@@ -798,7 +401,6 @@ lemma eulerMascheroni_eq_integral :
       · rw [ MeasureTheory.integrable_prod_iff ];
         · constructor;
           · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht;
-
             have h_integrable : MeasureTheory.IntegrableOn (fun y => Real.exp (-t) / y) (Set.Ioc 1 t) := by
               exact ContinuousOn.integrableOn_Icc ( by exact continuousOn_of_forall_continuousAt fun x hx => ContinuousAt.div continuousAt_const continuousAt_id <| by linarith [ hx.1 ] ) |> fun h => h.mono_set <| Set.Ioc_subset_Icc_self;
             rw [ ← MeasureTheory.integrable_indicator_iff ( measurableSet_Ioc ) ] at h_integrable;
@@ -839,91 +441,16 @@ lemma eulerMascheroni_eq_integral :
   norm_num [ integral_exp_Iic, ← intervalIntegral.integral_of_le zero_le_one ] ; ring_nf;
   rw [ intervalIntegral.integral_of_le zero_le_one ] ; rw [ MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by rw [ ← intervalIntegral.integral_of_le hx.1.le ] ] ; norm_num [ intervalIntegral.integral_comp_neg ] ; ring_nf;
   rw [ intervalIntegral.integral_of_le zero_le_one ]
-
-lemma pv_rewrite {y ε : ℝ} (hy : 0 < y) (hε : 0 < ε) (hε1 : ε < 1) (hεy : ε < y) :
-    (∫ u in (-1/ε)..(-ε), exp u / u) + (∫ u in ε..y, exp u / u) =
-    (∫ t in ε..1, (1 - exp (-t)) / t) - (∫ t in (1:ℝ)..(1/ε), exp (-t) / t) +
-    (∫ u in ε..y, (exp u - 1) / u) + log y := by
-  have _ := hy
-  have h1 : ∫ u in (-1 / ε)..(-ε), Real.exp u / u = -(∫ t in ε..1 / ε, Real.exp (-t) / t) := by
-    exact integral_exp_div_neg_eq hε
-  have h2 : ∫ u in ε..y, Real.exp u / u = (∫ v in ε..y, ((Real.exp v) - 1) / v) + Real.log y - Real.log ε := by
-    rw [ intervalIntegral.integral_eq_sub_of_hasDerivAt ];
-    rotate_right;
-    use fun x => ∫ u in ε..x, ( Real.exp u - 1 ) / u + 1 / u;
-    · rw [ intervalIntegral.integral_add ] <;> norm_num [ hε, hεy.le ];
-      · rw [ Real.log_div ] <;> linarith;
-      · apply_rules [ ContinuousOn.intervalIntegrable ];
-        exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.div ( ContinuousAt.sub ( Real.continuous_exp.continuousAt ) continuousAt_const ) continuousAt_id ( by cases Set.mem_uIcc.mp hu <;> linarith );
-      · exact ContinuousOn.intervalIntegrable ( by exact continuousOn_of_forall_continuousAt fun x hx => ContinuousAt.div continuousAt_const continuousAt_id <| by linarith [ Set.mem_Icc.mp <| by simpa [ hε.le, hεy.le ] using hx ] ) ..;
-    · intro x hx; convert HasDerivAt.congr_of_eventuallyEq _ ?_ using 1;
-      use fun x => ∫ u in ε..x, Real.exp u / u;
-      · apply_rules [ intervalIntegral.integral_hasDerivAt_right ];
-        · apply_rules [ ContinuousOn.intervalIntegrable ];
-          exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.div ( Real.continuous_exp.continuousAt ) continuousAt_id ( by cases Set.mem_uIcc.mp hu <;> cases Set.mem_uIcc.mp hx <;> linarith );
-        · exact Measurable.stronglyMeasurable ( by exact Measurable.mul ( Real.continuous_exp.measurable ) ( measurable_id.inv ) ) |> fun h => h.stronglyMeasurableAtFilter;
-        · exact ContinuousAt.div ( Real.continuous_exp.continuousAt ) continuousAt_id ( by cases Set.mem_uIcc.mp hx <;> linarith );
-      · filter_upwards [ lt_mem_nhds ( show x > 0 by cases Set.mem_uIcc.mp hx <;> linarith ) ] with u hu using by refine' intervalIntegral.integral_congr fun v hv => _ ; rw [ sub_div, sub_add_cancel ] ;
-    · apply_rules [ ContinuousOn.intervalIntegrable ];
-      exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.div ( Real.continuous_exp.continuousAt ) continuousAt_id ( by cases Set.mem_uIcc.mp hu <;> linarith );
-  rw [ h1, h2 ] ; ring_nf;
-  rw [ intervalIntegral.integral_add ] <;> norm_num ; ring_nf;
-  · rw [ integral_inv_of_pos, show ( ∫ u in ( ε : ℝ )..ε⁻¹, Real.exp ( -u ) * u⁻¹ ) = ( ∫ u in ( ε : ℝ )..1, Real.exp ( -u ) * u⁻¹ ) + ( ∫ u in ( 1 : ℝ )..ε⁻¹, Real.exp ( -u ) * u⁻¹ ) from ?_ ] <;> norm_num [ hε, hε1, hεy ] ; ring;
-    rw [ intervalIntegral.integral_add_adjacent_intervals ] <;> apply_rules [ ContinuousOn.intervalIntegrable ] <;> exact continuousOn_of_forall_continuousAt fun u hu => ContinuousAt.mul ( ContinuousAt.rexp <| ContinuousAt.neg <| continuousAt_id ) <| ContinuousAt.inv₀ continuousAt_id <| by cases Set.mem_uIcc.mp hu <;> nlinarith [ inv_mul_cancel₀ hε.ne' ] ;
-  · apply_rules [ ContinuousOn.intervalIntegrable ];
-    exact continuousOn_of_forall_continuousAt fun t ht => ContinuousAt.neg ( ContinuousAt.mul ( Real.continuous_exp.continuousAt.comp <| ContinuousAt.neg continuousAt_id ) <| ContinuousAt.inv₀ continuousAt_id <| by cases Set.mem_uIcc.mp ht <;> linarith );
-  · exact Or.inr <| Set.notMem_uIcc_of_lt hε zero_lt_one
-
-theorem pv_exp_div_eq_gamma_add_log_add_integral {y : ℝ} (hy : 0 < y) :
-    lim ((𝓝[>] (0 : ℝ)).map (fun ε =>
-      (∫ u in (-1/ε)..(-ε), exp u / u) + ∫ u in ε..y, exp u / u)) =
-    eulerMascheroniConstant + log y + ∫ u in (0 : ℝ)..y, ((exp u - 1) / u) := by
-
-  apply lim_eq
-
-  rw [show eulerMascheroniConstant + log y + ∫ u in (0 : ℝ)..y, ((exp u - 1) / u) =
-    ((∫ t in (0:ℝ)..1, (1 - exp (-t)) / t) - ∫ t in Ioi (1:ℝ), exp (-t) / t) +
-    (∫ u in (0:ℝ)..y, (exp u - 1) / u) + log y by
-      rw [← eulerMascheroni_eq_integral]; ring]
-
-  have h_rw : Tendsto
-    (fun ε => (∫ t in ε..1, (1 - exp (-t)) / t) - (∫ t in (1:ℝ)..(1/ε), exp (-t) / t) +
-      (∫ u in ε..y, (exp u - 1) / u) + log y)
-    (𝓝[>] (0 : ℝ))
-    (𝓝 (((∫ t in (0:ℝ)..1, (1 - exp (-t)) / t) - ∫ t in Ioi (1:ℝ), exp (-t) / t) +
-      (∫ u in (0:ℝ)..y, (exp u - 1) / u) + log y)) := by
-    exact ((tendsto_integral_one_sub_exp_neg_div.sub tendsto_integral_exp_neg_div_Ioi).add
-      (tendsto_integral_exp_sub_one_div hy)).add tendsto_const_nhds
-
-  apply h_rw.congr'
-  have : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε < min y 1 := by
-    apply nhdsWithin_le_nhds
-    exact Iio_mem_nhds (lt_min hy one_pos)
-  filter_upwards [this, self_mem_nhdsWithin] with ε hε hε_pos
-  exact (pv_rewrite hy hε_pos (lt_of_lt_of_le hε (min_le_right _ _))
-    (lt_of_lt_of_le hε (min_le_left _ _))).symm
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Real Set MeasureTheory Filter Topology
 open scoped Interval
-
 namespace ErdosAverageCertificates
-
 noncomputable section
-
 theorem exponentialIntegral_log_limit :
     Tendsto
       (fun s : ℝ ↦ Real.log s +
@@ -1000,7 +527,6 @@ theorem exponentialIntegral_log_limit :
   rw [hsub, hlog]
   rw [← intervalIntegral.integral_of_le hsle]
   ring
-
 theorem exponentialIntegral_exp_limit :
     Tendsto
       (fun s : ℝ ↦ s * Real.exp
@@ -1014,7 +540,6 @@ theorem exponentialIntegral_exp_limit :
   change Real.exp (Real.log s +
       ∫ t in Set.Ioi s, Real.exp (-t) / t) = _
   rw [Real.exp_add, Real.exp_log hs]
-
 theorem laplace_final_value_of_tendsto
     (f : ℝ → ℝ) (L C : ℝ)
     (hf : Measurable f) (hC : 0 ≤ C)
@@ -1134,31 +659,17 @@ theorem laplace_final_value_of_tendsto
   rw [hFset]
   rw [hscale']
   simp [hsne]
-
 end
-
 end ErdosAverageCertificates
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Real Set MeasureTheory Filter Topology
-
 namespace ErdosAverageCertificates
-
 noncomputable section
-
 theorem laplace_ode_solution
     {F : ℝ → ℝ}
     (hF : DifferentiableOn ℝ F (Set.Ioi 0))
@@ -1209,43 +720,27 @@ theorem laplace_ode_solution
     rw [hrewrite, integral_neg] at hint
     linarith
   rw [← hlogEq, Real.exp_log (hpos s hs)]
-
 end
-
 end ErdosAverageCertificates
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 namespace NumberTheoryLean.DelayConstruction
-
 open MeasureTheory Filter
 open scoped Topology
-
 noncomputable def kernel (f : ℝ → ℝ) (t : ℝ) : ℝ := f (t - 1) / max 1 t
-
 theorem kernel_continuous {f : ℝ → ℝ} (hf : Continuous f) : Continuous (kernel f) := by
   apply Continuous.div (hf.comp (continuous_id.sub continuous_const)) (continuous_const.max continuous_id)
   intro t
   change max (1 : ℝ) t ≠ 0
   have h := le_max_left (1 : ℝ) t
   linarith
-
 noncomputable def stepApprox (σ : ℝ) : ℕ → ℝ → ℝ
   | 0 => fun _ => 1
   | n + 1 => fun u => 1 + σ * ∫ t in (1 : ℝ)..max 1 u, kernel (stepApprox σ n) t
-
 theorem stepApprox_continuous (σ : ℝ) (n : ℕ) : Continuous (stepApprox σ n) := by
   induction n with
   | zero => exact continuous_const
@@ -1254,10 +749,6 @@ theorem stepApprox_continuous (σ : ℝ) (n : ℕ) : Continuous (stepApprox σ n
       have hInt : Continuous (fun u : ℝ => ∫ t in (1 : ℝ)..u, kernel (stepApprox σ n) t) :=
         (intervalIntegral.differentiable_integral_of_continuous hk).continuous
       exact continuous_const.add (continuous_const.mul (hInt.comp (continuous_const.max continuous_id)))
-
-theorem stepApprox_initial (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ 1) : stepApprox σ n u = 1 := by
-  cases n <;> simp [stepApprox, max_eq_left hu]
-
 theorem stepApprox_succ_stable (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ) + 1) :
     stepApprox σ (n + 1) u = stepApprox σ n u := by
   induction n generalizing u with
@@ -1278,7 +769,6 @@ theorem stepApprox_succ_stable (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : �
       have htbound : t - 1 ≤ (n : ℝ) + 1 := by linarith [ht.2]
       unfold kernel
       rw [ih htbound]
-
 theorem stepApprox_stable (σ : ℝ) {n m : ℕ} (hnm : n ≤ m) {u : ℝ}
     (hu : u ≤ (n : ℝ) + 1) : stepApprox σ m u = stepApprox σ n u := by
   induction m, hnm using Nat.le_induction with
@@ -1287,9 +777,7 @@ theorem stepApprox_stable (σ : ℝ) {n m : ℕ} (hnm : n ≤ m) {u : ℝ}
       rw [stepApprox_succ_stable σ m, ih]
       have hcast : (n : ℝ) ≤ m := by exact_mod_cast hm
       linarith
-
 noncomputable def delay (σ u : ℝ) : ℝ := stepApprox σ ⌈u⌉₊ u
-
 theorem delay_eq_stepApprox (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ) + 1) :
     delay σ u = stepApprox σ n u := by
   unfold delay
@@ -1297,7 +785,6 @@ theorem delay_eq_stepApprox (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ)
   rcases le_total n ⌈u⌉₊ with h | h
   · exact stepApprox_stable σ h hu
   · exact (stepApprox_stable σ h hceil).symm
-
 theorem delay_continuous (σ : ℝ) : Continuous (delay σ) := by
   apply continuous_iff_continuousAt.mpr
   intro u
@@ -1307,11 +794,9 @@ theorem delay_continuous (σ : ℝ) : Continuous (delay σ) := by
     filter_upwards [Iio_mem_nhds hu] with x hx
     exact delay_eq_stepApprox σ n hx.le
   exact (continuousAt_congr heq).mpr (stepApprox_continuous σ n).continuousAt
-
 theorem delay_initial (σ : ℝ) {u : ℝ} (hu : u ≤ 1) : delay σ u = 1 := by
   rw [delay_eq_stepApprox σ 0 (by simpa using hu)]
   rfl
-
 theorem delay_integral (σ u : ℝ) :
     delay σ u = 1 + σ * ∫ t in (1 : ℝ)..max 1 u, kernel (delay σ) t := by
   let n := ⌈u⌉₊
@@ -1326,7 +811,6 @@ theorem delay_integral (σ u : ℝ) :
   have htbound : t - 1 ≤ (n : ℝ) + 1 := by linarith [ht.2]
   unfold kernel
   rw [delay_eq_stepApprox σ n htbound]
-
 theorem delay_integral_of_one_le (σ : ℝ) {u : ℝ} (hu : 1 ≤ u) :
     delay σ u = 1 + σ * ∫ t in (1 : ℝ)..u, delay σ (t - 1) / t := by
   rw [delay_integral σ u, max_eq_right hu]
@@ -1335,7 +819,6 @@ theorem delay_integral_of_one_le (σ : ℝ) {u : ℝ} (hu : 1 ≤ u) :
   intro t ht
   rw [Set.uIcc_of_le hu] at ht
   simp only [kernel, max_eq_right ht.1]
-
 theorem delay_hasDerivAt (σ : ℝ) {u : ℝ} (hu : 1 < u) :
     HasDerivAt (delay σ) (σ * delay σ (u - 1) / u) u := by
   have hk := kernel_continuous (delay_continuous σ)
@@ -1347,15 +830,10 @@ theorem delay_hasDerivAt (σ : ℝ) {u : ℝ} (hu : 1 < u) :
     rw [delay_integral σ x, max_eq_right hx.le]
   have hD := hPrim.congr_of_eventuallyEq heq
   simpa only [kernel, max_eq_right hu.le, mul_div_assoc] using hD
-
 end NumberTheoryLean.DelayConstruction
-
 end
-
 section
-
 namespace NumberTheoryLean.DelayUniqueness
-
 theorem shifted_unique_upto (σ : ℝ) (F G : ℝ → ℝ)
     (hFinit : ∀ u : ℝ, 1 ≤ u → u ≤ 2 → F u = 1)
     (hGinit : ∀ u : ℝ, 1 ≤ u → u ≤ 2 → G u = 1)
@@ -1379,7 +857,6 @@ theorem shifted_unique_upto (σ : ℝ) (F G : ℝ → ℝ)
         rw [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] at ht
         change F t / t = G t / t
         rw [ih t ht.1 (by push_cast at hun; linarith [ht.2])]
-
 theorem shifted_unique (σ : ℝ) (F G : ℝ → ℝ)
     (hFinit : ∀ u : ℝ, 1 ≤ u → u ≤ 2 → F u = 1)
     (hGinit : ∀ u : ℝ, 1 ≤ u → u ≤ 2 → G u = 1)
@@ -1389,36 +866,21 @@ theorem shifted_unique (σ : ℝ) (F G : ℝ → ℝ)
   apply shifted_unique_upto σ F G hFinit hGinit hFrec hGrec ⌈u⌉₊ u hu
   have h := Nat.le_ceil u
   linarith
-
 end NumberTheoryLean.DelayUniqueness
-
 end
-
 section
-
 namespace NumberTheoryLean.Dickman
-
 open MeasureTheory Filter
 open scoped Topology
-
 noncomputable def rho : ℝ → ℝ := DelayConstruction.delay (-1)
-
 theorem rho_continuous : Continuous rho := DelayConstruction.delay_continuous (-1)
-
 theorem rho_initial {u : ℝ} (hu : u ≤ 1) : rho u = 1 := DelayConstruction.delay_initial (-1) hu
-
 theorem rho_hasDerivAt {u : ℝ} (hu : 1 < u) :
     HasDerivAt rho (-rho (u - 1) / u) u := by
   simpa only [rho, neg_one_mul] using DelayConstruction.delay_hasDerivAt (-1) hu
-
-theorem rho_delay_equation {u : ℝ} (hu : 1 < u) : u * deriv rho u = -rho (u - 1) := by
-  rw [(rho_hasDerivAt hu).deriv]
-  field_simp
-
 theorem rho_integral {u : ℝ} (hu : 1 ≤ u) :
     rho u = 1 - ∫ t in (1 : ℝ)..u, rho (t - 1) / t := by
   simpa only [rho, neg_one_mul, sub_eq_add_neg] using DelayConstruction.delay_integral_of_one_le (-1) hu
-
 theorem rho_first_interval {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) : rho u = 1 - Real.log u := by
   rw [rho_integral hu1]
   have hInt : (∫ t in (1 : ℝ)..u, rho (t - 1) / t) = ∫ t in (1 : ℝ)..u, 1 / t := by
@@ -1428,22 +890,16 @@ theorem rho_first_interval {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) : rho u = 1
     change rho (t - 1) / t = 1 / t
     rw [rho_initial (by linarith [ht.2])]
   rw [hInt, integral_one_div_of_pos (by norm_num) (by linarith), div_one]
-
 noncomputable def primitive (u : ℝ) : ℝ := ∫ t in (0 : ℝ)..u, rho t
-
 theorem primitive_continuous : Continuous primitive :=
   (intervalIntegral.differentiable_integral_of_continuous rho_continuous).continuous
-
 theorem primitive_hasDerivAt (u : ℝ) : HasDerivAt primitive (rho u) u :=
   intervalIntegral.integral_hasDerivAt_right (rho_continuous.intervalIntegrable 0 u)
     rho_continuous.aestronglyMeasurable.stronglyMeasurableAtFilter rho_continuous.continuousAt
-
 noncomputable def identityDifference (u : ℝ) : ℝ := u * rho u - (primitive u - primitive (u - 1))
-
 theorem identityDifference_continuous : Continuous identityDifference :=
   (continuous_id.mul rho_continuous).sub (primitive_continuous.sub
     (primitive_continuous.comp (continuous_id.sub continuous_const)))
-
 theorem identityDifference_hasDerivAt {u : ℝ} (hu : 1 < u) :
     HasDerivAt identityDifference 0 u := by
   have hProd := (hasDerivAt_id u).mul (rho_hasDerivAt hu)
@@ -1455,7 +911,6 @@ theorem identityDifference_hasDerivAt {u : ℝ} (hu : 1 < u) :
     ring
   rw [hvalue] at hDiff
   convert! hDiff using 1
-
 theorem identityDifference_one : identityDifference 1 = 0 := by
   have hp1 : primitive 1 = 1 := by
     unfold primitive
@@ -1468,7 +923,6 @@ theorem identityDifference_one : identityDifference 1 = 0 := by
       _ = 1 := by simp
   have hp0 : primitive 0 = 0 := by simp [primitive]
   simp only [identityDifference, rho_initial (le_refl 1), one_mul, sub_self, hp1, hp0, sub_zero]
-
 theorem rho_unit_integral {u : ℝ} (hu : 1 ≤ u) :
     u * rho u = ∫ t in u - 1..u, rho t := by
   have hzero : identityDifference u = 0 := by
@@ -1482,7 +936,6 @@ theorem rho_unit_integral {u : ℝ} (hu : 1 ≤ u) :
   change primitive (u - 1) + (∫ t in u - 1..u, rho t) = primitive u at hInt
   unfold identityDifference at hzero
   linarith
-
 theorem rho_antitone_segment (b : ℝ)
     (hprev : ∀ t : ℝ, 0 ≤ t → t ≤ b - 1 → 0 ≤ rho t) : AntitoneOn rho (Set.Icc 1 b) := by
   apply antitoneOn_of_deriv_nonpos (convex_Icc 1 b) rho_continuous.continuousOn
@@ -1494,7 +947,6 @@ theorem rho_antitone_segment (b : ℝ)
     rw [(rho_hasDerivAt hx.1).deriv]
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (hprev (x - 1) (by linarith [hx.1])
       (by linarith [hx.2]))) (by linarith [hx.1])
-
 theorem rho_nonneg_upto (n : ℕ) : ∀ u : ℝ, 0 ≤ u → u ≤ (n : ℝ) + 1 → 0 ≤ rho u := by
   induction n with
   | zero =>
@@ -1523,14 +975,12 @@ theorem rho_nonneg_upto (n : ℕ) : ∀ u : ℝ, 0 ≤ u → u ≤ (n : ℝ) + 1
         rw [hconst, ← rho_unit_integral hu1'.le] at hint
         have hprod : 0 ≤ (u - 1) * rho u := by nlinarith
         exact nonneg_of_mul_nonneg_right hprod (by linarith)
-
 theorem rho_nonneg (u : ℝ) : 0 ≤ rho u := by
   by_cases hu : u ≤ 1
   · rw [rho_initial hu]; norm_num
   · apply rho_nonneg_upto ⌈u⌉₊ u (by linarith)
     have h := Nat.le_ceil u
     linarith
-
 theorem rho_antitone : Antitone rho := by
   intro x y hxy
   by_cases hy : y ≤ 1
@@ -1542,7 +992,6 @@ theorem rho_antitone : Antitone rho := by
       have h := hmono ⟨le_rfl, hy1.le⟩ ⟨hy1.le, le_rfl⟩ hy1.le
       simpa only [rho_initial (le_refl 1)] using h
     · exact hmono ⟨le_of_not_ge hx, hxy⟩ ⟨hy1.le, le_rfl⟩ hxy
-
 theorem rho_half_step {u : ℝ} (hu : 1 ≤ u) : rho (u - 1 / 2) ≤ 2 * u * rho u := by
   have hconst := intervalIntegral.integral_mono_on (by linarith : u - 1 ≤ u - 1 / 2)
     (intervalIntegrable_const : IntervalIntegrable (fun _ : ℝ => rho (u - 1 / 2)) volume (u - 1) (u - 1 / 2))
@@ -1560,7 +1009,6 @@ theorem rho_half_step {u : ℝ} (hu : 1 ≤ u) : rho (u - 1 / 2) ≤ 2 * u * rho
     (rho_continuous.intervalIntegrable (μ := volume) (u - 1) u)
   rw [← rho_unit_integral hu] at hsub
   nlinarith
-
 theorem rho_lower_comparison {u : ℝ} (hu : 2 ≤ u) : rho (u - 1) ≤ 4 * u ^ 2 * rho u := by
   have h1 := rho_half_step (u := u) (by linarith)
   have h2 := rho_half_step (u := u - 1 / 2) (by linarith)
@@ -1572,7 +1020,6 @@ theorem rho_lower_comparison {u : ℝ} (hu : 2 ≤ u) : rho (u - 1) ≤ 4 * u ^ 
       mul_le_mul_of_nonneg_left h1 (by linarith)
     _ = (4 * u * (u - 1 / 2)) * rho u := by ring
     _ ≤ 4 * u ^ 2 * rho u := mul_le_mul_of_nonneg_right (by nlinarith) (rho_nonneg u)
-
 theorem rho_pos_initial {u : ℝ} (hu : u ≤ 2) : 0 < rho u := by
   by_cases hu1 : u ≤ 1
   · rw [rho_initial hu1]; norm_num
@@ -1583,7 +1030,6 @@ theorem rho_pos_initial {u : ℝ} (hu : u ≤ 2) : 0 < rho u := by
       simpa only [Real.log_exp] using h
     have hlogu := Real.log_le_log (show 0 < u by linarith) hu
     linarith
-
 theorem rho_pos_upto (n : ℕ) : ∀ u : ℝ, u ≤ (n : ℝ) + 2 → 0 < rho u := by
   induction n with
   | zero => intro u hu; exact rho_pos_initial (by simpa only [Nat.cast_zero, zero_add] using hu)
@@ -1598,12 +1044,10 @@ theorem rho_pos_upto (n : ℕ) : ∀ u : ℝ, u ≤ (n : ℝ) + 2 → 0 < rho u 
         have hnonpos : rho u ≤ 0 := le_of_not_gt hnot
         have hprod := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 4 * u ^ 2 by positivity) hnonpos
         linarith
-
 theorem rho_pos (u : ℝ) : 0 < rho u := by
   apply rho_pos_upto ⌈u⌉₊ u
   have h := Nat.le_ceil u
   linarith
-
 theorem rho_upper_comparison {u : ℝ} (hu : 1 ≤ u) : u * rho u ≤ rho (u - 1) := by
   have hInt := intervalIntegral.integral_mono_on (by linarith : u - 1 ≤ u)
     (rho_continuous.intervalIntegrable (μ := volume) (u - 1) u)
@@ -1612,49 +1056,27 @@ theorem rho_upper_comparison {u : ℝ} (hu : 1 ≤ u) : u * rho u ≤ rho (u - 1
   have hconst : (∫ _t in u - 1..u, rho (u - 1)) = rho (u - 1) := by simp
   rw [hconst, ← rho_unit_integral hu] at hInt
   exact hInt
-
-theorem rho_ratio_bounds {u : ℝ} (hu : 2 ≤ u) :
-    1 / (4 * u ^ 2) ≤ rho u / rho (u - 1) ∧ rho u / rho (u - 1) ≤ 1 / u := by
-  have hprev : 0 < rho (u - 1) := rho_pos _
-  have hu0 : 0 < u := by linarith
-  constructor
-  · apply (div_le_div_iff₀ (show 0 < 4 * u ^ 2 by positivity) hprev).mpr
-    have h := rho_lower_comparison hu
-    nlinarith
-  · apply (div_le_div_iff₀ hprev hu0).mpr
-    have h := rho_upper_comparison (u := u) (by linarith)
-    nlinarith
-
 end NumberTheoryLean.Dickman
-
 end
-
 section
-
 namespace NumberTheoryLean.DickmanDecay
-
 open MeasureTheory Filter
 open scoped Topology
 open Dickman
-
 noncomputable def hazard (u : ℝ) : ℝ := rho (u - 1) / (u * rho u)
-
 theorem hazard_eq_neg_deriv {u : ℝ} (hu : 1 < u) : hazard u = -deriv rho u / rho u := by
   rw [(rho_hasDerivAt hu).deriv]
   unfold hazard
   field_simp
-
 theorem hazard_ge_one {u : ℝ} (hu : 2 ≤ u) : 1 ≤ hazard u := by
   unfold hazard
   apply (le_div_iff₀ (mul_pos (show 0 < u by linarith) (rho_pos u))).mpr
   simpa only [one_mul] using rho_upper_comparison (u := u) (by linarith)
-
 theorem deriv_le_of_hazard {u rate : ℝ} (hu : 1 < u) (hrate : rate ≤ hazard u) :
     deriv rho u ≤ -rate * rho u := by
   rw [hazard_eq_neg_deriv hu] at hrate
   have h := (le_div_iff₀ (rho_pos u)).mp hrate
   linarith
-
 theorem rho_exponential_comparison (T rate a b : ℝ) (hT : 2 ≤ T)
     (htail : ∀ t : ℝ, T ≤ t → rate ≤ hazard t) (ha : T ≤ a) (hab : a ≤ b) :
     rho b ≤ rho a * Real.exp (-rate * (b - a)) := by
@@ -1691,7 +1113,6 @@ theorem rho_exponential_comparison (T rate a b : ℝ) (hT : 2 ≤ T)
     rho b ≤ Real.exp (rate * a) * rho a / Real.exp (rate * b) := hQ
     _ = rho a * (Real.exp (rate * a) / Real.exp (rate * b)) := by ring
     _ = rho a * Real.exp (-rate * (b - a)) := by rw [← Real.exp_sub]; congr 1; congr 1; ring
-
 theorem unit_exponential_integral (rate u : ℝ) (hrate : rate ≠ 0) :
     (∫ t in u - 1..u, Real.exp (-rate * (t - (u - 1)))) = (1 - Real.exp (-rate)) / rate := by
   rw [intervalIntegral.integral_comp_sub_right (fun t : ℝ => Real.exp (-rate * t)) (u - 1)]
@@ -1700,7 +1121,6 @@ theorem unit_exponential_integral (rate u : ℝ) (hrate : rate ≠ 0) :
   simp only [mul_zero, mul_one, Real.exp_zero, smul_eq_mul]
   field_simp
   ring
-
 theorem hazard_bootstrap (T rate u : ℝ) (hT : 2 ≤ T) (hrate : 0 < rate)
     (htail : ∀ t : ℝ, T ≤ t → rate ≤ hazard t) (hu : T + 1 ≤ u) :
     rate / (1 - Real.exp (-rate)) ≤ hazard u := by
@@ -1721,7 +1141,6 @@ theorem hazard_bootstrap (T rate u : ℝ) (hT : 2 ≤ T) (hrate : 0 < rate)
   rw [← mul_div_assoc] at hInt
   have hmul := (le_div_iff₀ hrate).mp hInt
   nlinarith
-
 theorem bootstrap_uniform_gain (L rate : ℝ) (hrate1 : 1 ≤ rate) (hrateL : rate ≤ L) :
     rate + Real.exp (-L) ≤ rate / (1 - Real.exp (-rate)) := by
   have hrate0 : 0 < rate := by linarith
@@ -1731,7 +1150,6 @@ theorem bootstrap_uniform_gain (L rate : ℝ) (hrate1 : 1 ≤ rate) (hrateL : ra
   have hden : 0 < 1 - Real.exp (-rate) := sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))
   apply (le_div_iff₀ hden).mpr
   nlinarith [mul_nonneg (show 0 ≤ rate - 1 by linarith) he0.le, mul_nonneg hd0.le he0.le]
-
 theorem hazard_step_bound (L : ℝ) (hL : 1 ≤ L) (n : ℕ) :
     ∀ u : ℝ, (n : ℝ) + 2 ≤ u →
       min L (1 + (n : ℝ) * Real.exp (-L)) ≤ hazard u := by
@@ -1763,7 +1181,6 @@ theorem hazard_step_bound (L : ℝ) (hL : 1 ≤ L) (n : ℕ) :
           push_cast at hm ⊢
           linarith
       exact hstep.trans (hgain.trans hboost)
-
 theorem exists_hazard_tail (rate : ℝ) :
     ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u → rate ≤ hazard u := by
   let L := max 1 rate
@@ -1779,21 +1196,6 @@ theorem exists_hazard_tail (rate : ℝ) :
   have h := hazard_step_bound L hL n u hu
   rw [min_eq_left hreach] at h
   exact (le_max_right 1 rate).trans h
-
-theorem negative_logDeriv_tail (rate : ℝ) :
-    ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u → rate ≤ -deriv rho u / rho u := by
-  obtain ⟨T, hT, htail⟩ := exists_hazard_tail rate
-  refine ⟨T, hT, ?_⟩
-  intro u hu
-  rw [← hazard_eq_neg_deriv (by linarith : 1 < u)]
-  exact htail u hu
-
-theorem hazard_tendsto_atTop : Tendsto hazard atTop atTop := by
-  apply tendsto_atTop.mpr
-  intro rate
-  obtain ⟨T, _, htail⟩ := exists_hazard_tail rate
-  exact eventually_atTop.mpr ⟨T, htail⟩
-
 theorem rho_exponential_majorant (rate : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u →
       rho u ≤ C * Real.exp (-rate * u) := by
@@ -1807,7 +1209,6 @@ theorem rho_exponential_majorant (rate : ℝ) :
     ring
   rw [heq] at h
   simpa only [mul_assoc] using h
-
 theorem rho_faster_than_exponential (rate : ℝ) :
     Tendsto (fun u : ℝ => Real.exp (rate * u) * rho u) atTop (𝓝 0) := by
   obtain ⟨C, hC, T, _, hbound⟩ := rho_exponential_majorant (rate + 1)
@@ -1828,146 +1229,50 @@ theorem rho_faster_than_exponential (rate : ℝ) :
   have hLimit : Tendsto (fun u : ℝ => C * Real.exp (-u)) atTop (𝓝 0) := by
     simpa only [mul_zero] using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
   exact squeeze_zero' hLower hUpper hLimit
-
 theorem rho_tendsto_zero : Tendsto rho atTop (𝓝 0) := by
   simpa only [zero_mul, Real.exp_zero, one_mul] using rho_faster_than_exponential 0
-
 end NumberTheoryLean.DickmanDecay
-
 end
-
-section
-
-namespace NumberTheoryLean.DickmanFiniteDecay
-
-open Dickman
-
-theorem rho_le_one (u : ℝ) : rho u ≤ 1 := by
-  by_cases hu : u ≤ 1
-  · rw [rho_initial hu]
-  · have h := rho_antitone (le_of_lt (lt_of_not_ge hu))
-    simpa only [rho_initial (le_refl (1:ℝ))] using h
-
-theorem rho_step_power {t u : ℝ} (ht : 1 ≤ t) (htu : t ≤ u) (n : ℕ) :
-    t^n*rho (u+(n:ℝ)) ≤ rho u := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hn : 0 ≤ (n:ℝ) := Nat.cast_nonneg n
-    have hh := rho_upper_comparison (u := u+(n:ℝ)+1) (by linarith)
-    have hs : t*rho (u+(n:ℝ)+1) ≤ rho (u+(n:ℝ)) := by
-      have hm := mul_le_mul_of_nonneg_right (show t ≤ u+(n:ℝ)+1 by linarith)
-        (rho_nonneg (u+(n:ℝ)+1))
-      simp only [add_sub_cancel_right] at hh
-      exact hm.trans hh
-    have hmul := mul_le_mul_of_nonneg_left hs (pow_nonneg (by linarith : 0 ≤ t) n)
-    push_cast
-    rw [pow_succ]
-    simpa only [add_assoc,mul_assoc] using hmul.trans ih
-
-theorem rho_half_power {u : ℝ} (hu : 2 ≤ u) :
-    rho u ≤ 1/(u/2)^⌊u/2⌋₊ := by
-  have hu0 : 0 < u := by linarith
-  have hf := Nat.floor_le (by linarith : 0 ≤ u/2)
-  have hh := rho_step_power (t := u/2) (u := u-(⌊u/2⌋₊:ℝ))
-    (by linarith) (by linarith) ⌊u/2⌋₊
-  simp only [sub_add_cancel] at hh
-  apply (le_div_iff₀ (pow_pos (by linarith : 0 < u/2) _)).mpr
-  rw [mul_comm]
-  exact hh.trans (rho_le_one _)
-
-theorem rho_log_decay {u : ℝ} (hu : 8 ≤ u) :
-    rho u ≤ Real.exp (-(1/16:ℝ)*u*Real.log (u+2)) := by
-  have hu0 : 0 < u := by linarith
-  have ht0 : 0 < u/2 := by linarith
-  have hn : u/4 ≤ (⌊u/2⌋₊:ℝ) := by
-    have hf := Nat.lt_floor_add_one (u/2)
-    linarith
-  have hl0 : 0 ≤ Real.log u := Real.log_nonneg (by linarith)
-  have hlh : Real.log u/2 ≤ Real.log (u/2) := by
-    have hm := Real.log_le_log hu0 (show u ≤ (u/2)^2 by nlinarith)
-    rw [Real.log_pow] at hm
-    norm_num only [Nat.cast_ofNat] at hm
-    linarith
-  have hl2 : Real.log (u+2) ≤ 2*Real.log u := by
-    have hm := Real.log_le_log (show 0 < u+2 by linarith) (show u+2 ≤ u^2 by nlinarith)
-    simpa only [Real.log_pow,Nat.cast_ofNat] using hm
-  have hpow : (1/16:ℝ)*u*Real.log (u+2) ≤ (⌊u/2⌋₊:ℝ)*Real.log (u/2) := by
-    have hm := mul_le_mul hn hlh (by linarith : 0 ≤ Real.log u/2) (Nat.cast_nonneg ⌊u/2⌋₊)
-    nlinarith [mul_le_mul_of_nonneg_left hl2 hu0.le]
-  calc
-    _ ≤ 1/(u/2)^⌊u/2⌋₊ := rho_half_power (by linarith)
-    _ = Real.exp (-(⌊u/2⌋₊:ℝ)*Real.log (u/2)) := by
-      rw [neg_mul,Real.exp_neg,Real.exp_nat_mul,Real.exp_log ht0]
-      exact one_div _
-    _ ≤ _ := Real.exp_le_exp.mpr (by nlinarith)
-
-end NumberTheoryLean.DickmanFiniteDecay
-
-end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 namespace NumberTheoryLean.LinearSieveFunctions
-
 open MeasureTheory Filter
 open scoped Topology
-
 noncomputable def plus : ℝ → ℝ := DelayConstruction.delay 1
-
 theorem plus_continuous : Continuous plus := DelayConstruction.delay_continuous 1
-
 theorem plus_initial {u : ℝ} (hu : u ≤ 1) : plus u = 1 := DelayConstruction.delay_initial 1 hu
-
 noncomputable def f (A s : ℝ) : ℝ :=
   if s ≤ 2 then 0 else A * (plus (s - 1) - Dickman.rho (s - 1)) / (2 * s)
-
 noncomputable def F (A s : ℝ) : ℝ :=
   A * (plus (s - 1) + Dickman.rho (s - 1)) / (2 * s)
-
-noncomputable def startingExtension (A s : ℝ) : ℝ := A * Real.log (s - 1) / s
-
 theorem f_initial (A : ℝ) {s : ℝ} (hs : s ≤ 2) : f A s = 0 := by simp only [f, if_pos hs]
-
 theorem f_eq_difference (A s : ℝ) :
     f A s = A * (plus (s - 1) - Dickman.rho (s - 1)) / (2 * s) := by
   by_cases hs : s ≤ 2
   · rw [f_initial A hs, plus_initial (by linarith), Dickman.rho_initial (by linarith)]
     simp
   · simp only [f, if_neg hs]
-
 theorem plus_add_rho_initial {u : ℝ} (hu : u ≤ 2) : plus u + Dickman.rho u = 2 := by
   change DelayConstruction.delay 1 u + DelayConstruction.delay (-1) u = 2
   rw [DelayConstruction.delay_eq_stepApprox 1 1 (by norm_num; exact hu),
     DelayConstruction.delay_eq_stepApprox (-1) 1 (by norm_num; exact hu)]
   simp only [DelayConstruction.stepApprox, DelayConstruction.kernel, one_mul, neg_one_mul]
   ring
-
 theorem mass_f (A : ℝ) {s : ℝ} (hs : s ≠ 0) :
     s * f A s = (A / 2) * (plus (s - 1) - Dickman.rho (s - 1)) := by
   rw [f_eq_difference]
   field_simp
-
 theorem mass_F (A : ℝ) {s : ℝ} (hs : s ≠ 0) :
     s * F A s = (A / 2) * (plus (s - 1) + Dickman.rho (s - 1)) := by
   unfold F
   field_simp
-
 theorem F_initial (A : ℝ) {s : ℝ} (hs0 : 0 < s) (hs3 : s ≤ 3) : F A s = A / s := by
   unfold F
   rw [plus_add_rho_initial (by linarith)]
   field_simp
-
 theorem f_continuousAt_of_ne_zero (A : ℝ) {s : ℝ} (hs : s ≠ 0) : ContinuousAt (f A) s := by
   have hnum : Continuous (fun x : ℝ => A * (plus (x - 1) - Dickman.rho (x - 1))) :=
     continuous_const.mul ((plus_continuous.comp (continuous_id.sub continuous_const)).sub
@@ -1975,7 +1280,6 @@ theorem f_continuousAt_of_ne_zero (A : ℝ) {s : ℝ} (hs : s ≠ 0) : Continuou
   have hraw : ContinuousAt (fun x : ℝ => A * (plus (x - 1) - Dickman.rho (x - 1)) / (2 * x)) s :=
     hnum.continuousAt.div (continuous_const.mul continuous_id).continuousAt (by exact mul_ne_zero (by norm_num) hs)
   exact (continuousAt_congr (Filter.Eventually.of_forall (f_eq_difference A))).mpr hraw
-
 theorem f_continuous (A : ℝ) : Continuous (f A) := by
   apply continuous_iff_continuousAt.mpr
   intro s
@@ -1986,13 +1290,11 @@ theorem f_continuous (A : ℝ) : Continuous (f A) := by
       exact f_initial A hx.le
     exact (continuousAt_congr heq).mpr continuous_const.continuousAt
   · exact f_continuousAt_of_ne_zero A hs
-
 theorem F_continuousAt (A : ℝ) {s : ℝ} (hs : s ≠ 0) : ContinuousAt (F A) s := by
   have hnum : Continuous (fun x : ℝ => A * (plus (x - 1) + Dickman.rho (x - 1))) :=
     continuous_const.mul ((plus_continuous.comp (continuous_id.sub continuous_const)).add
       (Dickman.rho_continuous.comp (continuous_id.sub continuous_const)))
   exact hnum.continuousAt.div (continuous_const.mul continuous_id).continuousAt (mul_ne_zero (by norm_num) hs)
-
 theorem gap_identity (A : ℝ) {s : ℝ} (hs : 1 ≤ s) :
     F A s - f A s = A * Dickman.rho (s - 1) / s := by
   rw [f_eq_difference]
@@ -2000,7 +1302,6 @@ theorem gap_identity (A : ℝ) {s : ℝ} (hs : 1 ≤ s) :
   have hs0 : s ≠ 0 := by linarith
   field_simp
   ring
-
 theorem mass_f_hasDerivAt (A : ℝ) {s : ℝ} (hs : 2 < s) :
     HasDerivAt (fun x => x * f A x) (F A (s - 1)) s := by
   have hp : HasDerivAt plus (plus (s - 1 - 1) / (s - 1)) (s - 1) := by
@@ -2017,7 +1318,6 @@ theorem mass_f_hasDerivAt (A : ℝ) {s : ℝ} (hs : 2 < s) :
   unfold F
   field_simp
   ring
-
 theorem mass_F_hasDerivAt (A : ℝ) {s : ℝ} (hs : 2 < s) :
     HasDerivAt (fun x => x * F A x) (f A (s - 1)) s := by
   have hp : HasDerivAt plus (plus (s - 1 - 1) / (s - 1)) (s - 1) := by
@@ -2034,111 +1334,34 @@ theorem mass_F_hasDerivAt (A : ℝ) {s : ℝ} (hs : 2 < s) :
   rw [f_eq_difference]
   field_simp
   ring
-
 theorem F_continuousOn (A : ℝ) : ContinuousOn (F A) (Set.Ioi 0) := by
   intro s hs
   exact (F_continuousAt A (ne_of_gt hs)).continuousWithinAt
-
-theorem mass_F_initial (A : ℝ) {s : ℝ} (hs1 : 1 ≤ s) (hs3 : s ≤ 3) : s * F A s = A := by
-  rw [F_initial A (by linarith) hs3]
-  field_simp
-
-theorem mass_f_integral (A : ℝ) {s : ℝ} (hs : 2 ≤ s) :
-    s * f A s = ∫ t in (2 : ℝ)..s, F A (t - 1) := by
-  have hInt : IntervalIntegrable (fun t : ℝ => F A (t - 1)) volume 2 s := by
-    apply ContinuousOn.intervalIntegrable
-    intro t ht
-    rw [Set.uIcc_of_le hs] at ht
-    have hF := F_continuousAt A (s := t - 1) (by linarith [ht.1])
-    have hshift : ContinuousAt (fun x : ℝ => x - 1) t := (continuous_id.sub continuous_const).continuousAt
-    exact (hF.comp (f := fun x : ℝ => x - 1) (x := t) hshift).continuousWithinAt
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs
-    (continuous_id.mul (f_continuous A)).continuousOn
-    (fun t ht => mass_f_hasDerivAt A ht.1) hInt
-  simpa only [Pi.mul_apply, id_eq, f_initial A (le_refl 2), mul_zero, sub_zero] using hFTC.symm
-
-theorem mass_F_integral (A : ℝ) {s : ℝ} (hs : 3 ≤ s) :
-    s * F A s = A + ∫ t in (3 : ℝ)..s, f A (t - 1) := by
-  have hcont : ContinuousOn (fun t : ℝ => t * F A t) (Set.Icc 3 s) := by
-    intro t ht
-    exact (continuousAt_id.mul (F_continuousAt A (by linarith [ht.1]))).continuousWithinAt
-  have hshift : Continuous (fun x : ℝ => x - 1) := continuous_id.sub continuous_const
-  have hInt : IntervalIntegrable (fun t : ℝ => f A (t - 1)) volume 3 s :=
-    ((f_continuous A).comp hshift).intervalIntegrable 3 s
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs hcont
-    (fun t ht => mass_F_hasDerivAt A (by linarith [ht.1])) hInt
-  rw [mass_F_initial A (s := 3) (by norm_num) (le_refl 3)] at hFTC
-  linarith
-
-theorem f_first_formula (A : ℝ) {s : ℝ} (hs2 : 2 ≤ s) (hs4 : s ≤ 4) :
-    f A s = A * Real.log (s - 1) / s := by
-  have hMass := mass_f_integral A hs2
-  have hInt : (∫ t in (2 : ℝ)..s, F A (t - 1)) = A * Real.log (s - 1) := by
-    calc
-      (∫ t in (2 : ℝ)..s, F A (t - 1)) = ∫ t in (2 : ℝ)..s, A / (t - 1) := by
-        apply intervalIntegral.integral_congr
-        intro t ht
-        rw [Set.uIcc_of_le hs2] at ht
-        change F A (t - 1) = A / (t - 1)
-        exact F_initial A (by linarith [ht.1]) (by linarith [ht.2])
-      _ = ∫ t in (1 : ℝ)..s - 1, A / t := by
-        simpa only [show (2 : ℝ) - 1 = 1 by norm_num] using
-          intervalIntegral.integral_comp_sub_right (fun t : ℝ => A / t) 1 (a := 2) (b := s)
-      _ = A * ∫ t in (1 : ℝ)..s - 1, 1 / t := by
-        simp only [div_eq_mul_inv, one_mul, intervalIntegral.integral_const_mul]
-      _ = _ := by rw [integral_one_div_of_pos (by norm_num) (by linarith), div_one]
-  rw [hInt] at hMass
-  apply (eq_div_iff (show s ≠ 0 by linarith)).mpr
-  nlinarith
-
-theorem startingExtension_eq_f (A : ℝ) {s : ℝ} (hs2 : 2 ≤ s) (hs4 : s ≤ 4) :
-    startingExtension A s = f A s := (f_first_formula A hs2 hs4).symm
-
 theorem gap_pos {A s : ℝ} (hA : 0 < A) (hs : 1 ≤ s) : 0 < F A s - f A s := by
   rw [gap_identity A hs]
   exact div_pos (mul_pos hA (Dickman.rho_pos _)) (by linarith)
-
 end NumberTheoryLean.LinearSieveFunctions
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open scoped Interval
 open MeasureTheory
 open Filter
-
 namespace ErdosAverageCertificates
-
 noncomputable section
-
 noncomputable def buchstabStage : ℕ → ℝ → ℝ
   | 0, _ => 1
   | n + 1, u =>
       if u ≤ 2 then 1
       else 1 + ∫ t in 1..u - 1, buchstabStage n t / t
-
 @[simp] theorem buchstabStage_zero (u : ℝ) : buchstabStage 0 u = 1 := rfl
-
-theorem buchstabStage_succ_eq_one {n : ℕ} {u : ℝ} (hu : u ≤ 2) :
-    buchstabStage (n + 1) u = 1 := by
-  simp [buchstabStage, hu]
-
 theorem buchstabStage_succ_eq_integral {n : ℕ} {u : ℝ} (hu : 2 < u) :
     buchstabStage (n + 1) u =
       1 + ∫ t in 1..u - 1, buchstabStage n t / t := by
   rw [buchstabStage, if_neg (not_le_of_gt hu)]
-
 theorem buchstabStage_succ_eq_stage {n : ℕ} {u : ℝ}
     (hu1 : 1 ≤ u) (hun : u ≤ n + 2) :
     buchstabStage (n + 1) u = buchstabStage n u := by
@@ -2162,7 +1385,6 @@ theorem buchstabStage_succ_eq_stage {n : ℕ} {u : ℝ}
           linarith [ht'.2]
         change buchstabStage (n + 1) t / t = buchstabStage n t / t
         rw [ih ht'.1 htupper]
-
 theorem buchstabStage_eq_of_le {m n : ℕ} {u : ℝ}
     (hu1 : 1 ≤ u) (hum : u ≤ m + 2) (hmn : m ≤ n) :
     buchstabStage n u = buchstabStage m u := by
@@ -2172,13 +1394,10 @@ theorem buchstabStage_eq_of_le {m n : ℕ} {u : ℝ}
       have hun : u ≤ n + 2 := by
         exact hum.trans (by exact_mod_cast Nat.add_le_add_right hmn 2)
       rw [buchstabStage_succ_eq_stage hu1 hun, ih]
-
 noncomputable def buchstabAux (u : ℝ) : ℝ :=
   if u < 1 then 0 else buchstabStage ⌈u⌉₊ u
-
 noncomputable def buchstabFunction (u : ℝ) : ℝ :=
   if u < 1 then 0 else buchstabAux u / u
-
 theorem buchstabAux_eq_stage {n : ℕ} {u : ℝ}
     (hu1 : 1 ≤ u) (hun : u ≤ n + 2) :
     buchstabAux u = buchstabStage n u := by
@@ -2192,30 +1411,20 @@ theorem buchstabAux_eq_stage {n : ℕ} {u : ℝ}
     buchstabStage ⌈u⌉₊ u = buchstabStage k u :=
       (buchstabStage_eq_of_le hu1 huceil hceilk).symm
     _ = buchstabStage n u := buchstabStage_eq_of_le hu1 hun hnk
-
 theorem buchstabFunction_eq_aux_div {u : ℝ} (hu : 1 ≤ u) :
     buchstabFunction u = buchstabAux u / u := by
   rw [buchstabFunction, if_neg (not_lt_of_ge hu)]
-
-theorem buchstabFunction_eq_stage_div {n : ℕ} {u : ℝ}
-    (hu1 : 1 ≤ u) (hun : u ≤ n + 2) :
-    buchstabFunction u = buchstabStage n u / u := by
-  rw [buchstabFunction_eq_aux_div hu1, buchstabAux_eq_stage hu1 hun]
-
 theorem buchstabAux_eq_one {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) :
     buchstabAux u = 1 := by
   simpa using buchstabAux_eq_stage (n := 0) hu1 (by simpa using hu2)
-
 theorem buchstabFunction_eq_inv {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) :
     buchstabFunction u = u⁻¹ := by
   rw [buchstabFunction_eq_aux_div hu1, buchstabAux_eq_one hu1 hu2]
   exact one_div u
-
 theorem mul_buchstabFunction {u : ℝ} (hu : 1 ≤ u) :
     u * buchstabFunction u = buchstabAux u := by
   rw [buchstabFunction_eq_aux_div hu]
   field_simp [show u ≠ 0 by linarith]
-
 theorem buchstabAux_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
     buchstabAux u = 1 + ∫ t in 1..u - 1, buchstabFunction t := by
   let n : ℕ := ⌈u⌉₊
@@ -2239,15 +1448,8 @@ theorem buchstabAux_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
   change buchstabStage n t / t = buchstabFunction t
   rw [← buchstabAux_eq_stage ht'.1 htn,
     ← buchstabFunction_eq_aux_div ht'.1]
-
-theorem mul_buchstabFunction_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
-    u * buchstabFunction u =
-      1 + ∫ t in 1..u - 1, buchstabFunction t := by
-  rw [mul_buchstabFunction (by linarith), buchstabAux_eq_one_add_integral hu]
-
 private noncomputable def buchstabStageIntegrand (n : ℕ) (t : ℝ) : ℝ :=
   buchstabStage n (max t 1) / max t 1
-
 private theorem integral_buchstabStageIntegrand_eq {n : ℕ} {u : ℝ}
     (hu : 2 ≤ u) :
     (∫ t in 1..u - 1, buchstabStageIntegrand n t) =
@@ -2257,7 +1459,6 @@ private theorem integral_buchstabStageIntegrand_eq {n : ℕ} {u : ℝ}
   have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
     simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
   simp [buchstabStageIntegrand, max_eq_left ht'.1]
-
 private theorem continuous_buchstabStage : ∀ n : ℕ,
     Continuous (buchstabStage n)
   | 0 => by exact continuous_const
@@ -2292,7 +1493,6 @@ private theorem continuous_buchstabStage : ∀ n : ℕ,
       · exact hright.continuousOn
       · rintro u rfl
         norm_num
-
 theorem continuousOn_buchstabAux : ContinuousOn buchstabAux (Set.Ici 1) := by
   intro u hu
   let n : ℕ := ⌈u⌉₊
@@ -2307,7 +1507,6 @@ theorem continuousOn_buchstabAux : ContinuousOn buchstabAux (Set.Ici 1) := by
     exact buchstabAux_eq_stage hv1 hvBound.le
   exact (continuous_buchstabStage n).continuousAt.continuousWithinAt.congr_of_eventuallyEq
     hlocal (buchstabAux_eq_stage hu huBound.le)
-
 theorem continuousOn_buchstabFunction :
     ContinuousOn buchstabFunction (Set.Ici 1) := by
   have hdiv : ContinuousOn (fun u ↦ buchstabAux u / u) (Set.Ici (1 : ℝ)) :=
@@ -2315,10 +1514,8 @@ theorem continuousOn_buchstabFunction :
       change 1 ≤ u at hu
       linarith
   exact hdiv.congr fun u hu ↦ buchstabFunction_eq_aux_div hu
-
 private noncomputable def buchstabContinuousExtension (t : ℝ) : ℝ :=
   buchstabFunction (max t 1)
-
 private theorem continuous_buchstabContinuousExtension :
     Continuous buchstabContinuousExtension := by
   have hmax : Continuous (fun t : ℝ ↦ max t 1) :=
@@ -2327,7 +1524,6 @@ private theorem continuous_buchstabContinuousExtension :
   simpa only [Function.comp_def] using
     continuousOn_buchstabFunction.comp_continuous hmax
       (fun t ↦ le_max_right t 1)
-
 private theorem integral_buchstabContinuousExtension_eq {u : ℝ} (hu : 2 ≤ u) :
     (∫ t in 1..u - 1, buchstabContinuousExtension t) =
       ∫ t in 1..u - 1, buchstabFunction t := by
@@ -2336,7 +1532,6 @@ private theorem integral_buchstabContinuousExtension_eq {u : ℝ} (hu : 2 ≤ u)
   have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
     simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
   simp [buchstabContinuousExtension, max_eq_left ht'.1]
-
 theorem hasDerivAt_buchstabAux {u : ℝ} (hu : 2 < u) :
     HasDerivAt buchstabAux (buchstabFunction (u - 1)) u := by
   have hext := continuous_buchstabContinuousExtension
@@ -2360,7 +1555,6 @@ theorem hasDerivAt_buchstabAux {u : ℝ} (hu : 2 < u) :
       integral_buchstabContinuousExtension_eq hv.le]
   have h := hright.congr_of_eventuallyEq heq
   simpa [buchstabContinuousExtension, max_eq_left (by linarith : (1 : ℝ) ≤ u - 1)] using h
-
 theorem hasDerivAt_mul_buchstabFunction {u : ℝ} (hu : 2 < u) :
     HasDerivAt (fun v ↦ v * buchstabFunction v)
       (buchstabFunction (u - 1)) u := by
@@ -2368,7 +1562,6 @@ theorem hasDerivAt_mul_buchstabFunction {u : ℝ} (hu : 2 < u) :
     filter_upwards [Ioi_mem_nhds (show 1 < u by linarith)] with v hv
     exact mul_buchstabFunction hv.le
   exact (hasDerivAt_buchstabAux hu).congr_of_eventuallyEq heq
-
 theorem hasDerivAt_buchstabFunction {u : ℝ} (hu : 2 < u) :
     HasDerivAt buchstabFunction
       ((buchstabFunction (u - 1) - buchstabFunction u) / u) u := by
@@ -2382,7 +1575,6 @@ theorem hasDerivAt_buchstabFunction {u : ℝ} (hu : 2 < u) :
   dsimp only [id_eq, one_mul]
   rw [← mul_buchstabFunction (show 1 ≤ u by linarith)]
   field_simp
-
 private theorem buchstabStage_nonneg : ∀ n : ℕ, ∀ {u : ℝ}, 1 ≤ u →
     0 ≤ buchstabStage n u
   | 0, _, _ => by simp [buchstabStage]
@@ -2396,7 +1588,6 @@ private theorem buchstabStage_nonneg : ∀ n : ℕ, ∀ {u : ℝ}, 1 ≤ u →
           have ht1 : 1 ≤ t := by linarith [ht.1]
           exact div_nonneg (buchstabStage_nonneg n ht1) (by linarith)
         linarith
-
 private theorem buchstabStage_one_le : ∀ n : ℕ, ∀ {u : ℝ}, 1 ≤ u →
     1 ≤ buchstabStage n u
   | 0, _, _ => by simp [buchstabStage]
@@ -2410,23 +1601,15 @@ private theorem buchstabStage_one_le : ∀ n : ℕ, ∀ {u : ℝ}, 1 ≤ u →
           have ht1 : 1 ≤ t := by linarith [ht.1]
           exact div_nonneg (buchstabStage_nonneg n ht1) (by linarith)
         linarith
-
 theorem buchstabAux_one_le {u : ℝ} (hu : 1 ≤ u) :
     1 ≤ buchstabAux u := by
   rw [buchstabAux_eq_stage (n := ⌈u⌉₊) hu
     ((Nat.le_ceil u).trans (by norm_num))]
   exact buchstabStage_one_le _ hu
-
 theorem buchstabFunction_nonneg {u : ℝ} (hu : 1 ≤ u) :
     0 ≤ buchstabFunction u := by
   rw [buchstabFunction_eq_aux_div hu]
   exact div_nonneg (buchstabAux_one_le hu |>.trans' zero_le_one) (by linarith)
-
-theorem inv_le_buchstabFunction {u : ℝ} (hu : 1 ≤ u) :
-    u⁻¹ ≤ buchstabFunction u := by
-  rw [buchstabFunction_eq_aux_div hu, inv_eq_one_div]
-  exact div_le_div_of_nonneg_right (buchstabAux_one_le hu) (by linarith)
-
 private theorem buchstabFunction_le_one_induction : ∀ n : ℕ,
     ∀ {u : ℝ}, 1 ≤ u → u ≤ n + 2 → buchstabFunction u ≤ 1
   | 0, u, hu1, hu2 => by
@@ -2460,25 +1643,16 @@ private theorem buchstabFunction_le_one_induction : ∀ n : ℕ,
                 exact buchstabFunction_le_one_induction n ht1 htu
             _ = u - 2 := by simp; ring
         linarith
-
 theorem buchstabFunction_le_one {u : ℝ} (hu : 1 ≤ u) :
     buchstabFunction u ≤ 1 := by
   let n : ℕ := ⌈u⌉₊
   apply buchstabFunction_le_one_induction n hu
   dsimp [n]
   exact (Nat.le_ceil u).trans (by norm_num)
-
 theorem abs_buchstabFunction_le_one {u : ℝ} (hu : 1 ≤ u) :
     |buchstabFunction u| ≤ 1 := by
   rw [abs_of_nonneg (buchstabFunction_nonneg hu)]
   exact buchstabFunction_le_one hu
-
-theorem norm_deriv_mul_buchstabFunction_le_one {u : ℝ} (hu : 2 < u) :
-    ‖deriv (fun v ↦ v * buchstabFunction v) u‖ ≤ 1 := by
-  rw [(hasDerivAt_mul_buchstabFunction hu).deriv]
-  simpa only [Real.norm_eq_abs] using
-    abs_buchstabFunction_le_one (show 1 ≤ u - 1 by linarith)
-
 theorem abs_deriv_buchstabFunction_le_two_div {u : ℝ} (hu : 2 < u) :
     |deriv buchstabFunction u| ≤ 2 / u := by
   rw [(hasDerivAt_buchstabFunction hu).deriv, abs_div,
@@ -2492,7 +1666,6 @@ theorem abs_deriv_buchstabFunction_le_two_div {u : ℝ} (hu : 2 < u) :
         (abs_buchstabFunction_le_one (by linarith))
       _ = 2 := by norm_num
   exact div_le_div_of_nonneg_right hnum (by linarith)
-
 theorem abs_buchstabFunction_sub_shift_le_two_div {u : ℝ} (hu : 3 < u) :
     |buchstabFunction u - buchstabFunction (u - 1)| ≤ 2 / (u - 1) := by
   have hdiff : ∀ x ∈ Set.Icc (u - 1) u,
@@ -2512,7 +1685,6 @@ theorem abs_buchstabFunction_sub_shift_le_two_div {u : ℝ} (hu : 3 < u) :
     hdiff hbound (Set.left_mem_Icc.mpr (by linarith))
       (Set.right_mem_Icc.mpr (by linarith))
   simpa only [show u - (u - 1) = 1 by ring, norm_one, mul_one, Real.norm_eq_abs] using hmv
-
 theorem abs_deriv_buchstabFunction_le_two_div_mul_sub_one {u : ℝ}
     (hu : 3 < u) :
     |deriv buchstabFunction u| ≤ 2 / (u * (u - 1)) := by
@@ -2526,7 +1698,6 @@ theorem abs_deriv_buchstabFunction_le_two_div_mul_sub_one {u : ℝ}
       div_le_div_of_nonneg_right h (by linarith)
     _ = 2 / (u * (u - 1)) := by
       field_simp [show u ≠ 0 by linarith, show u - 1 ≠ 0 by linarith]
-
 theorem continuousOn_deriv_buchstabFunction :
     ContinuousOn (deriv buchstabFunction) (Set.Ioi 2) := by
   have hω : ContinuousOn buchstabFunction (Set.Ioi (2 : ℝ)) :=
@@ -2546,7 +1717,6 @@ theorem continuousOn_deriv_buchstabFunction :
       exact ne_of_gt (by linarith [Set.mem_Ioi.mp hu])
   exact hformula.congr fun u hu ↦
     (hasDerivAt_buchstabFunction (Set.mem_Ioi.mp hu)).deriv
-
 theorem integrableOn_deriv_buchstabFunction :
     IntegrableOn (deriv buchstabFunction) (Set.Ioi 3) := by
   have hmodel : IntegrableOn
@@ -2572,10 +1742,8 @@ theorem integrableOn_deriv_buchstabFunction :
           Real.rpow_intCast]
         norm_num [div_eq_mul_inv, zpow_neg]
         field_simp [show x - 1 ≠ 0 by linarith]
-
 noncomputable def buchstabLimit : ℝ :=
   limUnder atTop buchstabFunction
-
 theorem tendsto_buchstabFunction_atTop :
     Tendsto buchstabFunction atTop (nhds buchstabLimit) := by
   exact tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi
@@ -2583,148 +1751,8 @@ theorem tendsto_buchstabFunction_atTop :
     (fun x hx ↦ ((hasDerivAt_buchstabFunction
       (by linarith [Set.mem_Ioi.mp hx])).differentiableAt).hasDerivAt)
     integrableOn_deriv_buchstabFunction
-
-theorem buchstabLimit_nonneg : 0 ≤ buchstabLimit := by
-  apply ge_of_tendsto tendsto_buchstabFunction_atTop
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
-  exact buchstabFunction_nonneg hu
-
-theorem buchstabLimit_le_one : buchstabLimit ≤ 1 := by
-  apply le_of_tendsto tendsto_buchstabFunction_atTop
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
-  exact buchstabFunction_le_one hu
-
-theorem abs_buchstabFunction_sub_le_two_div_sub_one {u v : ℝ}
-    (hu : 3 < u) (huv : u ≤ v) :
-    |buchstabFunction v - buchstabFunction u| ≤ 2 / (u - 1) := by
-  let g : ℝ → ℝ := fun t ↦ 2 / ((t - 1) * (t - 1))
-  let G : ℝ → ℝ := fun t ↦ -2 / (t - 1)
-  have hderivCont : ContinuousOn (deriv buchstabFunction) (Set.Icc u v) :=
-    continuousOn_deriv_buchstabFunction.mono (by
-      intro t ht
-      exact Set.mem_Ioi.mpr (by linarith [ht.1]))
-  have hderivInt : IntervalIntegrable (deriv buchstabFunction) volume u v := by
-    rw [← Set.uIcc_of_le huv] at hderivCont
-    exact hderivCont.intervalIntegrable
-  have hFTC : (∫ t in u..v, deriv buchstabFunction t) =
-      buchstabFunction v - buchstabFunction u := by
-    apply intervalIntegral.integral_eq_sub_of_hasDerivAt
-    · intro t ht
-      have ht' : t ∈ Set.Icc u v := by simpa [Set.uIcc_of_le huv] using ht
-      exact ((hasDerivAt_buchstabFunction
-        (by linarith [ht'.1])).differentiableAt).hasDerivAt
-    · exact hderivInt
-  have hgCont : ContinuousOn g (Set.Icc u v) := by
-    unfold g
-    apply continuousOn_const.div
-      ((continuousOn_id.sub continuousOn_const).mul
-        (continuousOn_id.sub continuousOn_const))
-    intro t ht
-    change (t - 1) * (t - 1) ≠ 0
-    exact mul_ne_zero (by linarith [ht.1]) (by linarith [ht.1])
-  have hgInt : IntervalIntegrable g volume u v := by
-    rw [← Set.uIcc_of_le huv] at hgCont
-    exact hgCont.intervalIntegrable
-  have hmono : (∫ t in u..v, |deriv buchstabFunction t|) ≤
-      ∫ t in u..v, g t := by
-    apply intervalIntegral.integral_mono_on huv hderivInt.norm hgInt
-    intro t ht
-    have ht3 : 3 < t := by linarith [ht.1]
-    calc
-      |deriv buchstabFunction t| ≤ 2 / (t * (t - 1)) :=
-        abs_deriv_buchstabFunction_le_two_div_mul_sub_one ht3
-      _ ≤ 2 / ((t - 1) * (t - 1)) := by
-        exact div_le_div_of_nonneg_left (by norm_num)
-          (mul_pos (by linarith) (by linarith))
-          (mul_le_mul_of_nonneg_right (by linarith) (by linarith))
-      _ = g t := rfl
-  have hGderiv : ∀ t ∈ Set.uIcc u v, HasDerivAt G (g t) t := by
-    intro t ht
-    have ht' : t ∈ Set.Icc u v := by simpa [Set.uIcc_of_le huv] using ht
-    have ht0 : t - 1 ≠ 0 := by linarith [ht'.1]
-    dsimp only [G, g]
-    have h := (hasDerivAt_const t (-2 : ℝ)).div
-      ((hasDerivAt_id t).sub_const 1) ht0
-    have hfun : HasDerivAt (fun x : ℝ ↦ -2 / (x - 1))
-        ((0 * (t - 1) - -2 * 1) / (t - 1) ^ 2) t := by
-      apply h.congr_of_eventuallyEq
-      filter_upwards with x
-      rfl
-    apply hfun.congr_deriv
-    norm_num [pow_two]
-  have hgEval : (∫ t in u..v, g t) = G v - G u :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt hGderiv hgInt
-  calc
-    |buchstabFunction v - buchstabFunction u| =
-        |∫ t in u..v, deriv buchstabFunction t| := by rw [hFTC]
-    _ ≤ ∫ t in u..v, |deriv buchstabFunction t| :=
-      intervalIntegral.abs_integral_le_integral_abs huv
-    _ ≤ ∫ t in u..v, g t := hmono
-    _ = G v - G u := hgEval
-    _ ≤ 2 / (u - 1) := by
-      dsimp [G]
-      have hv : 0 ≤ 2 / (v - 1) := div_nonneg (by norm_num) (by linarith)
-      calc
-        -2 / (v - 1) - -2 / (u - 1) =
-            2 / (u - 1) - 2 / (v - 1) := by ring
-        _ ≤ 2 / (u - 1) := sub_le_self _ hv
-
-theorem abs_buchstabFunction_sub_limit_le_two_div_sub_one {u : ℝ}
-    (hu : 3 < u) :
-    |buchstabFunction u - buchstabLimit| ≤ 2 / (u - 1) := by
-  have ht : Tendsto (fun v : ℝ ↦
-      |buchstabFunction v - buchstabFunction u|) atTop
-      (nhds |buchstabLimit - buchstabFunction u|) :=
-    (tendsto_buchstabFunction_atTop.sub tendsto_const_nhds).abs
-  have hle : |buchstabLimit - buchstabFunction u| ≤ 2 / (u - 1) := by
-    apply le_of_tendsto ht
-    filter_upwards [eventually_ge_atTop u] with v hv
-    exact abs_buchstabFunction_sub_le_two_div_sub_one hu hv
-  simpa only [abs_sub_comm] using hle
-
-theorem integrableOn_buchstabFunction_sub_limit_div :
-    IntegrableOn (fun u : ℝ ↦
-      (buchstabFunction u - buchstabLimit) / u) (Set.Ioi 3) := by
-  have hmodel : IntegrableOn
-      (fun x : ℝ ↦ 2 * (x + (-1)) ^ (-2 : ℝ)) (Set.Ioi 3) :=
-    (integrableOn_add_rpow_Ioi_of_lt (a := (-2 : ℝ)) (c := (3 : ℝ))
-      (m := (-1 : ℝ)) (by norm_num) (by norm_num)).const_mul 2
-  apply hmodel.mono'
-  · have hω : ContinuousOn buchstabFunction (Set.Ioi (3 : ℝ)) :=
-      continuousOn_buchstabFunction.mono (by
-        intro u hu
-        exact Set.mem_Ici.mpr (by linarith [Set.mem_Ioi.mp hu]))
-    have hcont : ContinuousOn (fun u : ℝ ↦
-        (buchstabFunction u - buchstabLimit) / u) (Set.Ioi 3) := by
-      apply (hω.sub continuousOn_const).div continuousOn_id
-      intro u hu
-      change u ≠ 0
-      exact ne_of_gt (by linarith [Set.mem_Ioi.mp hu])
-    exact hcont.aestronglyMeasurable measurableSet_Ioi
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    have hx3 : 3 < x := Set.mem_Ioi.mp hx
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (by linarith : 0 < x)]
-    calc
-      |buchstabFunction x - buchstabLimit| / x ≤
-          (2 / (x - 1)) / x :=
-        div_le_div_of_nonneg_right
-          (abs_buchstabFunction_sub_limit_le_two_div_sub_one hx3)
-          (by linarith)
-      _ ≤ 2 / ((x - 1) * (x - 1)) := by
-        rw [div_div]
-        exact div_le_div_of_nonneg_left (by norm_num)
-          (mul_pos (by linarith) (by linarith))
-          (mul_le_mul_of_nonneg_left (by linarith) (by linarith))
-      _ = 2 * (x + (-1)) ^ (-2 : ℝ) := by
-        rw [show x + (-1) = x - 1 by ring,
-          show (-2 : ℝ) = ((-2 : ℤ) : ℝ) by norm_num,
-          Real.rpow_intCast]
-        norm_num [div_eq_mul_inv, zpow_neg]
-        field_simp [show x - 1 ≠ 0 by linarith]
-
 noncomputable def buchstabLaplace (s : ℝ) : ℝ :=
   ∫ u in Set.Ioi (1 : ℝ), buchstabFunction u * Real.exp (-s * u)
-
 theorem measurable_buchstabFunction : Measurable buchstabFunction := by
   have hlow : ContinuousOn buchstabFunction (Set.Iio (1 : ℝ)) := by
     have hz : ∀ u ∈ Set.Iio (1 : ℝ), buchstabFunction u = 0 := by
@@ -2744,7 +1772,6 @@ theorem measurable_buchstabFunction : Measurable buchstabFunction := by
     (continuousOn_const.mono (by
       intro u hu
       exact Set.mem_Iio.mpr (lt_of_not_ge hu))) measurableSet_Ici
-
 theorem integrableOn_buchstabLaplace_integrand {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
       buchstabFunction u * Real.exp (-s * u)) (Set.Ioi 1) := by
@@ -2762,7 +1789,6 @@ theorem integrableOn_buchstabLaplace_integrand {s : ℝ} (hs : 0 < s) :
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
     exact mul_le_of_le_one_left (Real.exp_pos _).le
       (abs_buchstabFunction_le_one (Set.mem_Ioi.mp hu).le)
-
 private theorem integrableOn_id_mul_exp_neg_mul {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦ u * Real.exp (-s * u)) (Set.Ioi 1) := by
   let f : ℝ → ℝ := fun t ↦ Real.exp (-t) * t
@@ -2782,7 +1808,6 @@ private theorem integrableOn_id_mul_exp_neg_mul {s : ℝ} (hs : 0 < s) :
     dsimp [f]
     field_simp [hs.ne']
   exact htarget.mono_set (Set.Ioi_subset_Ioi (by norm_num))
-
 private theorem integrableOn_buchstabLaplace_deriv_integrand {s : ℝ}
     (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
@@ -2806,7 +1831,6 @@ private theorem integrableOn_buchstabLaplace_deriv_integrand {s : ℝ}
         gcongr
         exact abs_buchstabFunction_le_one hu1
       _ = u * Real.exp (-s * u) := by ring
-
 theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     HasDerivAt buchstabLaplace
       (∫ u in Set.Ioi (1 : ℝ),
@@ -2886,13 +1910,11 @@ theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     (∫ u in Set.Ioi (1 : ℝ),
       -(u * buchstabFunction u * Real.exp (-s * u))) s
   simpa [P, P'] using hmain.2
-
 theorem differentiableOn_buchstabLaplace :
     DifferentiableOn ℝ buchstabLaplace (Set.Ioi 0) := by
   intro s hs
   exact DifferentiableAt.differentiableWithinAt
     (hasDerivAt_buchstabLaplace (Set.mem_Ioi.mp hs)).differentiableAt
-
 private theorem integrableOn_buchstabShift_mul_exp {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
       buchstabFunction (u - 1) * Real.exp (-s * u)) (Set.Ioi 2) := by
@@ -2912,7 +1934,6 @@ private theorem integrableOn_buchstabShift_mul_exp {s : ℝ} (hs : 0 < s) :
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
     exact mul_le_of_le_one_left (Real.exp_pos _).le
       (abs_buchstabFunction_le_one hu1)
-
 private theorem integrableOn_mul_buchstab_mul_exp_deriv {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
       (u * buchstabFunction u) * (-s * Real.exp (-s * u))) (Set.Ioi 2) := by
@@ -2926,7 +1947,6 @@ private theorem integrableOn_mul_buchstab_mul_exp_deriv {s : ℝ} (hs : 0 < s) :
     intro u hu
     ring
   exact hcongr.mono_set (Set.Ioi_subset_Ioi (by norm_num))
-
 theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
     (∫ u in Set.Ioi (2 : ℝ),
       (u * buchstabFunction u) * Real.exp (-s * u)) =
@@ -3018,7 +2038,6 @@ theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
   calc
     A = (E + B) / s := (eq_div_iff hs0).2 (by simpa [mul_comm] using hAB)
     _ = E / s + (1 / s) * B := by field_simp [hs0]
-
 theorem integral_buchstabShift_mul_exp_Ioi_two {s : ℝ} :
     (∫ u in Set.Ioi (2 : ℝ),
       buchstabFunction (u - 1) * Real.exp (-s * u)) =
@@ -3055,7 +2074,6 @@ theorem integral_buchstabShift_mul_exp_Ioi_two {s : ℝ} :
     _ = Real.exp (-s) * buchstabLaplace s := by
       rw [integral_const_mul]
       rfl
-
 theorem integral_mul_buchstab_mul_exp_Ioi_one {s : ℝ} (hs : 0 < s) :
     (∫ u in Set.Ioi (1 : ℝ),
       (u * buchstabFunction u) * Real.exp (-s * u)) =
@@ -3100,14 +2118,12 @@ theorem integral_mul_buchstab_mul_exp_Ioi_one {s : ℝ} (hs : 0 < s) :
   have hs0 : s ≠ 0 := hs.ne'
   field_simp [hs0] at hexpSplit hsplit ⊢
   nlinarith [hsplit, hexpSplit]
-
 theorem buchstabLaplace_nonneg {s : ℝ} : 0 ≤ buchstabLaplace s := by
   apply setIntegral_nonneg measurableSet_Ioi
   intro u hu
   exact mul_nonneg
     (buchstabFunction_nonneg (Set.mem_Ioi.mp hu).le)
     (Real.exp_pos _).le
-
 theorem buchstabLaplace_ode {s : ℝ} (hs : 0 < s) :
     s * deriv buchstabLaplace s +
       Real.exp (-s) * (1 + buchstabLaplace s) = 0 := by
@@ -3117,7 +2133,6 @@ theorem buchstabLaplace_ode {s : ℝ} (hs : 0 < s) :
   rw [hd, htotal]
   field_simp [hs.ne']
   ring
-
 theorem tendsto_buchstabLaplace_atTop :
     Tendsto buchstabLaplace atTop (nhds 0) := by
   apply squeeze_zero' (g := fun s : ℝ ↦ Real.exp (-s))
@@ -3142,7 +2157,6 @@ theorem tendsto_buchstabLaplace_atTop :
     rw [heval] at hle
     exact hle.trans (div_le_self (Real.exp_pos _).le hs1)
   · exact Real.tendsto_exp_neg_atTop_nhds_zero
-
 theorem one_add_buchstabLaplace_eq_exponentialIntegral {s : ℝ} (hs : 0 < s) :
     1 + buchstabLaplace s = Real.exp
       (∫ t in Set.Ioi s, Real.exp (-t) / t) := by
@@ -3150,7 +2164,6 @@ theorem one_add_buchstabLaplace_eq_exponentialIntegral {s : ℝ} (hs : 0 < s) :
     (fun x hx ↦ by linarith [buchstabLaplace_nonneg (s := x)])
     (fun x hx ↦ buchstabLaplace_ode hx)
     tendsto_buchstabLaplace_atTop s hs
-
 theorem buchstabLimit_eq_exp_neg_eulerMascheroniConstant :
     buchstabLimit = Real.exp (-Real.eulerMascheroniConstant) := by
   let l := nhdsWithin (0 : ℝ) (Set.Ioi 0)
@@ -3173,43 +2186,14 @@ theorem buchstabLimit_eq_exp_neg_eulerMascheroniConstant :
     filter_upwards [self_mem_nhdsWithin] with s hs
     rw [one_add_buchstabLaplace_eq_exponentialIntegral hs]
   exact tendsto_nhds_unique hleft hright
-
-theorem abs_buchstabFunction_sub_exp_neg_eulerMascheroni_le {u : ℝ}
-    (hu : 3 < u) :
-    |buchstabFunction u - Real.exp (-Real.eulerMascheroniConstant)| ≤
-      2 / (u - 1) := by
-  rw [← buchstabLimit_eq_exp_neg_eulerMascheroniConstant]
-  exact abs_buchstabFunction_sub_limit_le_two_div_sub_one hu
-
-theorem integrableOn_buchstabFunction_sub_exp_neg_eulerMascheroni_div :
-    IntegrableOn (fun u : ℝ ↦
-      (buchstabFunction u - Real.exp (-Real.eulerMascheroniConstant)) / u)
-      (Set.Ioi 3) := by
-  rw [← buchstabLimit_eq_exp_neg_eulerMascheroniConstant]
-  exact integrableOn_buchstabFunction_sub_limit_div
-
-theorem tendsto_mul_buchstabLaplace_zero_right :
-    Tendsto (fun s : ℝ ↦ s * buchstabLaplace s)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds buchstabLimit) := by
-  exact laplace_final_value_of_tendsto buchstabFunction buchstabLimit 1
-    measurable_buchstabFunction (by norm_num)
-    (fun u hu ↦ abs_buchstabFunction_le_one hu)
-    tendsto_buchstabFunction_atTop
-
 end
-
 end ErdosAverageCertificates
-
 end
-
 section
-
 namespace NumberTheoryLean.BuchstabBridge
-
 open MeasureTheory Filter
 open scoped Topology
 open LinearSieveFunctions
-
 theorem plus_eq_buchstabAux {s : ℝ} (hs : 1 ≤ s) :
     plus (s - 1) = ErdosAverageCertificates.buchstabAux s := by
   apply DelayUniqueness.shifted_unique 1 (fun u => plus (u - 1)) ErdosAverageCertificates.buchstabAux
@@ -3228,12 +2212,10 @@ theorem plus_eq_buchstabAux {s : ℝ} (hs : 1 ≤ s) :
     rw [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] at ht
     exact ErdosAverageCertificates.buchstabFunction_eq_aux_div ht.1
   · exact hs
-
 theorem plus_div_eq_buchstabFunction {s : ℝ} (hs : 1 ≤ s) :
     plus (s - 1) / s = ErdosAverageCertificates.buchstabFunction s := by
   rw [plus_eq_buchstabAux hs]
   exact (ErdosAverageCertificates.buchstabFunction_eq_aux_div hs).symm
-
 theorem pair_sum_eq_buchstab (A : ℝ) {s : ℝ} (hs : 1 ≤ s) :
     F A s + f A s = A * ErdosAverageCertificates.buchstabFunction s := by
   rw [← plus_div_eq_buchstabFunction hs, f_eq_difference]
@@ -3241,23 +2223,18 @@ theorem pair_sum_eq_buchstab (A : ℝ) {s : ℝ} (hs : 1 ≤ s) :
   have hs0 : s ≠ 0 := by linarith
   field_simp
   ring
-
 noncomputable def sieveA : ℝ := 2 * Real.exp Real.eulerMascheroniConstant
-
 theorem sieveA_pos : 0 < sieveA := by unfold sieveA; positivity
-
 theorem sieveA_gt_two : 2 < sieveA := by
   have hgamma : 0 < Real.eulerMascheroniConstant := by
     linarith [Real.one_half_lt_eulerMascheroniConstant]
   have hexp : 1 < Real.exp Real.eulerMascheroniConstant := Real.one_lt_exp_iff.mpr hgamma
   unfold sieveA
   linarith
-
 theorem sieveA_normalization : sieveA * Real.exp (-Real.eulerMascheroniConstant) = 2 := by
   unfold sieveA
   rw [mul_assoc, ← Real.exp_add]
   simp
-
 theorem normalized_pair_sum_tendsto_two :
     Tendsto (fun s : ℝ => F sieveA s + f sieveA s) atTop (𝓝 2) := by
   have hlim := ErdosAverageCertificates.tendsto_buchstabFunction_atTop.const_mul sieveA
@@ -3266,7 +2243,6 @@ theorem normalized_pair_sum_tendsto_two :
   apply hlim.congr'
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
   exact (pair_sum_eq_buchstab sieveA hs).symm
-
 theorem pair_gap_tendsto_zero (A : ℝ) :
     Tendsto (fun s : ℝ => F A s - f A s) atTop (𝓝 0) := by
   have hshift : Tendsto (fun s : ℝ => s - 1) atTop atTop := by
@@ -3280,69 +2256,43 @@ theorem pair_gap_tendsto_zero (A : ℝ) :
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
   rw [gap_identity A hs, div_eq_mul_inv]
   rfl
-
 theorem normalized_F_tendsto_one : Tendsto (F sieveA) atTop (𝓝 1) := by
   have hlim := (normalized_pair_sum_tendsto_two.add (pair_gap_tendsto_zero sieveA)).div_const 2
   norm_num at hlim
   apply hlim.congr
   intro s
   ring
-
 theorem normalized_f_tendsto_one : Tendsto (f sieveA) atTop (𝓝 1) := by
   have hlim := (normalized_pair_sum_tendsto_two.sub (pair_gap_tendsto_zero sieveA)).div_const 2
   norm_num at hlim
   apply hlim.congr
   intro s
   ring
-
 end NumberTheoryLean.BuchstabBridge
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 namespace NumberTheoryLean.NormalizedDeficits
-
 open Filter Set
 open scoped Topology
 open LinearSieveFunctions BuchstabBridge
-
 noncomputable def lowerDeficit (s : ℝ) : ℝ := 1 - f sieveA s
 noncomputable def upperDeficit (s : ℝ) : ℝ := F sieveA s - 1
 noncomputable def gap (s : ℝ) : ℝ := F sieveA s - f sieveA s
-
 theorem deficit_sum (s : ℝ) : lowerDeficit s + upperDeficit s = gap s := by
   unfold lowerDeficit upperDeficit gap
   ring
-
 theorem gap_eq_rho {s : ℝ} (hs : 1 ≤ s) : gap s = sieveA * Dickman.rho (s - 1) / s :=
   gap_identity sieveA hs
-
 theorem lowerDeficit_continuous : Continuous lowerDeficit :=
   continuous_const.sub (f_continuous sieveA)
-
 theorem upperDeficit_continuousOn : ContinuousOn upperDeficit (Ici 1) :=
   ((F_continuousOn sieveA).mono (by intro s hs; change 0 < s; exact lt_of_lt_of_le zero_lt_one hs)).sub continuousOn_const
-
-theorem gap_continuousOn : ContinuousOn gap (Ici 1) := by
-  have h := lowerDeficit_continuous.continuousOn.add upperDeficit_continuousOn
-  have heq : gap = fun s => lowerDeficit s + upperDeficit s := funext (fun s => (deficit_sum s).symm)
-  rw [heq]
-  exact h
-
 theorem gap_pos {s : ℝ} (hs : 1 ≤ s) : 0 < gap s :=
   LinearSieveFunctions.gap_pos sieveA_pos hs
-
 theorem lowerDeficit_mass_deriv {s : ℝ} (hs : 2 < s) :
     HasDerivAt (fun t => t * lowerDeficit t) (-upperDeficit (s - 1)) s := by
   convert! (hasDerivAt_id s).sub (mass_f_hasDerivAt sieveA hs) using 1
@@ -3351,7 +2301,6 @@ theorem lowerDeficit_mass_deriv {s : ℝ} (hs : 2 < s) :
     ring
   · simp only [upperDeficit]
     ring
-
 theorem upperDeficit_mass_deriv {s : ℝ} (hs : 2 < s) :
     HasDerivAt (fun t => t * upperDeficit t) (-lowerDeficit (s - 1)) s := by
   convert! (mass_F_hasDerivAt sieveA hs).sub (hasDerivAt_id s) using 1
@@ -3360,26 +2309,12 @@ theorem upperDeficit_mass_deriv {s : ℝ} (hs : 2 < s) :
     ring
   · simp only [lowerDeficit]
     ring
-
-theorem gap_mass_deriv {s : ℝ} (hs : 2 < s) :
-    HasDerivAt (fun t => t * gap t) (-gap (s - 1)) s := by
-  convert! (mass_F_hasDerivAt sieveA hs).sub (mass_f_hasDerivAt sieveA hs) using 1
-  · ext t
-    change t * (F sieveA t - f sieveA t) = t * F sieveA t - t * f sieveA t
-    ring
-  · simp only [gap]
-    ring
-
 theorem lowerDeficit_tendsto_zero : Tendsto lowerDeficit atTop (𝓝 0) := by
   convert! normalized_f_tendsto_one.const_sub 1 using 1
   simp
-
 theorem upperDeficit_tendsto_zero : Tendsto upperDeficit atTop (𝓝 0) := by
   convert! normalized_F_tendsto_one.sub_const 1 using 1
   simp
-
-theorem gap_tendsto_zero : Tendsto gap atTop (𝓝 0) := pair_gap_tendsto_zero sieveA
-
 theorem deficits_pos {s : ℝ} (hs : 1 ≤ s) : 0 < lowerDeficit s ∧ 0 < upperDeficit s := by
   apply PairedDeficitPositivity.paired_pos lowerDeficit_continuous.continuousOn
     upperDeficit_continuousOn ?_ ?_ ?_ (fun _ h => lowerDeficit_mass_deriv h)
@@ -3395,109 +2330,13 @@ theorem deficits_pos {s : ℝ} (hs : 1 ≤ s) : 0 < lowerDeficit s ∧ 0 < upper
   · intro t ht
     rw [deficit_sum]
     exact gap_pos ht
-
-theorem deficit_offsets_pos {δ : ℝ} (hhalf : δ < 1 / 2)
-    (hδA : δ * sieveA < 1) (hδA2 : δ * sieveA < sieveA - 2)
-    {s : ℝ} (hs : 1 ≤ s) :
-    0 < lowerDeficit s - δ * gap s ∧ 0 < upperDeficit s - δ * gap s := by
-  let a : ℝ → ℝ := fun t => lowerDeficit t - δ * gap t
-  let c : ℝ → ℝ := fun t => upperDeficit t - δ * gap t
-  have ha : ContinuousOn a (Ici 1) :=
-    lowerDeficit_continuous.continuousOn.sub (continuousOn_const.mul gap_continuousOn)
-  have hc : ContinuousOn c (Ici 1) :=
-    upperDeficit_continuousOn.sub (continuousOn_const.mul gap_continuousOn)
-  have hginit : ∀ t ∈ Icc 1 2, gap t = sieveA / t := by
-    intro t ht
-    simp only [gap, f_initial sieveA ht.2, sub_zero,
-      F_initial sieveA (s := t) (by linarith [ht.1]) (by linarith [ht.2])]
-  have hai : ∀ t ∈ Icc 1 2, 0 < a t := by
-    intro t ht
-    have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-    have hdiv : δ * sieveA / t < 1 := (div_lt_one ht0).mpr (lt_of_lt_of_le hδA ht.1)
-    dsimp [a, lowerDeficit]
-    rw [f_initial sieveA ht.2, hginit t ht]
-    have heq : δ * (sieveA / t) = δ * sieveA / t := by ring
-    rw [heq]
-    linarith
-  have hci : ∀ t ∈ Icc 1 2, 0 < c t := by
-    intro t ht
-    have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-    have hdiv : 0 < (sieveA - δ * sieveA - t) / t :=
-      div_pos (by linarith [ht.2]) ht0
-    dsimp [c, upperDeficit]
-    rw [F_initial sieveA ht0 (by linarith [ht.2]), hginit t ht]
-    convert! hdiv using 1
-    field_simp
-    ring
-  have hsum : ∀ t, 1 ≤ t → 0 < a t + c t := by
-    intro t ht
-    have heq : a t + c t = (1 - 2 * δ) * gap t := by
-      dsimp [a, c]
-      rw [← deficit_sum t]
-      ring
-    rw [heq]
-    exact mul_pos (by linarith) (gap_pos ht)
-  have hda : ∀ t, 2 < t → HasDerivAt (fun u => u * a u) (-c (t - 1)) t := by
-    intro t ht
-    convert! (lowerDeficit_mass_deriv ht).sub ((gap_mass_deriv ht).const_mul δ) using 1
-    · ext u
-      change u * (lowerDeficit u - δ * gap u) = u * lowerDeficit u - δ * (u * gap u)
-      ring
-    · dsimp [c]
-      ring
-  have hdc : ∀ t, 2 < t → HasDerivAt (fun u => u * c u) (-a (t - 1)) t := by
-    intro t ht
-    convert! (upperDeficit_mass_deriv ht).sub ((gap_mass_deriv ht).const_mul δ) using 1
-    · ext u
-      change u * (upperDeficit u - δ * gap u) = u * upperDeficit u - δ * (u * gap u)
-      ring
-    · dsimp [a]
-      ring
-  have hla : Tendsto a atTop (𝓝 0) := by
-    simpa only [mul_zero, sub_zero] using lowerDeficit_tendsto_zero.sub (gap_tendsto_zero.const_mul δ)
-  have hlc : Tendsto c atTop (𝓝 0) := by
-    simpa only [mul_zero, sub_zero] using upperDeficit_tendsto_zero.sub (gap_tendsto_zero.const_mul δ)
-  exact PairedDeficitPositivity.paired_pos ha hc hai hci hsum hda hdc hla hlc s hs
-
-theorem deficits_uniform_comparison : ∃ δ : ℝ, 0 < δ ∧ δ < 1 / 2 ∧
-    ∀ s : ℝ, 1 ≤ s →
-      δ * gap s < lowerDeficit s ∧ lowerDeficit s < (1 - δ) * gap s ∧
-      δ * gap s < upperDeficit s ∧ upperDeficit s < (1 - δ) * gap s := by
-  let δ : ℝ := min 1 (sieveA - 2) / (4 * sieveA)
-  have hδpos : 0 < δ := div_pos (lt_min zero_lt_one (sub_pos.mpr sieveA_gt_two))
-    (mul_pos (by norm_num) sieveA_pos)
-  have heq : δ * sieveA = min 1 (sieveA - 2) / 4 := by
-    dsimp [δ]
-    field_simp [ne_of_gt sieveA_pos]
-  have hδA : δ * sieveA < 1 := by rw [heq]; linarith [min_le_left (1 : ℝ) (sieveA - 2)]
-  have hδA2 : δ * sieveA < sieveA - 2 := by
-    rw [heq]
-    linarith [min_le_right (1 : ℝ) (sieveA - 2), sieveA_gt_two]
-  have hhalf : δ < 1 / 2 := by nlinarith [sieveA_gt_two]
-  refine ⟨δ, hδpos, hhalf, ?_⟩
-  intro s hs
-  obtain ⟨ha, hc⟩ := deficit_offsets_pos hhalf hδA hδA2 hs
-  have hsum := deficit_sum s
-  constructor
-  · linarith
-  constructor
-  · nlinarith
-  constructor
-  · linarith
-  · nlinarith
-
 end NumberTheoryLean.NormalizedDeficits
-
 end
-
 section
-
 namespace NumberTheoryLean.DeficitFutureIntegrals
-
 open Filter Set MeasureTheory
 open scoped Topology
 open LinearSieveFunctions BuchstabBridge NormalizedDeficits
-
 theorem future_integral_of_mass {a b : ℝ → ℝ} {base : ℝ} (hbase : 1 ≤ base)
     (ha : ContinuousOn a (Ioi 0))
     (hb : ∀ t, base - 1 < t → 0 ≤ b t)
@@ -3534,7 +2373,6 @@ theorem future_integral_of_mass {a b : ℝ → ℝ} {base : ℝ} (hbase : 1 ≤ 
   · exact integrable_neg_iff.mp hint
   · simp only [integral_neg, H, sub_add_cancel, zero_sub] at heq
     linarith
-
 theorem deficit_mass_bounds {s : ℝ} (hs : 1 ≤ s) :
     (0 ≤ s * lowerDeficit s ∧ s * lowerDeficit s ≤ sieveA * Dickman.rho (s - 1)) ∧
     (0 ≤ s * upperDeficit s ∧ s * upperDeficit s ≤ sieveA * Dickman.rho (s - 1)) := by
@@ -3550,21 +2388,6 @@ theorem deficit_mass_bounds {s : ℝ} (hs : 1 ≤ s) :
     mul_le_mul_of_nonneg_left (by linarith) hs0.le
   exact ⟨⟨mul_nonneg hs0.le ha.le, by simpa only [hg] using hbA⟩,
     ⟨mul_nonneg hs0.le hc.le, by simpa only [hg] using hbC⟩⟩
-
-theorem lowerDeficit_mass_tendsto_zero :
-    Tendsto (fun s => s * lowerDeficit s) atTop (𝓝 0) := by
-  have hshift : Tendsto (fun s : ℝ => s - 1) atTop atTop := by
-    apply tendsto_atTop.mpr
-    intro v
-    exact eventually_atTop.mpr ⟨v + 1, fun s hs => by linarith⟩
-  have hlim := (DickmanDecay.rho_tendsto_zero.comp hshift).const_mul sieveA
-  simp only [mul_zero] at hlim
-  apply squeeze_zero' ?_ ?_ hlim
-  · filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
-    exact (deficit_mass_bounds hs).1.1
-  · filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
-    exact (deficit_mass_bounds hs).1.2
-
 theorem upperDeficit_mass_tendsto_zero :
     Tendsto (fun s => s * upperDeficit s) atTop (𝓝 0) := by
   have hshift : Tendsto (fun s : ℝ => s - 1) atTop atTop := by
@@ -3578,7 +2401,6 @@ theorem upperDeficit_mass_tendsto_zero :
     exact (deficit_mass_bounds hs).2.1
   · filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
     exact (deficit_mass_bounds hs).2.2
-
 theorem upperDeficit_mass_deriv_of_one_lt {s : ℝ} (hs : 1 < s) :
     HasDerivAt (fun t => t * upperDeficit t) (-lowerDeficit (s - 1)) s := by
   by_cases hs2 : 2 < s
@@ -3591,416 +2413,27 @@ theorem upperDeficit_mass_deriv_of_one_lt {s : ℝ} (hs : 1 < s) :
     have h := ((hasDerivAt_const s sieveA).sub (hasDerivAt_id s)).congr_of_eventuallyEq heq
     convert! h using 1
     simp only [lowerDeficit, f_initial sieveA (s := s - 1) (by linarith), sub_zero, zero_sub]
-
 theorem lowerDeficit_nonneg (s : ℝ) : 0 ≤ lowerDeficit s := by
   by_cases hs : 1 ≤ s
   · exact (deficits_pos hs).1.le
   · simp only [lowerDeficit, f_initial sieveA (by linarith : s ≤ 2), sub_zero, zero_le_one]
-
-theorem lower_future_integral {s : ℝ} (hs : 2 ≤ s) :
-    IntegrableOn upperDeficit (Ioi (s - 1)) ∧
-      s * lowerDeficit s = ∫ t in Ioi (s - 1), upperDeficit t := by
-  exact future_integral_of_mass (a := lowerDeficit) (b := upperDeficit) (base := 2) (by norm_num)
-    lowerDeficit_continuous.continuousOn (fun t ht => (deficits_pos (s := t) (by linarith)).2.le)
-    (fun _ ht => lowerDeficit_mass_deriv ht) lowerDeficit_mass_tendsto_zero hs
-
 theorem upper_future_integral {s : ℝ} (hs : 1 ≤ s) :
     IntegrableOn lowerDeficit (Ioi (s - 1)) ∧
       s * upperDeficit s = ∫ t in Ioi (s - 1), lowerDeficit t := by
   exact future_integral_of_mass (a := upperDeficit) (b := lowerDeficit) (base := 1) le_rfl
     ((F_continuousOn sieveA).sub continuousOn_const) (fun t _ => lowerDeficit_nonneg t)
     (fun _ ht => upperDeficit_mass_deriv_of_one_lt ht) upperDeficit_mass_tendsto_zero hs
-
 end NumberTheoryLean.DeficitFutureIntegrals
-
 end
-
-section
-
-namespace NumberTheoryLean.DerivativeWeights
-
-open Filter Set MeasureTheory
-open scoped Topology
-open LinearSieveFunctions BuchstabBridge NormalizedDeficits DeficitFutureIntegrals
-
-noncomputable def evenInitial (s : ℝ) : ℝ :=
-  sieveA * (s / (s - 1) - Real.log (s - 1))
-
-noncomputable def phiEven (s : ℝ) : ℝ :=
-  if s ≤ 2 then evenInitial s else s * (lowerDeficit s + upperDeficit (s - 1))
-
-noncomputable def phiOdd (s : ℝ) : ℝ :=
-  if s ≤ 3 then sieveA else s * (upperDeficit s + lowerDeficit (s - 1))
-
-noncomputable def W (t : ℝ) : ℝ := (t + 1) / t ^ 2
-
-theorem phiOdd_initial {s : ℝ} (hs : s ≤ 3) : phiOdd s = sieveA := by
-  simp only [phiOdd, if_pos hs]
-
-theorem phiEven_initial {s : ℝ} (hs : s ≤ 2) : phiEven s = evenInitial s := by
-  simp only [phiEven, if_pos hs]
-
-theorem phiEven_eq_deficits {s : ℝ} (hs : 2 ≤ s) :
-    phiEven s = s * (lowerDeficit s + upperDeficit (s - 1)) := by
-  rcases eq_or_lt_of_le hs with h | h
-  · subst s
-    norm_num [phiEven, evenInitial, lowerDeficit, upperDeficit,
-      f_initial, F_initial sieveA (s := 1) (by norm_num) (by norm_num)]
-    ring
-  · exact if_neg (not_le_of_gt h)
-
-theorem phiOdd_eq_deficits {s : ℝ} (hs : 1 ≤ s) :
-    phiOdd s = s * (upperDeficit s + lowerDeficit (s - 1)) := by
-  by_cases hs3 : s ≤ 3
-  · rw [phiOdd_initial hs3]
-    simp only [upperDeficit, lowerDeficit, f_initial sieveA (s := s - 1) (by linarith),
-      F_initial sieveA (s := s) (by linarith) hs3]
-    field_simp
-    ring
-  · exact if_neg hs3
-
-theorem phiEven_explicit {s : ℝ} (hs : 1 < s) (hs4 : s ≤ 4) :
-    phiEven s = evenInitial s := by
-  by_cases hs2 : s ≤ 2
-  · exact phiEven_initial hs2
-  · rw [phiEven_eq_deficits (by linarith)]
-    unfold lowerDeficit upperDeficit evenInitial
-    rw [f_first_formula sieveA (by linarith) hs4,
-      F_initial sieveA (s := s - 1) (by linarith) (by linarith)]
-    field_simp
-    ring
-
-theorem hasDerivAt_of_mass {g : ℝ → ℝ} {s v : ℝ} (hs : s ≠ 0)
-    (hm : HasDerivAt (fun t => t * g t) v s) :
-    HasDerivAt g ((v - g s) / s) s := by
-  have heq : g =ᶠ[𝓝 s] (fun t => (t * g t) / t) := by
-    filter_upwards [eventually_ne_nhds hs] with t ht
-    field_simp
-  have h := (hm.div (hasDerivAt_id s) hs).congr_of_eventuallyEq heq
-  convert! h using 1
-  simp only [id_eq, mul_one]
-  field_simp
-
-theorem lowerDeficit_hasDerivAt {s : ℝ} (hs : 2 < s) :
-    HasDerivAt lowerDeficit (-phiEven s / s ^ 2) s := by
-  have h := hasDerivAt_of_mass (by linarith : s ≠ 0) (lowerDeficit_mass_deriv hs)
-  convert! h using 1
-  rw [phiEven_eq_deficits hs.le]
-  field_simp
-  ring
-
-theorem upperDeficit_hasDerivAt {s : ℝ} (hs : 1 < s) :
-    HasDerivAt upperDeficit (-phiOdd s / s ^ 2) s := by
-  have h := hasDerivAt_of_mass (by linarith : s ≠ 0) (upperDeficit_mass_deriv_of_one_lt hs)
-  convert! h using 1
-  rw [phiOdd_eq_deficits hs.le]
-  field_simp
-  ring
-
-theorem evenInitial_hasDerivAt {s : ℝ} (hs : 1 < s) :
-    HasDerivAt evenInitial (-s / (s - 1) ^ 2 * sieveA) s := by
-  have hn : s - 1 ≠ 0 := by linarith
-  have h := (((hasDerivAt_id s).div ((hasDerivAt_id s).sub_const 1) hn).sub
-    (((hasDerivAt_id s).sub_const 1).log hn)).const_mul sieveA
-  convert! h using 1
-  simp only [id_eq, one_mul, mul_one]
-  field_simp
-  ring
-
-theorem phiEven_hasDerivAt {s : ℝ} (hs : 1 < s) :
-    HasDerivAt phiEven (-s / (s - 1) ^ 2 * phiOdd (s - 1)) s := by
-  by_cases hs3 : s < 3
-  · have heq : phiEven =ᶠ[𝓝 s] evenInitial := by
-      filter_upwards [Ioo_mem_nhds hs hs3] with t ht
-      exact phiEven_explicit ht.1 (by linarith [ht.2])
-    rw [phiOdd_initial (s := s - 1) (by linarith)]
-    exact (evenInitial_hasDerivAt hs).congr_of_eventuallyEq heq
-  · have hs2 : 2 < s := by linarith
-    have hU := (upperDeficit_hasDerivAt (s := s - 1) (by linarith)).comp s
-      ((hasDerivAt_id s).sub_const 1)
-    have h := (hasDerivAt_id s).mul ((lowerDeficit_hasDerivAt hs2).add hU)
-    have heq : phiEven =ᶠ[𝓝 s] (fun t => t * (lowerDeficit t + upperDeficit (t - 1))) := by
-      filter_upwards [Ioi_mem_nhds hs2] with t ht
-      exact phiEven_eq_deficits ht.le
-    have hd := h.congr_of_eventuallyEq heq
-    convert! hd using 1
-    simp only [id_eq, Pi.add_apply, Function.comp_apply, one_mul, mul_one]
-    rw [phiEven_eq_deficits hs2.le]
-    field_simp
-    ring
-
-theorem phiOdd_hasDerivAt {s : ℝ} (hs : 3 < s) :
-    HasDerivAt phiOdd (-s / (s - 1) ^ 2 * phiEven (s - 1)) s := by
-  have hA := (lowerDeficit_hasDerivAt (s := s - 1) (by linarith)).comp s
-    ((hasDerivAt_id s).sub_const 1)
-  have h := (hasDerivAt_id s).mul ((upperDeficit_hasDerivAt (by linarith : 1 < s)).add hA)
-  have heq : phiOdd =ᶠ[𝓝 s] (fun t => t * (upperDeficit t + lowerDeficit (t - 1))) := by
-    filter_upwards [Ioi_mem_nhds (show 1 < s by linarith)] with t ht
-    exact phiOdd_eq_deficits ht.le
-  have hd := h.congr_of_eventuallyEq heq
-  convert! hd using 1
-  simp only [id_eq, Pi.add_apply, Function.comp_apply, one_mul, mul_one]
-  rw [phiOdd_eq_deficits (by linarith)]
-  field_simp
-  ring
-
-theorem phiEven_pos {s : ℝ} (hs : 1 < s) : 0 < phiEven s := by
-  by_cases hs2 : 2 ≤ s
-  · rw [phiEven_eq_deficits hs2]
-    exact mul_pos (by linarith) (add_pos (deficits_pos (by linarith)).1
-      (deficits_pos (s := s - 1) (by linarith)).2)
-  · rw [phiEven_initial (by linarith)]
-    unfold evenInitial
-    have hlog : Real.log (s - 1) < 0 := Real.log_neg (by linarith) (by linarith)
-    exact mul_pos sieveA_pos (sub_pos.mpr (lt_trans hlog (div_pos (by linarith) (by linarith))))
-
-theorem phiOdd_pos (s : ℝ) : 0 < phiOdd s := by
-  by_cases hs3 : s ≤ 3
-  · rw [phiOdd_initial hs3]
-    exact sieveA_pos
-  · rw [phiOdd_eq_deficits (by linarith)]
-    exact mul_pos (by linarith) (add_pos (deficits_pos (by linarith)).2
-      (deficits_pos (s := s - 1) (by linarith)).1)
-
-theorem phiEven_continuousAt {s : ℝ} (hs : 1 < s) : ContinuousAt phiEven s :=
-  (phiEven_hasDerivAt hs).continuousAt
-
-theorem phiOdd_continuous : Continuous phiOdd := by
-  apply continuous_iff_continuousAt.mpr
-  intro s
-  by_cases hs3 : s < 3
-  · have heq : phiOdd =ᶠ[𝓝 s] (fun _ => sieveA) := by
-      filter_upwards [Iio_mem_nhds hs3] with t ht
-      exact phiOdd_initial ht.le
-    exact continuousAt_const.congr_of_eventuallyEq heq
-  · have heq : phiOdd =ᶠ[𝓝 s] (fun t => t * (upperDeficit t + lowerDeficit (t - 1))) := by
-      filter_upwards [Ioi_mem_nhds (show 1 < s by linarith)] with t ht
-      exact phiOdd_eq_deficits ht.le
-    have hcU : ContinuousAt upperDeficit s :=
-      (F_continuousAt sieveA (by linarith)).sub continuousAt_const
-    have hcA : ContinuousAt (fun t => lowerDeficit (t - 1)) s :=
-      (lowerDeficit_continuous.comp (continuous_id.sub continuous_const)).continuousAt
-    exact (continuousAt_id.mul (hcU.add hcA)).congr_of_eventuallyEq heq
-
-theorem f_hasDerivAt {s : ℝ} (hs : 2 < s) :
-    HasDerivAt (f sieveA) (phiEven s / s ^ 2) s := by
-  convert! (lowerDeficit_hasDerivAt hs).const_sub 1 using 1
-  · ext t
-    change f sieveA t = 1 - (1 - f sieveA t)
-    ring
-  · ring
-
-theorem F_hasDerivAt {s : ℝ} (hs : 0 < s) :
-    HasDerivAt (F sieveA) (-phiOdd s / s ^ 2) s := by
-  by_cases hs1 : 1 < s
-  · convert! (upperDeficit_hasDerivAt hs1).add_const 1 using 1
-    ext t
-    change F sieveA t = (F sieveA t - 1) + 1
-    ring
-  · have heq : F sieveA =ᶠ[𝓝 s] (fun t => sieveA / t) := by
-      filter_upwards [Ioo_mem_nhds hs (show s < 3 by linarith)] with t ht
-      exact F_initial sieveA ht.1 ht.2.le
-    have hd := ((hasDerivAt_const s sieveA).div (hasDerivAt_id s) (ne_of_gt hs)).congr_of_eventuallyEq heq
-    convert! hd using 1
-    rw [phiOdd_initial (by linarith)]
-    simp only [id_eq, zero_mul, zero_sub, mul_one]
-
-theorem startingExtension_hasDerivAt {s : ℝ} (hs : 1 < s) :
-    HasDerivAt (startingExtension sieveA) (evenInitial s / s ^ 2) s := by
-  have hn : s - 1 ≠ 0 := by linarith
-  have hd := ((((hasDerivAt_id s).sub_const 1).log hn).const_mul sieveA).div
-    (hasDerivAt_id s) (by linarith : s ≠ 0)
-  convert! hd using 1
-  simp only [evenInitial, id_eq, mul_one]
-  field_simp
-
-theorem f_right_derivative_two :
-    HasDerivWithinAt (f sieveA) (phiEven 2 / 2 ^ 2) (Ici 2) 2 := by
-  rw [phiEven_initial le_rfl]
-  apply (startingExtension_hasDerivAt (s := 2) (by norm_num)).hasDerivWithinAt.congr_of_eventuallyEq_of_mem
-  · filter_upwards [self_mem_nhdsWithin,
-      (nhdsWithin_le_nhds (Iio_mem_nhds (show (2 : ℝ) < 4 by norm_num)))] with t ht ht4
-    exact (startingExtension_eq_f sieveA ht ht4.le).symm
-  · exact self_mem_Ici
-
-theorem phiEven_eq_deriv {s : ℝ} (hs : 2 < s) :
-    phiEven s = s ^ 2 * deriv (f sieveA) s := by
-  rw [(f_hasDerivAt hs).deriv]
-  field_simp
-
-theorem phiOdd_eq_deriv {s : ℝ} (hs : 0 < s) :
-    phiOdd s = -s ^ 2 * deriv (F sieveA) s := by
-  rw [(F_hasDerivAt hs).deriv]
-  field_simp
-
-theorem phiEven_eq_right_deriv_two :
-    phiEven 2 = 2 ^ 2 * derivWithin (f sieveA) (Ici 2) 2 := by
-  rw [f_right_derivative_two.derivWithin (uniqueDiffWithinAt_Ici (2 : ℝ))]
-  ring
-
-theorem phiEven_strictAntiOn : StrictAntiOn phiEven (Ioi 1) := by
-  apply strictAntiOn_of_deriv_neg (convex_Ioi 1)
-  · intro s hs
-    exact (phiEven_continuousAt hs).continuousWithinAt
-  · intro s hs
-    rw [interior_Ioi] at hs
-    change 1 < s at hs
-    rw [(phiEven_hasDerivAt hs).deriv]
-    exact mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos (by linarith)
-      (sq_pos_of_pos (by linarith))) (phiOdd_pos _)
-
-theorem phiOdd_antitone : Antitone phiOdd := by
-  have htail : AntitoneOn phiOdd (Ici 3) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici 3) phiOdd_continuous.continuousOn
-    · intro s hs
-      rw [interior_Ici] at hs
-      exact (phiOdd_hasDerivAt hs).differentiableAt.differentiableWithinAt
-    · intro s hs
-      rw [interior_Ici] at hs
-      change 3 < s at hs
-      rw [(phiOdd_hasDerivAt hs).deriv]
-      exact mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg (by linarith) (sq_nonneg _))
-        (phiEven_pos (by linarith)).le
-  intro x y hxy
-  by_cases hy : y ≤ 3
-  · rw [phiOdd_initial hy, phiOdd_initial (le_trans hxy hy)]
-  · by_cases hx : x ≤ 3
-    · rw [phiOdd_initial hx, ← phiOdd_initial (s := 3) le_rfl]
-      exact htail (by simp) (le_of_not_ge hy) (le_of_not_ge hy)
-    · exact htail (le_of_not_ge hx) (le_of_not_ge hy) hxy
-
-end NumberTheoryLean.DerivativeWeights
-
-end
-
-section
-
-namespace NumberTheoryLean.WeightFutureIntegrals
-
-open Filter Set MeasureTheory
-open scoped Topology
-open NormalizedDeficits DeficitFutureIntegrals DerivativeWeights
-
-theorem phiEven_tendsto_zero : Tendsto phiEven atTop (𝓝 0) := by
-  have hshift : Tendsto (fun s : ℝ => s - 1) atTop atTop := by
-    apply tendsto_atTop.mpr
-    intro v
-    exact eventually_atTop.mpr ⟨v + 1, fun s hs => by linarith⟩
-  have hl := lowerDeficit_mass_tendsto_zero.add
-    ((upperDeficit_mass_tendsto_zero.comp hshift).add (upperDeficit_tendsto_zero.comp hshift))
-  simp only [add_zero] at hl
-  apply hl.congr'
-  filter_upwards [eventually_ge_atTop (2 : ℝ)] with s hs
-  rw [phiEven_eq_deficits hs]
-  simp only [Function.comp_apply]
-  ring
-
-theorem phiOdd_tendsto_zero : Tendsto phiOdd atTop (𝓝 0) := by
-  have hshift : Tendsto (fun s : ℝ => s - 1) atTop atTop := by
-    apply tendsto_atTop.mpr
-    intro v
-    exact eventually_atTop.mpr ⟨v + 1, fun s hs => by linarith⟩
-  have hl := upperDeficit_mass_tendsto_zero.add
-    ((lowerDeficit_mass_tendsto_zero.comp hshift).add (lowerDeficit_tendsto_zero.comp hshift))
-  simp only [add_zero] at hl
-  apply hl.congr'
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs
-  rw [phiOdd_eq_deficits hs]
-  simp only [Function.comp_apply]
-  ring
-
-theorem W_pos {t : ℝ} (ht : 0 < t) : 0 < W t := by
-  unfold W
-  positivity
-
-theorem future_integral_of_shifted_deriv {P B : ℝ → ℝ} {s : ℝ}
-    (hc : ContinuousAt P s)
-    (hd : ∀ t, s < t → HasDerivAt P (-B (t - 1)) t)
-    (hb : ∀ t, s - 1 < t → 0 ≤ B t)
-    (hl : Tendsto P atTop (𝓝 0)) :
-    IntegrableOn B (Ioi (s - 1)) ∧ P s = ∫ t in Ioi (s - 1), B t := by
-  let H : ℝ → ℝ := fun t => P (t + 1)
-  have hc' : ContinuousWithinAt H (Ici (s - 1)) (s - 1) := by
-    have hcs : ContinuousAt P ((s - 1) + 1) := by simpa only [sub_add_cancel] using hc
-    exact (hcs.comp (f := fun t : ℝ => t + 1) (x := s - 1)
-      (continuous_id.add continuous_const).continuousAt).continuousWithinAt
-  have hder : ∀ t ∈ Ioi (s - 1), HasDerivAt H (-B t) t := by
-    intro t ht
-    have h := (hd (t + 1) (by change s - 1 < t at ht; linarith)).comp t
-      ((hasDerivAt_id t).add_const 1)
-    convert! h using 1
-    simp
-  have hn : ∀ t ∈ Ioi (s - 1), -B t ≤ 0 := fun t ht => neg_nonpos.mpr (hb t ht)
-  have hshift : Tendsto (fun t : ℝ => t + 1) atTop atTop := by
-    apply tendsto_atTop.mpr
-    intro v
-    exact eventually_atTop.mpr ⟨v - 1, fun t ht => by linarith⟩
-  have hlim : Tendsto H atTop (𝓝 0) := hl.comp hshift
-  have hint := integrableOn_Ioi_deriv_of_nonpos hc' hder hn hlim
-  have heq := integral_Ioi_of_hasDerivAt_of_nonpos hc' hder hn hlim
-  constructor
-  · exact integrable_neg_iff.mp hint
-  · simp only [integral_neg, H, sub_add_cancel, zero_sub] at heq
-    linarith
-
-theorem phiEven_future_integral {s : ℝ} (hs : 1 < s) :
-    IntegrableOn (fun t => W t * phiOdd t) (Ioi (s - 1)) ∧
-      phiEven s = ∫ t in Ioi (s - 1), W t * phiOdd t := by
-  apply future_integral_of_shifted_deriv (phiEven_continuousAt hs) ?_ ?_ phiEven_tendsto_zero
-  · intro t ht
-    convert! phiEven_hasDerivAt (lt_trans hs ht) using 1
-    simp only [W, sub_add_cancel]
-    ring
-  · intro t ht
-    exact (mul_pos (W_pos (by linarith)) (phiOdd_pos t)).le
-
-theorem phiOdd_future_integral (s : ℝ) :
-    IntegrableOn (fun t => W t * phiEven t) (Ioi (max 2 (s - 1))) ∧
-      phiOdd s = ∫ t in Ioi (max 2 (s - 1)), W t * phiEven t := by
-  have hc := phiOdd_continuous.continuousAt (x := max 3 s)
-  have hder : ∀ t, max 3 s < t →
-      HasDerivAt phiOdd (-(W (t - 1) * phiEven (t - 1))) t := by
-    intro t ht
-    convert! phiOdd_hasDerivAt (lt_of_le_of_lt (le_max_left _ _) ht) using 1
-    simp only [W, sub_add_cancel]
-    ring
-  have hn : ∀ t, max 3 s - 1 < t → 0 ≤ W t * phiEven t := by
-    intro t ht
-    have ht1 : 1 < t := by linarith [le_max_left (3 : ℝ) s]
-    exact (mul_pos (W_pos (by linarith)) (phiEven_pos ht1)).le
-  have h := future_integral_of_shifted_deriv hc hder hn phiOdd_tendsto_zero
-  have hmax : max 3 s - 1 = max 2 (s - 1) := by
-    by_cases hs : s ≤ 3
-    · rw [max_eq_left hs, max_eq_left (by linarith)]
-      norm_num
-    · rw [max_eq_right (le_of_not_ge hs), max_eq_right (by linarith)]
-  have heq : phiOdd (max 3 s) = phiOdd s := by
-    by_cases hs : s ≤ 3
-    · rw [max_eq_left hs, phiOdd_initial le_rfl, phiOdd_initial hs]
-    · rw [max_eq_right (le_of_not_ge hs)]
-  simpa only [hmax, heq] using h
-
-end NumberTheoryLean.WeightFutureIntegrals
-
-end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Set Filter MeasureTheory
 open scoped Topology
 namespace Erdos970Dependency.StandardBoundary
 open NumberTheoryLean.Dickman NumberTheoryLean.DickmanDecay
-
 theorem rho_exp_bound {x : ℝ} (hx : 0 ≤ x) : rho x ≤ Real.exp 2 * Real.exp (-x) := by
   have hle (y : ℝ) (hy : 0 ≤ y) : rho y ≤ 1 := by
     simpa only [rho_initial (by norm_num : (0:ℝ) ≤ 1)] using rho_antitone hy
@@ -4014,7 +2447,6 @@ theorem rho_exp_bound {x : ℝ} (hx : 0 ≤ x) : rho x ≤ Real.exp 2 * Real.exp
   · apply (hle x hx).trans
     rw [← Real.exp_add]
     exact Real.one_le_exp (by linarith)
-
 theorem rho_moment_integrable (n : ℕ) :
     IntegrableOn (fun x : ℝ => x^n*rho x) (Ioi 0) := by
   have hg : IntegrableOn (fun x : ℝ => x^n*Real.exp (-x)) (Ioi 0) := by
@@ -4030,7 +2462,6 @@ theorem rho_moment_integrable (n : ℕ) :
   calc
     _ ≤ x^n*(Real.exp 2*Real.exp (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx0) (pow_nonneg hx0 n)
     _ = Real.exp 2*(x^n*Real.exp (-x)) := by ring
-
 theorem rho_moment_tendsto_zero (n : ℕ) :
     Tendsto (fun x : ℝ => x^n*rho x) atTop (𝓝 0) := by
   have hl := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero n).const_mul (Real.exp 2)
@@ -4042,7 +2473,6 @@ theorem rho_moment_tendsto_zero (n : ℕ) :
     calc
       _ ≤ x^n*(Real.exp 2*Real.exp (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx) (pow_nonneg hx n)
       _ = Real.exp 2*(x^n*Real.exp (-x)) := by ring
-
 theorem halfline_shift (a b : ℝ) (g : ℝ → ℝ) :
     ((∫ x in Ioi (a+b),g x) = ∫ x in Ioi a,g (x+b)) ∧
     (IntegrableOn g (Ioi (a+b)) ↔ IntegrableOn (fun x => g (x+b)) (Ioi a)) := by
@@ -4059,18 +2489,13 @@ theorem halfline_shift (a b : ℝ) (g : ℝ → ℝ) :
     simpa only [him,abs_one,one_smul] using h
   · have h := integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi hd hinj g
     simpa only [him,abs_one,one_smul] using h
-
 end Erdos970Dependency.StandardBoundary
-
 end
-
 section
-
 open Set Filter MeasureTheory
 open scoped Topology
 namespace Erdos970Dependency.StandardBoundary
 open NumberTheoryLean.Dickman NumberTheoryLean.DickmanDecay
-
 theorem rho_quotient_integral :
     IntegrableOn (fun y : ℝ => rho y/(y+1)) (Ioi 0) ∧
     (∫ y in Ioi 0,rho y/(y+1)) = 1 := by
@@ -4089,7 +2514,6 @@ theorem rho_quotient_integral :
   refine ⟨integrable_neg_iff.mp hi,?_⟩
   simp only [integral_neg,zero_add,rho_initial le_rfl,zero_sub] at he
   linarith
-
 theorem rho_first_moment :
     (∫ y in Ioi 0,y*rho y) = ∫ y in Ioi 0,rho y := by
   have h0 : IntegrableOn rho (Ioi 0) := by simpa only [pow_zero,one_mul] using rho_moment_integrable 0
@@ -4142,7 +2566,6 @@ theorem rho_first_moment :
   have hsplit := intervalIntegral.integral_Ioi_sub_Ioi h1 (by norm_num : (0:ℝ) ≤ 1)
   rw [hunit] at hsplit
   linarith
-
 theorem rho_quadratic_quotient :
     IntegrableOn (fun y : ℝ => y^2*rho y/(y+1)) (Ioi 0) ∧
     (∫ y in Ioi 0,y^2*rho y/(y+1)) = 1 := by
@@ -4160,29 +2583,18 @@ theorem rho_quadratic_quotient :
     integral_add hs rho_quotient_integral.1,integral_sub h1 h0,
     rho_first_moment,rho_quotient_integral.2]
   ring
-
 end Erdos970Dependency.StandardBoundary
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Set MeasureTheory
 namespace Erdos970Dependency.StandardBoundary
 open NumberTheoryLean.LinearSieveFunctions NumberTheoryLean.BuchstabBridge
 open NumberTheoryLean.NormalizedDeficits NumberTheoryLean.DeficitFutureIntegrals
 open NumberTheoryLean.Dickman
-
 theorem lower_deficit_total :
     IntegrableOn lowerDeficit (Ioi 0) ∧ (∫ t in Ioi 0,lowerDeficit t)=sieveA-1 := by
   have h := upper_future_integral (s := 1) le_rfl
@@ -4190,7 +2602,6 @@ theorem lower_deficit_total :
   refine ⟨h.1,?_⟩
   rw [← h.2]
   simp only [upperDeficit,F_initial sieveA (by norm_num : (0:ℝ)<1) (by norm_num : (1:ℝ)≤3),div_one]
-
 theorem lower_deficit_shift_tail :
     IntegrableOn (fun y : ℝ => lowerDeficit (y+1)) (Ioi 1) ∧
     (∫ y in Ioi 1,lowerDeficit (y+1))=sieveA-3 := by
@@ -4210,7 +2621,6 @@ theorem lower_deficit_shift_tail :
   have hsplit := intervalIntegral.integral_Ioi_sub_Ioi lower_deficit_total.1 (by norm_num : (0:ℝ)≤2)
   rw [hu,lower_deficit_total.2] at hsplit
   linarith
-
 theorem shifted_deficit_moments_integrable :
     IntegrableOn (fun y : ℝ => y^2*lowerDeficit (y+1)) (Ioi 0) ∧
     IntegrableOn (fun y : ℝ => y^2*upperDeficit (y+1)) (Ioi 0) := by
@@ -4243,7 +2653,6 @@ theorem shifted_deficit_moments_integrable :
     change 1 ≤ y+1
     change 0 < y at hy
     linarith
-
 theorem shifted_deficit_moment_sum :
     (∫ y in Ioi 0,y^2*lowerDeficit (y+1))+
       (∫ y in Ioi 0,y^2*upperDeficit (y+1))=sieveA := by
@@ -4255,48 +2664,20 @@ theorem shifted_deficit_moment_sum :
     rw [← mul_add,deficit_sum,gap_eq_rho (by change 0 < y at hy; linarith : 1 ≤ y+1),add_sub_cancel_right]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi heq,integral_const_mul,rho_quadratic_quotient.2,mul_one]
-
 end Erdos970Dependency.StandardBoundary
-
 end
-
 end Erdos970
-
 end OAI
-
-
-
 namespace OAI
-
 namespace Erdos970
-
 section
-
 open Set MeasureTheory
 namespace Erdos970Dependency.StandardBoundary
 open NumberTheoryLean.LinearSieveFunctions NumberTheoryLean.BuchstabBridge
 open NumberTheoryLean.NormalizedDeficits
-
 noncomputable def standardCoefficient : ℝ :=
   (∫ y in Ioi 1,(y^2-1)*(1-f sieveA (y+1)))-
     ∫ y in Ioi 0,y^2*(1-F sieveA (y+1))
-
-theorem standard_coefficient_integrable :
-    IntegrableOn (fun y : ℝ => (y^2-1)*(1-f sieveA (y+1))) (Ioi 1) ∧
-    IntegrableOn (fun y : ℝ => y^2*(1-F sieveA (y+1))) (Ioi 0) := by
-  have h2 := shifted_deficit_moments_integrable.1.mono_set (Ioi_subset_Ioi (by norm_num : (0:ℝ)≤1))
-  constructor
-  · apply (h2.sub lower_deficit_shift_tail.1).congr_fun _ measurableSet_Ioi
-    intro y _
-    change y^2*lowerDeficit (y+1)-lowerDeficit (y+1) = (y^2-1)*(1-f sieveA (y+1))
-    unfold lowerDeficit
-    ring
-  · apply shifted_deficit_moments_integrable.2.neg.congr_fun _ measurableSet_Ioi
-    intro y _
-    change -(y^2*upperDeficit (y+1))=y^2*(1-F sieveA (y+1))
-    unfold upperDeficit
-    ring
-
 theorem standard_coefficient_decomposition :
     standardCoefficient = sieveA-(1:ℝ)/3-(sieveA-3) := by
   have h2 := shifted_deficit_moments_integrable.1.mono_set (Ioi_subset_Ioi (by norm_num : (0:ℝ)≤1))
@@ -4330,25 +2711,17 @@ theorem standard_coefficient_decomposition :
   unfold standardCoefficient
   rw [he,ho,lower_deficit_shift_tail.2]
   linarith [shifted_deficit_moment_sum]
-
 theorem standard_coefficient_eq : standardCoefficient=(8:ℝ)/3 := by
   rw [standard_coefficient_decomposition]
   ring
-
 theorem literal_standard_coefficient :
     ((∫ y in Ioi 1,(y^2-1)*(1-f sieveA (y+1)))-
       ∫ y in Ioi 0,y^2*(1-F sieveA (y+1)))=(8:ℝ)/3 :=
   standard_coefficient_eq
-
 end Erdos970Dependency.StandardBoundary
-
 end
-
 end Erdos970
-
 end OAI
-
-
 open OAI.Erdos970.NumberTheoryLean.DelayConstruction in
 private theorem delay_rec_form (c : ℝ) (n : ℕ) :
   Nat.rec (motive := fun _ => ℝ → ℝ)
@@ -4360,7 +2733,6 @@ private theorem delay_rec_form (c : ℝ) (n : ℕ) :
     change (fun v => 1 + c * ∫ t in (1 : ℝ)..max 1 v, _ / max 1 t) = _
     rw [ih]
     rfl
-
 theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1.H1 := by
   dsimp only [OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1.H1]
   simp only [delay_rec_form]

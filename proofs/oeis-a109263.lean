@@ -54,17 +54,16 @@ set_option maxHeartbeats 2000000 in
 theorem ode (S A : PowerSeries ℚ) (hS : S ^ 2 = 1 - 4 * X)
     (hL : (-4 + 16 * X + 4 * X ^ 2) * A = (2 - 6 * X - 4 * X ^ 2) + (-2 + 2 * X) * S) :
     (2 * X + 2 * X ^ 2 + 2 * X ^ 3) * (A) + (-3 + 14 * X - 9 * X ^ 2 + 6 * X ^ 3) * (X * d⁄dX ℚ A) + (1 - 8 * X + 15 * X ^ 2 + 4 * X ^ 3) * (X * d⁄dX ℚ (X * d⁄dX ℚ A)) = -2 * X ^ 2 - 2 * X ^ 3 := by
-  have hdD : d⁄dX ℚ (1 - 4 * X : PowerSeries ℚ) = -4 := by
-      simp [nC, Derivation.leibniz]
+  have ⟨hdD, dP1, dU1, dV1⟩ :
+      d⁄dX ℚ (1 - 4 * X : PowerSeries ℚ) = -4 ∧
+      d⁄dX ℚ (-4 + 16 * X + 4 * X ^ 2 : PowerSeries ℚ) = 16 + 8 * X ∧
+      d⁄dX ℚ (2 - 6 * X - 4 * X ^ 2 : PowerSeries ℚ) = -6 - 8 * X ∧
+      d⁄dX ℚ (-2 + 2 * X : PowerSeries ℚ) = 2 := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;>
+      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
   have hS1 := sq_step S _ hS
   rw [hdD] at hS1
   have L0 := hL
-  have dP1 : d⁄dX ℚ (-4 + 16 * X + 4 * X ^ 2 : PowerSeries ℚ) = 16 + 8 * X := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have dU1 : d⁄dX ℚ (2 - 6 * X - 4 * X ^ 2 : PowerSeries ℚ) = -6 - 8 * X := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have dV1 : d⁄dX ℚ (-2 + 2 * X : PowerSeries ℚ) = 2 := by
-      simp [nC, Derivation.leibniz]
   have E1 := th_step _ _ _ _ _ L0
   simp only [dP1, dU1, dV1] at E1
   have L1 : (2 - 24 * X + 92 * X ^ 2 - 96 * X ^ 3 - 62 * X ^ 4 - 8 * X ^ 5) * (X * d⁄dX ℚ A) = (-X + 6 * X ^ 2 - 13 * X ^ 3 + 20 * X ^ 4) + (X - 15 * X ^ 3 + 2 * X ^ 4) * S := by
@@ -73,11 +72,11 @@ theorem ode (S A : PowerSeries ℚ) (hS : S ^ 2 = 1 - 4 * X)
       simp [nC]
     apply mul_left_cancel₀ hg
     linear_combination (-X + 8 * X ^ 2 - 15 * X ^ 3 - 4 * X ^ 4) * E1 + (-4 * X + 14 * X ^ 2 + 8 * X ^ 3) * L0 + (X - 5 * X ^ 2 + 3 * X ^ 3 + X ^ 4) * hS1
-  have dP2 : d⁄dX ℚ (2 - 24 * X + 92 * X ^ 2 - 96 * X ^ 3 - 62 * X ^ 4 - 8 * X ^ 5 : PowerSeries ℚ) = -24 + 184 * X - 288 * X ^ 2 - 248 * X ^ 3 - 40 * X ^ 4 := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have dU2 : d⁄dX ℚ (-X + 6 * X ^ 2 - 13 * X ^ 3 + 20 * X ^ 4 : PowerSeries ℚ) = -1 + 12 * X - 39 * X ^ 2 + 80 * X ^ 3 := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have dV2 : d⁄dX ℚ (X - 15 * X ^ 3 + 2 * X ^ 4 : PowerSeries ℚ) = 1 - 45 * X ^ 2 + 8 * X ^ 3 := by
+  have ⟨dP2, dU2, dV2⟩ :
+      d⁄dX ℚ (2 - 24 * X + 92 * X ^ 2 - 96 * X ^ 3 - 62 * X ^ 4 - 8 * X ^ 5 : PowerSeries ℚ) = -24 + 184 * X - 288 * X ^ 2 - 248 * X ^ 3 - 40 * X ^ 4 ∧
+      d⁄dX ℚ (-X + 6 * X ^ 2 - 13 * X ^ 3 + 20 * X ^ 4 : PowerSeries ℚ) = -1 + 12 * X - 39 * X ^ 2 + 80 * X ^ 3 ∧
+      d⁄dX ℚ (X - 15 * X ^ 3 + 2 * X ^ 4 : PowerSeries ℚ) = 1 - 45 * X ^ 2 + 8 * X ^ 3 := by
+    refine ⟨?_, ?_, ?_⟩ <;>
       simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
   have E2 := th_step _ _ _ _ _ L1
   simp only [dP2, dU2, dV2] at E2
@@ -87,11 +86,13 @@ theorem ode (S A : PowerSeries ℚ) (hS : S ^ 2 = 1 - 4 * X)
       simp [nC]
     apply mul_left_cancel₀ hg
     linear_combination (2 * X - 16 * X ^ 2 + 30 * X ^ 3 + 8 * X ^ 4) * E2 + (24 * X - 88 * X ^ 2 - 40 * X ^ 3) * L1 + (X ^ 2 - 4 * X ^ 3 - 16 * X ^ 4 + 62 * X ^ 5 + 7 * X ^ 6 - 2 * X ^ 7) * hS1
-  have key : (-4 + 80 * X - 628 * X ^ 2 + 2368 * X ^ 3 - 3980 * X ^ 4 + 1168 * X ^ 5 + 2500 * X ^ 6 + 736 * X ^ 7 + 64 * X ^ 8) * (((2 * X + 2 * X ^ 2 + 2 * X ^ 3) * (A) + (-3 + 14 * X - 9 * X ^ 2 + 6 * X ^ 3) * (X * d⁄dX ℚ A) + (1 - 8 * X + 15 * X ^ 2 + 4 * X ^ 3) * (X * d⁄dX ℚ (X * d⁄dX ℚ A))) - (-2 * X ^ 2 - 2 * X ^ 3)) = 0 := by
+  let R : PowerSeries ℚ := -4 + 80 * X - 628 * X ^ 2 + 2368 * X ^ 3 - 3980 * X ^ 4 + 1168 * X ^ 5 + 2500 * X ^ 6 + 736 * X ^ 7 + 64 * X ^ 8
+  have key : R * (((2 * X + 2 * X ^ 2 + 2 * X ^ 3) * (A) + (-3 + 14 * X - 9 * X ^ 2 + 6 * X ^ 3) * (X * d⁄dX ℚ A) + (1 - 8 * X + 15 * X ^ 2 + 4 * X ^ 3) * (X * d⁄dX ℚ (X * d⁄dX ℚ A))) - (-2 * X ^ 2 - 2 * X ^ 3)) = 0 := by
+    dsimp [R]
     linear_combination (2 * X - 30 * X ^ 2 + 158 * X ^ 3 - 308 * X ^ 4 + 46 * X ^ 5 + 98 * X ^ 6 + 594 * X ^ 7 + 272 * X ^ 8 + 32 * X ^ 9) * L0 + (6 - 76 * X + 332 * X ^ 2 - 552 * X ^ 3 + 254 * X ^ 4 - 108 * X ^ 5 - 48 * X ^ 6) * L1 + (-2 + 16 * X - 30 * X ^ 2 - 8 * X ^ 3) * L2
-  have hne : (-4 + 80 * X - 628 * X ^ 2 + 2368 * X ^ 3 - 3980 * X ^ 4 + 1168 * X ^ 5 + 2500 * X ^ 6 + 736 * X ^ 7 + 64 * X ^ 8 : PowerSeries ℚ) ≠ 0 := by
+  have hne : R ≠ 0 := by
     apply ne_of_coeff _ 0
-    simp [nC]
+    simp [R, nC]
   exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hne)
 
 end Pa109263

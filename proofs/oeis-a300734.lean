@@ -6,110 +6,34 @@ open PowerSeries
 
 namespace OMA.P_oeis_a300734
 
-open OMA.S_oeis_a300734
-
-private noncomputable def dPS (f : PowerSeries ℤ) : PowerSeries ℤ :=
-  derivative ℤ f
-
-private lemma coeff_dPS (m : ℕ) (f : PowerSeries ℤ) :
-    coeff m (dPS f) = coeff (m + 1) f * ((m + 1 : ℕ) : ℤ) := by
-  simpa [dPS] using coeff_derivative f m
-
-private lemma dPS_pow (f : PowerSeries ℤ) (e : ℕ) :
-    dPS (f ^ e) = (e : PowerSeries ℤ) * f ^ (e - 1) * dPS f := by
-  induction e with
-  | zero => simp [dPS]
-  | succ e ih =>
-    rw [pow_succ, show dPS (f ^ e * f) = dPS (f ^ e) * f + f ^ e * dPS f from by
-      simp [dPS, Derivation.leibniz, smul_eq_mul, mul_comm, add_comm]]
-    cases e with
-    | zero => simp [dPS]
-    | succ e' =>
-      rw [ih]
-      simp only [Nat.add_sub_cancel]
-      push_cast
-      rw [pow_succ]
-      ring
-
-private lemma dvd_mul_coeff_pow (B : PowerSeries ℤ) {e m : ℕ} (_he : 1 ≤ e) (hm : 1 ≤ m) :
-    (e : ℤ) ∣ (m : ℤ) * coeff m (B ^ e) := by
-  have hd := congrArg (coeff (m - 1)) (dPS_pow B e)
-  rw [coeff_dPS, show m - 1 + 1 = m by omega] at hd
-  have heC : (e : PowerSeries ℤ) = PowerSeries.C (e : ℤ) := by simp
-  rw [heC, mul_assoc, coeff_C_mul] at hd
-  refine ⟨coeff (m - 1) (B ^ (e - 1) * dPS B), ?_⟩
-  linarith
-
-private lemma coeff_pow_eq_zero_of_lt {g : PowerSeries ℤ}
-    (hg0 : constantCoeff g = 0) {d n : ℕ} (h : n < d) :
-    coeff n (g ^ d) = 0 := by
-  have hgX : g = PowerSeries.X * mk (fun p => coeff (p + 1) g) := by
-    ext k
-    rw [← pow_one PowerSeries.X, coeff_X_pow_mul']
-    cases k with
-    | zero => rw [if_neg (by omega), coeff_zero_eq_constantCoeff, hg0]
-    | succ p => rw [if_pos (by omega), Nat.add_sub_cancel, coeff_mk]
-  rw [hgX, mul_pow, coeff_X_pow_mul', if_neg (by omega)]
-
-private lemma coeff_subst_eq_sum {g : PowerSeries ℤ}
-    (hg0 : constantCoeff g = 0) (F : PowerSeries ℤ) (n : ℕ) :
-    coeff n (subst g F) =
-      ∑ d ∈ Finset.range (n + 1), coeff d F * coeff n (g ^ d) := by
-  have hg : HasSubst g := PowerSeries.HasSubst.of_constantCoeff_zero hg0
-  rw [coeff_subst' hg]
-  simp only [smul_eq_mul]
-  apply finsum_eq_sum_of_support_subset
-  intro d hd
-  simp only [Function.mem_support, ne_eq] at hd
-  simp only [Finset.mem_coe, Finset.mem_range]
-  by_contra hge
-  exact hd (by rw [coeff_pow_eq_zero_of_lt hg0 (by omega), mul_zero])
-
 private lemma dvd_mul_of_sq_sub {n k : ℕ} {a C : ℤ} (hkn : k < n)
-    (ha : ((k ^ 2 : ℕ) : ℤ) ∣ a)
-    (hC : ((n ^ 2 : ℕ) : ℤ) ∣ ((n - k : ℕ) : ℤ) * C) :
+    (ha : ((k ^ 2 : ℕ) : ℤ) ∣ a) (hC : ((n ^ 2 : ℕ) : ℤ) ∣ ((n - k : ℕ) : ℤ) * C) :
     ((n ^ 2 : ℕ) : ℤ) ∣ a * C := by
-  set M := n ^ 2
-  set m := n - k
-  have hm_pos : 0 < m := by omega
-  set d := Nat.gcd M m
-  have hd_pos : 0 < d := Nat.gcd_pos_of_pos_right M hm_pos
-  have hdM : d ∣ M := Nat.gcd_dvd_left M m
-  have hdm : d ∣ m := Nat.gcd_dvd_right M m
-  set M' := M / d
-  set m' := m / d
-  have hM_eq : M = d * M' := (Nat.mul_div_cancel' hdM).symm
-  have hm_eq : m = d * m' := (Nat.mul_div_cancel' hdm).symm
-  have hcop : Nat.Coprime M' m' := Nat.coprime_div_gcd_div_gcd hd_pos
-  have hd_dvd_k2 : d ∣ k ^ 2 := by
-    have hk2 : k ^ 2 = M - (n + k) * m := by
-      have h1 : (n + k) * (n - k) + k ^ 2 = n ^ 2 := by
-        zify [show k ≤ n by omega]; ring
-      dsimp only [M, m]; omega
-    rw [hk2]
-    exact Nat.dvd_sub hdM (dvd_mul_of_dvd_right hdm (n + k))
-  have hd_dvd_a : (d : ℤ) ∣ a := dvd_trans (Int.ofNat_dvd.mpr hd_dvd_k2) ha
-  have hM'_dvd_m'C : (M' : ℤ) ∣ (m' : ℤ) * C := by
+  set d := Nat.gcd (n ^ 2) (n - k)
+  have hd_pos : 0 < d := Nat.gcd_pos_of_pos_right _ (by omega)
+  have hdM := Nat.gcd_dvd_left (n ^ 2) (n - k)
+  have hdm := Nat.gcd_dvd_right (n ^ 2) (n - k)
+  have hd_k2 : (d : ℤ) ∣ a := dvd_trans (Int.ofNat_dvd.mpr (by
+    rw [show k ^ 2 = n ^ 2 - (n + k) * (n - k) by
+      have : (n + k) * (n - k) + k ^ 2 = n ^ 2 := by zify [hkn.le]; ring
+      omega]
+    exact Nat.dvd_sub hdM (dvd_mul_of_dvd_right hdm (n + k)))) ha
+  have hM'_C : ((n ^ 2 / d : ℕ) : ℤ) ∣ C := by
+    refine (Nat.isCoprime_iff_coprime.mpr (Nat.coprime_div_gcd_div_gcd hd_pos)).dvd_of_dvd_mul_left ?_
     obtain ⟨q, hq⟩ := hC
-    rw [hM_eq, hm_eq] at hq
-    push_cast at hq
-    have hd_ne : (d : ℤ) ≠ 0 := by positivity
-    have hmul : (d : ℤ) * ((m' : ℤ) * C) = (d : ℤ) * ((M' : ℤ) * q) := by linarith
-    exact ⟨q, mul_left_cancel₀ hd_ne hmul⟩
-  have hcop_int : IsCoprime (M' : ℤ) (m' : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
-  have hM'_dvd_C : (M' : ℤ) ∣ C := hcop_int.dvd_of_dvd_mul_left hM'_dvd_m'C
-  rw [hM_eq]
-  push_cast
-  exact mul_dvd_mul hd_dvd_a hM'_dvd_C
+    have hM : n ^ 2 = d * (n ^ 2 / d) := (Nat.mul_div_cancel' hdM).symm
+    have hm : n - k = d * ((n - k) / d) := (Nat.mul_div_cancel' hdm).symm
+    rw [hM, hm, Nat.cast_mul, Nat.cast_mul] at hq
+    exact ⟨q, mul_left_cancel₀ (by positivity : (d : ℤ) ≠ 0) (by linarith)⟩
+  rw [← Nat.mul_div_cancel' hdM, Nat.cast_mul]
+  exact mul_dvd_mul hd_k2 hM'_C
 
 theorem solution : type_of% @OMA.S_oeis_a300734.main := by
   intro A hA0 hA1 hEq
   let B : PowerSeries ℤ := Ring.inverse A
-  have hA_unit : IsUnit A := PowerSeries.isUnit_iff_constantCoeff.mpr (by rw [hA0]; exact isUnit_one)
-  have hAB : A * B = 1 := Ring.mul_inverse_cancel A hA_unit
   have hB0 : constantCoeff B = 1 := by
-    have h := congrArg constantCoeff hAB
-    rw [map_mul, hA0, one_mul, map_one] at h; exact h
+    have h := congrArg constantCoeff (Ring.mul_inverse_cancel A (isUnit_iff_constantCoeff.mpr (by rw [hA0]; exact isUnit_one)))
+    rwa [map_mul, hA0, one_mul, map_one] at h
   intro n hn
   induction n using Nat.strongRecOn with
   | ind n ih =>
@@ -117,38 +41,38 @@ theorem solution : type_of% @OMA.S_oeis_a300734.main := by
     · omega
     · simp [hA1]
     · set n := r + 2
-      have hn1 : 1 < n := by omega
-      have h0 := hEq n hn1
-      set g : PowerSeries ℤ := PowerSeries.X * B ^ (2 * n ^ 2)
-      have hg0 : constantCoeff g = 0 := by
-        dsimp only [g]; rw [map_mul, constantCoeff_X, zero_mul]
-      rw [coeff_subst_eq_sum hg0] at h0
+      have h0 := hEq n (by omega)
+      set g : PowerSeries ℤ := X * B ^ (2 * n ^ 2)
+      have hg0 : constantCoeff g = 0 := by dsimp only [g]; rw [map_mul, constantCoeff_X, zero_mul]
+      have hg : HasSubst g := HasSubst.of_constantCoeff_zero hg0
+      rw [coeff_subst' hg] at h0
+      simp only [smul_eq_mul] at h0
+      rw [show (∑ᶠ d, coeff d A * coeff n (g ^ d)) = ∑ d ∈ Finset.range (n + 1), coeff d A * coeff n (g ^ d) from
+        finsum_eq_sum_of_support_subset _ fun d hd => by
+          simp only [Function.mem_support, ne_eq, Finset.mem_coe, Finset.mem_range] at hd ⊢
+          by_contra hge
+          exact hd (by rw [show g ^ d = X ^ d * (B ^ (2 * n ^ 2)) ^ d from mul_pow _ _ _,
+            coeff_X_pow_mul', if_neg (by omega), mul_zero])] at h0
       rw [Finset.sum_range_succ, Finset.sum_range_succ'] at h0
-      have hterm0 : coeff 0 A * coeff n (g ^ 0) = 0 := by
-        rw [pow_zero, coeff_one, if_neg (by omega), mul_zero]
+      have hterm0 : coeff 0 A * coeff n (g ^ 0) = 0 := by rw [pow_zero, coeff_one, if_neg (by omega), mul_zero]
       have hterm_n : coeff n (g ^ n) = 1 := by
-        dsimp only [g]
-        rw [mul_pow, ← pow_mul, coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self,
-            coeff_zero_eq_constantCoeff, map_pow, hB0, one_pow]
+        simp only [g, mul_pow, ← pow_mul, coeff_X_pow_mul', le_rfl, ↓reduceIte, Nat.sub_self,
+          coeff_zero_eq_constantCoeff, map_pow, hB0, one_pow]
       rw [hterm0, add_zero, hterm_n, mul_one] at h0
-      have ha_eq : coeff n A =
-          - ∑ j ∈ Finset.range (n - 1), coeff (j + 1) A * coeff n (g ^ (j + 1)) := by
-        have hsub : n - 1 = r + 1 := by omega
-        rw [hsub]; linarith
-      rw [ha_eq, dvd_neg]
+      rw [show coeff n A = - ∑ j ∈ Finset.range (r + 1), coeff (j + 1) A * coeff n (g ^ (j + 1)) by linarith, dvd_neg]
       refine Finset.dvd_sum fun j hj => ?_
-      rw [Finset.mem_range] at hj
-      set k := j + 1
-      have hkn : k < n := by omega
-      have hgk : coeff n (g ^ k) = coeff (n - k) (B ^ (k * (2 * n ^ 2))) := by
-        dsimp only [g]
-        rw [mul_pow, ← pow_mul, mul_comm (2 * n ^ 2) k, coeff_X_pow_mul', if_pos (by omega)]
-      rw [hgk]
-      have hdvd_e : ((n ^ 2 : ℕ) : ℤ) ∣ ((k * (2 * n ^ 2) : ℕ) : ℤ) := by
-        exact_mod_cast (show n ^ 2 ∣ k * (2 * n ^ 2) from ⟨2 * k, by ring⟩)
-      have hC_dvd : ((n ^ 2 : ℕ) : ℤ) ∣ ((n - k : ℕ) : ℤ) * coeff (n - k) (B ^ (k * (2 * n ^ 2))) :=
-        dvd_trans hdvd_e (dvd_mul_coeff_pow B (Nat.one_le_iff_ne_zero.mpr (by positivity)) (by omega))
-      exact dvd_mul_of_sq_sub hkn (ih k hkn (by omega)) hC_dvd
+      have hkn : j + 1 < n := by have := Finset.mem_range.mp hj; omega
+      rw [show coeff n (g ^ (j + 1)) = coeff (n - (j + 1)) (B ^ ((j + 1) * (2 * n ^ 2))) by
+        simp only [g, mul_pow, ← pow_mul, mul_comm (2 * n ^ 2) (j + 1), coeff_X_pow_mul', hkn.le, ↓reduceIte]]
+      have hC_dvd : ((n ^ 2 : ℕ) : ℤ) ∣ ((n - (j + 1) : ℕ) : ℤ) * coeff (n - (j + 1)) (B ^ ((j + 1) * (2 * n ^ 2))) := by
+        set e := (j + 1) * (2 * n ^ 2)
+        have hd := congrArg (coeff (n - (j + 1) - 1)) (derivative_pow (R := ℤ) B e)
+        rw [coeff_derivative, show n - (j + 1) - 1 + 1 = n - (j + 1) by omega,
+          show ((n - (j + 1) - 1 : ℕ) : ℤ) + 1 = ((n - (j + 1) : ℕ) : ℤ) by omega,
+          show (e : PowerSeries ℤ) = C (e : ℤ) by simp, mul_assoc, coeff_C_mul] at hd
+        refine dvd_trans (Int.ofNat_dvd.mpr (⟨2 * (j + 1), by ring⟩ : n ^ 2 ∣ e))
+          ⟨coeff (n - (j + 1) - 1) (B ^ (e - 1) * derivative ℤ B), by linarith⟩
+      exact dvd_mul_of_sq_sub hkn (ih (j + 1) hkn (by omega)) hC_dvd
 
 end OMA.P_oeis_a300734
 

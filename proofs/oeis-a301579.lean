@@ -156,70 +156,12 @@ private theorem finite_check : ∀ k : Fin 64,
 private theorem wit_obstruction (k : Fin 64) :
     (wit k.val).Prime ∧ jacobiSym (-2) (wit k.val) = -1 := by
   fin_cases k
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact ⟨p13067743052389, jacobi_neg_two p13067743052389 (by decide)⟩
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact ⟨p12238968167, jacobi_neg_two p12238968167 (by decide)⟩
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact ⟨p204391124279, jacobi_neg_two p204391124279 (by decide)⟩
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact small_ok (by decide)
-  · exact ⟨p4390281887, jacobi_neg_two p4390281887 (by decide)⟩
+  all_goals first
+    | exact small_ok (by decide)
+    | exact ⟨p13067743052389, jacobi_neg_two p13067743052389 (by decide)⟩
+    | exact ⟨p12238968167, jacobi_neg_two p12238968167 (by decide)⟩
+    | exact ⟨p204391124279, jacobi_neg_two p204391124279 (by decide)⟩
+    | exact ⟨p4390281887, jacobi_neg_two p4390281887 (by decide)⟩
 
 theorem no_form (k : ℕ) (hk : k < 64) (x y : ℕ)
     (he : x ^ 2 + 2 * y ^ 2 = N * N - 3 * 2 ^ k) : False := by

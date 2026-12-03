@@ -2,7 +2,6 @@ import OMAStatements.S_mo_288872
 
 open OMA.S_mo_288872
 
--- Original refutation and witness: @Solfanbtc (#42467).
 private def M : Matrix (Fin 3) (Fin 4) (ZMod 3) :=
   ![![1, 2, 1, 1], ![2, 1, 1, 2], ![2, 1, 2, 2]]
 
@@ -16,13 +15,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_288872.main) := by
   intro h
   letI : Fact (Nat.Prime 3) := ⟨by decide⟩
   obtain ⟨k, hk⟩ := h (ZMod 3) 3 4 M A (by decide +kernel) (by decide +kernel)
-  have hA : A.card = 13 := by decide +kernel
-  rw [hA] at hk
+  have hlt : 0 < A.card ∧ ∀ k : Fin 4, (permanentLayer M k).card < A.card := by decide +kernel
   obtain ⟨P, hP⟩ := Finset.card_pos.mp (show 0 < (permanentLayer M k).card by omega)
-  have hrow := (Finset.mem_filter.mp hP).2.1
-  have hmax : k ≤ 3 := by
-    simpa [hrow] using Finset.card_le_univ P.1
-  have hlevels : (permanentLayer M 0).card = 1 ∧ (permanentLayer M 1).card = 12 ∧
-      (permanentLayer M 2).card = 12 ∧ (permanentLayer M 3).card = 3 := by decide +kernel
-  obtain ⟨h0, h1, h2, h3⟩ := hlevels
-  interval_cases k <;> omega
+  have hmax : k < 4 := Nat.lt_succ_of_le (by simpa [(Finset.mem_filter.mp hP).2.1] using Finset.card_le_univ P.1)
+  have : (permanentLayer M k).card < A.card := hlt.2 ⟨k, hmax⟩
+  omega

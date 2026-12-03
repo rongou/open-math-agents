@@ -1164,162 +1164,18 @@ lemma normal (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop,
   simp only [cnt,eq] at h
   constructor <;> linarith [h.1,h.2,le_abs_self b,neg_abs_le b]
 
-lemma prime_band (a : ℕ) (δ : ℝ) (hδ : 0<δ) :
-    ∃ b : ℕ, a ≤ b ∧ ∀ᶠ N : ℕ in atTop, ∃ E : Finset ℕ, (E.card:ℝ) ≤ δ*N ∧
-      ∀ n ∈ Ioc 0 N, n ∉ E → ∃ p, p ∣ n ∧ a ≤ p ∧ p ≤ b := by
-  obtain ⟨c,hc⟩ := Mass377.natMertens
-  obtain ⟨b,hb,hh,hw⟩ := ((eventually_ge_atTop a).and
-    ((hc.eventually_const_lt (show c-1<c by linarith)).and
-    (wtop.eventually_gt_atTop (mass (Nat.primesLE a)+3/δ-c+1)))).exists
-  let P := Nat.primesLE b \ Nat.primesLE a
-  have hs : Nat.primesLE a ⊆ Nat.primesLE b := fun p hp => Nat.mem_primesLE.mpr
-    ⟨(Nat.mem_primesLE.mp hp).1.trans hb,(Nat.mem_primesLE.mp hp).2⟩
-  have heq := sum_sdiff hs (f := fun p : ℕ => (1:ℝ)/p)
-  change mass P + mass (Nat.primesLE a) = mass (Nat.primesLE b) at heq
-  change c-1 < mass (Nat.primesLE b) - w b at hh
-  have hm : 3/δ < mass P := by linarith
-  have hm0 : 0 < mass P := lt_trans (by positivity) hm
-  refine ⟨b,hb,?_⟩
-  filter_upwards [eventually_ge_atTop P.card] with N hN
-  obtain ⟨E,hE,he⟩ := bad_count P N (fun p hp => (Nat.mem_primesLE.mp (mem_sdiff.mp hp).1).2)
-    hN δ (mass P) hm0 (by nlinarith only [mul_lt_mul_of_pos_right ((div_lt_iff₀ hδ).mp hm) hm0])
-  refine ⟨E,hE,fun n hn hx => ?_⟩
-  have h := (abs_lt.mp (he n hn hx)).1
-  have pos : 0 < (cnt P n:ℝ) := by linarith
-  obtain ⟨p,hp⟩ := card_pos.mp (show 0<(P.filter (· ∣ n)).card by exact_mod_cast pos)
-  obtain ⟨hP,hd⟩ := mem_filter.mp hp
-  obtain ⟨hin,hout⟩ := mem_sdiff.mp hP
-  obtain ⟨hle,hpr⟩ := Nat.mem_primesLE.mp hin
-  exact ⟨p,hd,le_of_not_ge fun h => hout (Nat.mem_primesLE.mpr ⟨h,hpr⟩),hle⟩
 end Regular299
 end
-
 section
 open Finset Real Filter
 open scoped BigOperators Topology
 namespace Regular299
-noncomputable abbrev cutoff (N : ℕ) (c : ℝ) := (N:ℝ)^c
-lemma cut_top {c : ℝ} (hc : 0<c) : Tendsto (fun N : ℕ => cutoff N c) atTop atTop :=
-  (tendsto_rpow_atTop hc).comp tendsto_natCast_atTop_atTop
-lemma prime_window (δ : ℝ) (hδ : 0<δ) : ∃ c : ℝ, 0<c ∧ c<1 ∧ ∀ᶠ N : ℕ in atTop,
-    (∑ p ∈ Nat.primesLE N \ Nat.primesLE ⌊cutoff N c⌋₊, (1:ℝ)/p) ≤ δ := by
-  let c := exp (-δ/2)
-  have hc : 0<c := exp_pos _
-  have hc1 : c < 1 := exp_lt_one_iff.mpr (by linarith)
-  obtain ⟨b,hb⟩ := Mass377.realMertens
-  have hN := hb.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
-  have hY := hb.comp (cut_top hc)
-  have lim := (hN.sub hY).sub (tendsto_const_nhds (x := log c))
-  have goal : Tendsto (fun N : ℕ => Mass377.S N - Mass377.S (cutoff N c)) atTop (𝓝 (-log c)) := by
-    simp only [sub_self,zero_sub] at lim
-    apply lim.congr'
-    filter_upwards [eventually_ge_atTop 2] with N h
-    have hr : (1:ℝ) < N := by exact_mod_cast (show 1<N by omega)
-    dsimp only [Function.comp_apply,Function.comp_def, Pi.sub_apply, cutoff]
-    rw [Real.log_rpow (by linarith),Real.log_mul hc.ne' (Real.log_pos hr).ne']
-    ring
-  have he : -log c < δ := by dsimp [c]; rw [log_exp]; linarith
-  refine ⟨c,hc,hc1,?_⟩
-  filter_upwards [goal.eventually_lt_const he,eventually_ge_atTop 1] with N h hN
-  have hNr : (1:ℝ) ≤ N := by exact_mod_cast hN
-  have hy : cutoff N c ≤ N := by simpa using rpow_le_rpow_of_exponent_le hNr hc1.le
-  have sub : Nat.primesLE ⌊cutoff N c⌋₊ ⊆ Nat.primesLE N := by
-    intro p hp
-    obtain ⟨hle,hpr⟩ := Nat.mem_primesLE.mp hp
-    exact Nat.mem_primesLE.mpr ⟨hle.trans (Nat.floor_le_of_le hy),hpr⟩
-  have eq := sum_sdiff sub (f:=fun p : ℕ => (1:ℝ)/p)
-  simp only [Mass377.S,Nat.floor_natCast] at h
-  linarith
-
-lemma mult_union (N : ℕ) (D : Finset ℕ) :
-    (((D.biUnion fun d => (Ioc 0 N).filter (d ∣ ·)).card):ℝ) ≤
-      N * ∑ d ∈ D, (1:ℝ)/d := by
-  calc _ ≤ ((∑ d ∈ D, ((Ioc 0 N).filter (d ∣ ·)).card : ℕ):ℝ) := by exact_mod_cast card_biUnion_le
-       _ = ∑ d ∈ D, ((N/d:ℕ):ℝ) := by simp [Nat.Ioc_filter_dvd_card_eq_div]
-       _ ≤ ∑ d ∈ D, (N:ℝ)/d := sum_le_sum fun _ _ => Nat.cast_div_le
-       _ = _ := by simp [mul_sum, div_eq_mul_inv]
-
-lemma square_tail (δ : ℝ) (hδ : 0<δ) : ∃ A : ℕ, ∀ N : ℕ,
-    (∑ a ∈ Icc A N, (1:ℝ)/(a:ℝ)^2) ≤ δ := by
-  have hs : Summable (fun a : ℕ => (1:ℝ)/(a:ℝ)^2) := by
-    simpa only [one_div] using (Real.summable_nat_pow_inv.mpr (by decide : 1<2))
-  let s := ∑' a : ℕ, (1:ℝ)/(a:ℝ)^2
-  obtain ⟨A,hA⟩ := (hs.hasSum.tendsto_sum_nat.eventually_const_lt (show s-δ < s by linarith)).exists
-  refine ⟨A,fun N => ?_⟩
-  have hd : Disjoint (range A) (Icc A N) := by
-    rw [Finset.disjoint_left]; intro x hx hy
-    exact (mem_range.mp hx).not_ge (mem_Icc.mp hy).1
-  have h := hs.sum_le_tsum (range A ∪ Icc A N) (fun a _ => by positivity)
-  rw [sum_union hd] at h
-  change _ ≤ s at h
-  linarith
-
-lemma square_mult (N A : ℕ) :
-    ((((Icc A N).biUnion fun a => (Ioc 0 N).filter (a^2 ∣ ·)).card):ℝ) ≤
-      N * ∑ a ∈ Icc A N, (1:ℝ)/(a:ℝ)^2 := by
-  calc _ ≤ ((∑ a ∈ Icc A N, ((Ioc 0 N).filter (a^2 ∣ ·)).card:ℕ):ℝ) := by exact_mod_cast card_biUnion_le
-       _ = ∑ a ∈ Icc A N, ((N/a^2:ℕ):ℝ) := by simp [Nat.Ioc_filter_dvd_card_eq_div]
-       _ ≤ ∑ a ∈ Icc A N, (N:ℝ)/(a^2:ℕ) := sum_le_sum fun _ _ => Nat.cast_div_le
-       _ = _ := by simp [mul_sum, div_eq_mul_inv]
 end Regular299
 end
-
 section
 open Finset Real Filter
 open scoped BigOperators Topology
 namespace Regular299
-
-lemma smooth (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop, ∃ E : Finset ℕ,
-    (E.card:ℝ) ≤ 2*δ*N ∧ ∀ n ∈ Ioc 0 N, n ∉ E → ∀ q : ℕ, IsPrimePow q → q ∣ n →
-    (q:ℝ) ≤ (N:ℝ)^(1-8/w N) := by
-  classical
-  obtain ⟨c,hc,hc1,hwin⟩ := prime_window δ hδ
-  obtain ⟨A,hA⟩ := square_tail δ hδ
-  filter_upwards [hwin,wtop.eventually_gt_atTop (8/(1-c)),(cut_top hc).eventually_ge_atTop ((A:ℝ)^3),
-    eventually_ge_atTop 1] with N hwin hw hcut hN
-  let P := Nat.primesLE N \ Nat.primesLE ⌊cutoff N c⌋₊
-  let U := P.biUnion fun p => (Ioc 0 N).filter (p ∣ ·)
-  let V := (Icc A N).biUnion fun a => (Ioc 0 N).filter (a^2 ∣ ·)
-  have hd1 := (mult_union N P).trans (mul_le_mul_of_nonneg_left hwin (Nat.cast_nonneg N))
-  have hd2 := (square_mult N A).trans (mul_le_mul_of_nonneg_left (hA N) (Nat.cast_nonneg N))
-  have hw0 : 0 < w N := lt_trans (div_pos (by norm_num) (sub_pos.mpr hc1)) hw
-  have hscale : cutoff N c ≤ (N:ℝ)^(1-8/w N) := by
-    apply rpow_le_rpow_of_exponent_le (by exact_mod_cast hN)
-    have hh := (div_lt_iff₀ (sub_pos.mpr hc1)).mp hw
-    have : 8 / w N < 1-c := (div_lt_iff₀ hw0).mpr (by linarith)
-    linarith
-  refine ⟨U ∪ V, ?_, fun n hn hex q hq hqn => ?_⟩
-  · have h : ((U ∪ V).card:ℝ) ≤ U.card + V.card := by exact_mod_cast card_union_le U V
-    change (U.card:ℝ) ≤ _ at hd1
-    change (V.card:ℝ) ≤ _ at hd2
-    linarith
-  apply le_of_not_gt
-  intro hgt
-  have hqbig := hscale.trans_lt hgt
-  have hqN := (Nat.le_of_dvd (mem_Ioc.mp hn).1 hqn).trans (mem_Ioc.mp hn).2
-  obtain ⟨p,k,hp,hk,rfl⟩ := (isPrimePow_nat_iff q).mp hq
-  by_cases hk1 : k=1
-  · subst k
-    simp only [pow_one] at *
-    apply hex (mem_union_left _ (mem_biUnion.mpr ?_))
-    refine ⟨p,mem_sdiff.mpr ⟨Nat.mem_primesLE.mpr ⟨hqN,hp⟩,?_⟩,mem_filter.mpr ⟨hn,hqn⟩⟩
-    intro hh
-    have hl := (Nat.mem_primesLE.mp hh).1
-    exact hqbig.not_ge ((Nat.le_floor_iff (Real.rpow_nonneg (Nat.cast_nonneg N) c)).mp hl)
-  · let a := p^(k/2)
-    have ha2 : a^2 ∣ p^k := by
-      dsimp [a]; rw [← pow_mul]; exact pow_dvd_pow p (by omega)
-    have h3 : p^k ≤ a^3 := by
-      dsimp [a]; rw [← pow_mul]; exact Nat.pow_le_pow_right hp.pos (by omega)
-    have haA : A ≤ a := by
-      by_contra! h
-      have : a^3 ≤ A^3 := Nat.pow_le_pow_left h.le 3
-      have hh : ((p^k:ℕ):ℝ) ≤ (A:ℝ)^3 := by exact_mod_cast h3.trans this
-      linarith
-    have haN : a ≤ N := (Nat.le_of_dvd (mem_Ioc.mp hn).1 ((dvd_pow_self a (by decide : 2≠0)).trans (ha2.trans hqn))).trans (mem_Ioc.mp hn).2
-    exact hex (mem_union_right _ (mem_biUnion.mpr ⟨a,mem_Icc.mpr ⟨haA,haN⟩,
-      mem_filter.mpr ⟨hn,ha2.trans hqn⟩⟩))
-
 lemma small (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop, ∃ E : Finset ℕ,
     (E.card:ℝ) ≤ 2*δ*N ∧ ∀ n : ℕ, n ∉ E → 0<n ∧ (N:ℝ)^(1-1/w N) ≤ n := by
   have hg := (tendsto_exp_div_pow_atTop 1).comp wtop
@@ -1341,59 +1197,10 @@ lemma small (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop, ∃ E : Finset �
       linarith only [mul_le_mul_of_nonneg_left he hNr.le]
     exact ⟨by omega,hsmall.trans (Nat.lt_of_floor_lt hfn).le⟩
 
-lemma regularity (ε : ℝ) (hε : 0<ε) : ∃ y z : ℕ, 0<y ∧ 4*y+4≤z ∧ 4/(y:ℝ)<ε ∧
-    ∀ᶠ N : ℕ in atTop, ∃ E : Finset ℕ, (E.card:ℝ)≤ε*N ∧ ∀ n : ℕ, n<N → n∉E →
-    (N:ℝ)^(1-1/w N) ≤ n ∧
-    (∀ q : ℕ, IsPrimePow q → q ∣ n → (q:ℝ) ≤ (N:ℝ)^(1-8/w N)) ∧
-    (99/100:ℝ)*w N ≤ n.primeFactors.card ∧ (n.primeFactors.card:ℝ) ≤ 2*w N ∧
-    ∃ u v : ℕ, u ∣ n ∧ v ∣ n ∧ y ≤ u ∧ 4*u ≤ v ∧ v ≤ z := by
-  let δ := ε/8
-  have hδ : 0<δ := by dsimp [δ]; positivity
-  obtain ⟨y,hy⟩ := exists_nat_gt (4/ε)
-  have hyr : (0:ℝ)<y := lt_trans (by positivity) hy
-  obtain ⟨b,hb,hU⟩ := prime_band y δ hδ
-  obtain ⟨z,hz,hV⟩ := prime_band (4*b+4) δ hδ
-  refine ⟨y,z,by exact_mod_cast hyr,by omega,(div_lt_iff₀ hyr).mpr (by linarith only [(div_lt_iff₀ hε).mp hy]),?_⟩
-  filter_upwards [small δ hδ,smooth δ hδ,normal δ hδ,hU,hV] with N hs hp ho hu hv
-  obtain ⟨S,hS,ss⟩ := hs
-  obtain ⟨P,hP,pp⟩ := hp
-  obtain ⟨O,hO,oo⟩ := ho
-  obtain ⟨U,hU,uu⟩ := hu
-  obtain ⟨V,hV,vv⟩ := hv
-  refine ⟨S∪P∪O∪U∪V,?_,fun n hn hex => ?_⟩
-  · have upper (A B : Finset ℕ) : ((A∪B).card:ℝ) ≤ A.card + B.card := by exact_mod_cast card_union_le A B
-    dsimp [δ] at hS hP hO hU hV
-    linarith [upper S P,upper (S∪P) O,upper (S∪P∪O) U,upper (S∪P∪O∪U) V, mul_nonneg hε.le (Nat.cast_nonneg N)]
-  · simp only [mem_union,not_or] at hex
-    obtain ⟨⟨⟨⟨ns,np⟩,no⟩,nu⟩,nv⟩ := hex
-    obtain ⟨hn0,hsize⟩ := ss n ns
-    have hi : n ∈ Ioc 0 N := mem_Ioc.mpr ⟨hn0,hn.le⟩
-    obtain ⟨u,hu,huy,hub⟩ := uu n hi nu
-    obtain ⟨v,hv,hvb,hvz⟩ := vv n hi nv
-    exact ⟨hsize,pp n hi np,(oo n hi no).1,(oo n hi no).2,u,v,hu,hv,huy,by omega,hvz⟩
 end Regular299
 end
-
-theorem Bloom298.regularity : OMA.R_Erdos299_erdos_299_variants_density_R1_H1_R1.H1 := Regular299.regularity
-
 end
-
 section
-
-/-!
-The pruning argument adapts Lemmas 5.5 and 5.6 and the main technical lemma
-from Bhavik Mehta and Thomas Bloom, b-mehta/unit-fractions, src/main_results.lean,
-commit 10ef71a300cf29e5f19beb2bbc723a035a0678de.
-Copyright (c) 2021 Bhavik Mehta, Thomas Bloom. All rights reserved.
-Copyright (c) 2022 Bhavik Mehta, Thomas Bloom. All rights reserved.
-Used under Apache-2.0.
-
-The proof maximizes a penalized mass to clean the set, erases one safe element
-at a time to tune the mass, and maximizes the target divisor. The Mertens
-estimates are adapted from the merged Erdős 377 proof by @marcusbuffett,
-which credits @senamakel for the first estimate and successive-error bounds.
--/
-
 section
 open Filter Finset Real
 open scoped Classical Topology
@@ -1401,103 +1208,8 @@ namespace Prune299
 noncomputable abbrev mass (A : Finset ℕ) := ∑ n ∈ A, (1:ℝ)/n
 def rel (q n : ℕ) : Prop := q ∣ n ∧ Nat.Coprime q (n/q)
 noncomputable def part (A : Finset ℕ) (q : ℕ) := A.filter (rel q)
-noncomputable def active (P A : Finset ℕ) := P.filter fun q => (part A q).Nonempty
-def stable (P A : Finset ℕ) (e : ℝ) : Prop :=
-  ∀ q ∈ active P A, e/(q:ℝ) ≤ mass (part A q)
-lemma mass_nn (A : Finset ℕ) : 0 ≤ mass A := sum_nonneg fun n _ => by positivity
-lemma mass_mono {A B : Finset ℕ} (h : A⊆B) : mass A ≤ mass B :=
-  sum_le_sum_of_subset_of_nonneg h (fun n _ _ => by positivity)
-lemma part_mono {A B : Finset ℕ} (h : A⊆B) (q : ℕ) : part A q ⊆ part B q :=
-  filter_subset_filter _ h
-lemma active_mono (P : Finset ℕ) {A B : Finset ℕ} (h : A⊆B) : active P A ⊆ active P B := by
-  intro q hq
-  obtain ⟨hp,hn⟩ := mem_filter.mp hq
-  exact mem_filter.mpr ⟨hp,hn.mono (part_mono h q)⟩
-lemma cleanup (P A : Finset ℕ) (e : ℝ) (he : 0≤e) :
-    ∃ B⊆A, stable P B e ∧ mass A-e*mass P ≤ mass B := by
-  classical
-  let score (S : Finset ℕ) := mass S - e*mass (active P S)
-  obtain ⟨B,hB,hmax⟩ := exists_max_image A.powerset score ⟨A,mem_powerset.mpr (Subset.refl A)⟩
-  have sub := mem_powerset.mp hB
-  have best := hmax A (mem_powerset.mpr (Subset.refl A))
-  have lower : mass A-e*mass P ≤ mass B := by
-    dsimp [score] at best
-    have hP := mass_mono (filter_subset (fun q => (part A q).Nonempty) P)
-    change mass (active P A) ≤ mass P at hP
-    linarith only [best,mul_le_mul_of_nonneg_left hP he,mul_nonneg he (mass_nn (active P B))]
-  refine ⟨B,sub,?_,lower⟩
-  intro q hq
-  let C := B \ part B q
-  have cb : C ⊆ B := sdiff_subset
-  have eq := sum_sdiff (filter_subset (rel q) B) (f:=fun n : ℕ => (1:ℝ)/n)
-  change mass C + mass (part B q) = mass B at eq
-  have qC : q ∉ active P C := by
-    intro h
-    obtain ⟨n,hn⟩ := (mem_filter.mp h).2
-    obtain ⟨hc,hr⟩ := mem_filter.mp hn
-    exact (mem_sdiff.mp hc).2 (mem_filter.mpr ⟨(mem_sdiff.mp hc).1,hr⟩)
-  have inc : insert q (active P C) ⊆ active P B := insert_subset hq (active_mono P cb)
-  have cost := mass_mono inc
-  rw [mass,sum_insert qC] at cost
-  have bound := hmax C (mem_powerset.mpr (cb.trans sub))
-  change mass C - e*mass (active P C) ≤ mass B-e*mass (active P B) at bound
-  change 1/(q:ℝ)+mass (active P C) ≤ mass (active P B) at cost
-  have hc := mul_le_mul_of_nonneg_left cost he
-  rw [mul_add,mul_one_div] at hc
-  linarith
-lemma trim (P A : Finset ℕ) (e M t : ℝ) (he : 0≤e) (hM : 0<M)
-    (hP : ∀ q ∈ P, 0<q ∧ (q:ℝ)≤e*M)
-    (small : ∀ n ∈ A, M≤n) (heavy : 2*e*mass P < t)
-    (start : t+e*mass P ≤ mass A) :
-    ∃ B⊆A, stable P B e ∧ mass B<t ∧ t-1/M≤ mass B := by
-  classical
-  obtain ⟨S,sub,hgood,hm⟩ := cleanup P A e he
-  have descend (V : Finset ℕ) (hV : V⊆A) (good : stable P V e) (hv : t-1/M≤ mass V) :
-      ∃ B⊆V, stable P B e ∧ mass B<t ∧ t-1/M≤ mass B := by
-    induction V using Finset.strongInductionOn with
-    | _ V ih =>
-      by_cases done : mass V<t
-      · exact ⟨V,Subset.rfl,good,done,hv⟩
-      obtain ⟨W,hw,gw,mw⟩ := cleanup P V (2*e) (by positivity)
-      have posW : 0 < mass W := by linarith
-      obtain ⟨x,hx⟩ := nonempty_of_ne_empty (s:=W) (fun eq => by simp [eq,mass] at posW)
-      have xv := hw hx
-      let D := V.erase x
-      have subD : D ⊆ V := erase_subset _ _
-      have proper : D ⊂ V := erase_ssubset xv
-      have xM := small x (hV xv)
-      have xm : (1:ℝ)/x ≤ 1/M := one_div_le_one_div_of_le hM xM
-      have mD := sum_erase_add V (fun n : ℕ => (1:ℝ)/n) xv
-      change mass D + 1/(x:ℝ) = mass V at mD
-      have next : stable P D e := by
-        intro q hq
-        have old := good q (active_mono P subD hq)
-        have qp := (mem_filter.mp hq).1
-        have eq : part D q = (part V q).erase x := by
-          ext n
-          simp [D,part,and_assoc,and_left_comm,and_comm]
-        by_cases hr : rel q x
-        · have wq : q ∈ active P W := mem_filter.mpr ⟨qp,⟨x,mem_filter.mpr ⟨hx,hr⟩⟩⟩
-          have better := (gw q wq).trans (mass_mono (part_mono hw q))
-          have delta := sum_erase_add (part V q) (fun n : ℕ => (1:ℝ)/n) (mem_filter.mpr ⟨xv,hr⟩)
-          rw [←eq] at delta
-          have qpos : (0:ℝ)<q := by exact_mod_cast (hP q qp).1
-          have xcost : (1:ℝ)/x ≤ e/q := by
-            apply (div_le_div_iff₀ (hM.trans_le xM) qpos).mpr
-            simpa using ((hP q qp).2.trans (mul_le_mul_of_nonneg_left xM he))
-          rw [mul_div_assoc] at better
-          change mass (part D q) + 1/(x:ℝ) = mass (part V q) at delta
-          linarith
-        · have absent : x ∉ part V q := fun hn => hr (mem_filter.mp hn).2
-          rw [eq,erase_eq_of_notMem absent]
-          exact old
-      obtain ⟨B,hB,gb,mb,mB⟩ := ih D proper (subD.trans hV) next (by linarith)
-      exact ⟨B,hB.trans subD,gb,mb,mB⟩
-  obtain ⟨B,hB,gb,mb,mB⟩ := descend S sub hgood (by linarith [one_div_pos.mpr hM])
-  exact ⟨B,hB.trans sub,gb,mb,mB⟩
 end Prune299
 end
-
 section
 open Filter Finset Real
 open scoped Classical Topology
@@ -1506,12 +1218,6 @@ noncomputable abbrev w (N : ℕ) := log (log N)
 noncomputable abbrev e (N : ℕ) := (log N)^(-(1/100:ℝ))
 noncomputable abbrev M (N : ℕ) := (N:ℝ)^(1-1/w N)
 lemma wtop : Tendsto w atTop atTop := tendsto_log_atTop.comp Mass377.logTop
-lemma Mtop : Tendsto M atTop atTop := by
-  have h := (tendsto_rpow_atTop (by norm_num : 0<(1/2:ℝ))).comp (tendsto_natCast_atTop_atTop (R:=ℝ))
-  apply tendsto_atTop_mono' _ _ h
-  filter_upwards [wtop.eventually_ge_atTop 2,eventually_ge_atTop 1] with N hw hn
-  apply rpow_le_rpow_of_exponent_le (by exact_mod_cast hn)
-  linarith [one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2) hw]
 lemma geom (p : ℕ) (hp : 2≤p) (N : ℕ) :
     (∑ k ∈ range N, (1:ℝ)/(p:ℝ)^(k+1)) ≤ 2/(p:ℝ) := by
   have h : (∑ k ∈ range N, (1:ℝ)/(p:ℝ)^(k+1))+2/(p:ℝ)^(N+1) ≤ 2/(p:ℝ) := by
@@ -1530,212 +1236,18 @@ lemma geom (p : ℕ) (hp : 2≤p) (N : ℕ) :
            _ = (∑ k ∈ range n, (1:ℝ)/(p:ℝ)^(k+1))+2/(p:ℝ)^(n+1) := by ring
            _ ≤ _ := ih
   linarith [show 0≤2/(p:ℝ)^(N+1) by positivity]
-lemma prime_mass (N : ℕ) (P : Finset ℕ) (hb : ∀ q ∈ P, IsPrimePow q ∧ q≤N) :
-    (∑ q ∈ P, (1:ℝ)/q) ≤ 2*∑ p ∈ Nat.primesLE N,(1:ℝ)/p := by
-  let U := Nat.primesLE N ×ˢ range N
-  let f (p : ℕ×ℕ) := p.1^(p.2+1)
-  have sub : P ⊆ U.image f := by
-    intro q hq
-    obtain ⟨pp,le⟩ := hb q hq
-    obtain ⟨p,hp,k,hk,pr,hk0,eq⟩ := (isPrimePow_nat_iff_bounded q).mp pp
-    cases k with
-    | zero => omega
-    | succ j =>
-      exact mem_image.mpr ⟨(p,j),mem_product.mpr ⟨Nat.mem_primesLE.mpr ⟨hp.trans le,pr⟩,
-        mem_range.mpr (by omega)⟩,eq⟩
-  calc _ ≤ ∑ q ∈ U.image f, (1:ℝ)/q := sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => by positivity)
-       _ ≤ ∑ a ∈ U, (1:ℝ)/(f a) := sum_image_le_of_nonneg (fun _ _ => by positivity)
-       _ = ∑ p ∈ Nat.primesLE N, ∑ k ∈ range N, (1:ℝ)/(p:ℝ)^(k+1) := by
-         simp [U,f,sum_product]
-       _ ≤ ∑ p ∈ Nat.primesLE N, 2/(p:ℝ) := sum_le_sum fun p hp => geom p (Nat.mem_primesLE.mp hp).2.two_le N
-       _ = _ := by rw [mul_sum]; congr 1; ext; ring
-lemma eMass : Tendsto (fun N => e N*w N) atTop (𝓝 0) := by
-  have h := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 (1/100:ℝ) (by norm_num)).comp wtop
-  apply h.congr'
-  filter_upwards [Mass377.logTop.eventually_gt_atTop 0] with N hN
-  simp only [Function.comp_apply,Real.rpow_one,e,Real.rpow_def_of_pos hN]
-  dsimp only [w]
-  ring_nf
-lemma params (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop,
-    0<e N ∧ 0<M N ∧ 1/M N<δ ∧ (N:ℝ)^(1-8/w N) ≤ e N*M N ∧
-    ∀ P : Finset ℕ, (∀ q ∈ P, IsPrimePow q ∧ q≤N) → e N*(∑ q ∈ P,(1:ℝ)/q)<δ := by
-  obtain ⟨b,hb⟩ := Mass377.natMertens
-  filter_upwards [eMass.eventually_lt_const (show 0<δ/4 by positivity),
-    hb.eventually_lt_const (show b<b+1 by linarith),wtop.eventually_gt_atTop (|b|+2),
-    (tendsto_exp_div_pow_atTop 2 |>.comp wtop).eventually_ge_atTop 1,
-    (tendsto_inv_atTop_zero.comp Mtop).eventually_lt_const hδ,
-    Mass377.logTop.eventually_gt_atTop 0,eventually_ge_atTop 1] with N het hb hw hex hM hl hN
-  have hn : 0<(N:ℝ) := by exact_mod_cast (show 0<N by omega)
-  have pos : 0<e N := Real.rpow_pos_of_pos hl _
-  have hw0 : 0<w N := by linarith [abs_nonneg b]
-  refine ⟨pos,Real.rpow_pos_of_pos hn _,by simpa [one_div] using hM,?_,?_⟩
-  · change 1≤exp (w N)/(w N)^2 at hex
-    rw [show exp (w N)=log N from exp_log hl] at hex
-    have hw2 := (le_div_iff₀ (sq_pos_of_pos hw0)).mp hex
-    rw [e,M,Real.rpow_def_of_pos hl,Real.rpow_def_of_pos hn,Real.rpow_def_of_pos hn,←exp_add]
-    apply exp_le_exp.mpr
-    change log N*(1-8/w N) ≤ w N * -(1/100:ℝ)+log N*(1-1/w N)
-    field_simp [hw0.ne']
-    nlinarith
-  · intro P hP
-    change (∑ p ∈ Nat.primesLE N,(1:ℝ)/p)-w N < b+1 at hb
-    have s : (∑ p ∈ Nat.primesLE N,(1:ℝ)/p) ≤ 2*w N := by linarith [le_abs_self b]
-    have bound := mul_le_mul_of_nonneg_left ((prime_mass N P hP).trans (mul_le_mul_of_nonneg_left s (by norm_num))) pos.le
-    change e N*w N < δ/4 at het
-    linarith
 end Param299
 end
-
 section
 open Filter Finset Real
 open scoped Classical Topology
 namespace Prune299
 noncomputable def powers (A : Finset ℕ) := A.biUnion fun n =>
   n.divisors.filter fun q => IsPrimePow q ∧ Nat.Coprime q (n/q)
-lemma powers_mem {A : Finset ℕ} {q : ℕ} (h : q ∈ powers A) :
-    IsPrimePow q ∧ ∃ n ∈ A, n ≠ 0 ∧ rel q n := by
-  obtain ⟨n,hn,hq⟩ := mem_biUnion.mp h
-  obtain ⟨div,pp,copr⟩ := mem_filter.mp hq
-  obtain ⟨hd,hpos⟩ := Nat.mem_divisors.mp div
-  exact ⟨pp,n,hn,hpos,hd,copr⟩
-lemma solve (z : ℕ) : ∀ᶠ N : ℕ in atTop,
-  ∀ (A : Finset ℕ) (u v : ℕ), 1≤u → u≤v → 2≤v → v≤z → 0∉A → A ⊆ range N →
-  (∀ n ∈ A, Param299.M N ≤ n ∧
-    (∀ q : ℕ, IsPrimePow q → q∣n → (q:ℝ) ≤ (N:ℝ)^(1-8/Param299.w N)) ∧
-    (99/100:ℝ)*Param299.w N ≤ n.primeFactors.card ∧ (n.primeFactors.card:ℝ) ≤ 2*Param299.w N) →
-  2/(u:ℝ) + 1/(10*(z:ℝ)) ≤ mass A →
-  (∀ n ∈ A, ∃ d ∈ Icc u v, d∣n) →
-  ∃ B⊆A, ∃ d ∈ Icc u v,
-    (mass B < 2/(d:ℝ) ∧ 2/(d:ℝ)-1/Param299.M N ≤ mass B ∧ d∣B.lcm id ∧
-      ∀ q ∈ powers B, Param299.e N ≤ ∑ n ∈ part B q, (q:ℝ)/n) ∧
-    ∀ n ∈ B, ∀ j : ℕ, j∣n → u≤j → d≤j := by
-  classical
-  let δ : ℝ := 1/(100*((z:ℝ)+1)^2)
-  have hδ : 0<δ := by dsimp [δ]; positivity
-  filter_upwards [Param299.params δ hδ] with N hN
-  intro A u v hu huv hv hvz h0 hAN reg massA divs
-  obtain ⟨he,hM,inv,scale,cost⟩ := hN
-  let P := powers A
-  let e := Param299.e N
-  let M := Param299.M N
-  have zr : (2:ℝ)≤z := by exact_mod_cast hv.trans hvz
-  have zp : (0:ℝ)<z := by linarith
-  have sep : δ≤1/(10*(z:ℝ)) := by
-    apply one_div_le_one_div_of_le (by positivity)
-    nlinarith [sq_nonneg (z:ℝ)]
-  have powersP (q : ℕ) (hq : q∈P) : IsPrimePow q ∧ q≤N ∧ (q:ℝ)≤e*M := by
-    obtain ⟨pp,n,hn,hn0,hr⟩ := powers_mem hq
-    exact ⟨pp,(Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hr.1).trans (mem_range.mp (hAN hn)).le,
-      ((reg n hn).2.1 q pp hr.1).trans scale⟩
-  have hcost := cost P fun q hq => ⟨(powersP q hq).1,(powersP q hq).2.1⟩
-  change e*mass P<δ at hcost
-  have hP (q : ℕ) (hq : q∈P) : 0<q ∧ (q:ℝ)≤e*M :=
-    ⟨(powersP q hq).1.pos,(powersP q hq).2.2⟩
-  have target (d : ℕ) (hd : d ∈ Icc u v) : 2*δ<2/(d:ℝ) := by
-    have dp : (0:ℝ)<d := by exact_mod_cast (show 0<d from Nat.lt_of_lt_of_le (by omega) (mem_Icc.mp hd).1)
-    have dz : (d:ℝ)≤z := by exact_mod_cast (mem_Icc.mp hd).2.trans hvz
-    have tmp : δ<1/(d:ℝ) := by
-      apply one_div_lt_one_div_of_lt dp
-      nlinarith [sq_nonneg (z:ℝ)]
-    calc 2*δ < 2*(1/(d:ℝ)) := mul_lt_mul_of_pos_left tmp (by norm_num)
-         _ = 2/d := by ring
-  let can (d : ℕ) : Prop := ∃ B⊆A, stable P B e ∧ mass B<2/(d:ℝ) ∧
-    2/(d:ℝ)-1/M≤ mass B ∧ ∀ n ∈ B, ∀ j : ℕ, j∣n → u≤j → d≤j
-  let D := (Icc u v).filter can
-  have huI := mem_Icc.mpr (show u≤u ∧ u≤v from ⟨le_rfl,huv⟩)
-  obtain ⟨S,hS,gs,ms,mS⟩ := trim P A e M (2/u) he.le hM hP (fun n hn => (reg n hn).1)
-    (by linarith [target u huI]) (by linarith)
-  have ud : u∈D := mem_filter.mpr ⟨huI,S,hS,gs,ms,mS,fun n hn j hj hju => hju⟩
-  let d := D.max' ⟨u,ud⟩
-  have hd : d∈D := max'_mem _ _
-  obtain ⟨hdi,B,hB,gb,mb,mB,minB⟩ := mem_filter.mp hd
-  have dr : (0:ℝ)<d := by exact_mod_cast (show 0<d by have := (mem_Icc.mp hdi).1; omega)
-  have exist : ∃ n ∈ B, d∣n := by
-    by_contra! none
-    have Bpos : 0 < mass B := by
-      change 1/M<δ at inv
-      linarith [target d hdi]
-    obtain ⟨n,hn⟩ := nonempty_of_ne_empty (s:=B) (fun eq => by simp [eq,mass] at Bpos)
-    obtain ⟨j,hj,hjn⟩ := divs n (hB hn)
-    have jmin := minB n hn j hjn (mem_Icc.mp hj).1
-    have jne : j≠d := by rintro rfl; exact none n hn hjn
-    have hs : d+1 ∈ Icc u v := mem_Icc.mpr ⟨by have := (mem_Icc.mp hdi).1; omega,
-      by have := (mem_Icc.mp hj).2; omega⟩
-    have ds : (0:ℝ)<(d:ℝ)+1 := by linarith
-    have dz : (d:ℝ)+1≤z := by exact_mod_cast (mem_Icc.mp hs).2.trans hvz
-    have gap : 2*δ ≤ 2/(d:ℝ)-2/((d:ℝ)+1) := by
-      have big : (d:ℝ)*((d:ℝ)+1) ≤ 100*((z:ℝ)+1)^2 := by
-        nlinarith [mul_le_mul (show (d:ℝ)≤(z:ℝ)+1 by linarith) (show (d:ℝ)+1≤(z:ℝ)+1 by linarith) ds.le (by positivity : 0≤(z:ℝ)+1),sq_nonneg ((z:ℝ)+1)]
-      have u' := one_div_le_one_div_of_le (mul_pos dr ds) big
-      change δ≤1/((d:ℝ)*((d:ℝ)+1)) at u'
-      calc 2*δ ≤ 2*(1/((d:ℝ)*((d:ℝ)+1))) := by linarith
-           _ = _ := by field_simp; ring
-    obtain ⟨C,hC,gC,mc,mC⟩ := trim P B e M (2/((d+1:ℕ):ℝ)) he.le hM hP
-      (fun n hn => (reg n (hB hn)).1) (by linarith [target (d+1) hs])
-      (by push_cast; change 1/M<δ at inv; linarith)
-    have next : d+1 ∈ D := mem_filter.mpr ⟨hs,C,hC.trans hB,gC,mc,mC,by
-      intro n hn j hj hju
-      have le := minB n (hC hn) j hj hju
-      have ne : j≠d := by rintro rfl; exact none n (hC hn) hj
-      omega⟩
-    have le := le_max' D (d+1) next
-    change d+1≤d at le
-    omega
-  obtain ⟨x,hx,hdx⟩ := exist
-  refine ⟨B,hB,d,hdi,⟨mb,mB,hdx.trans (dvd_lcm hx),?_⟩,minB⟩
-  intro q hq
-  obtain ⟨pp,n,hn,h0,hr⟩ := powers_mem hq
-  have qp : q∈P := mem_biUnion.mpr ⟨n,hB hn,mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hr.1,h0⟩,pp,hr.2⟩⟩
-  have h := gb q (mem_filter.mpr ⟨qp,⟨n,mem_filter.mpr ⟨hn,hr⟩⟩⟩)
-  have qr : (0:ℝ)<q := by exact_mod_cast (hP q qp).1
-  have hh := (div_le_iff₀ qr).mp h
-  calc e ≤ mass (part B q)*(q:ℝ) := hh
-       _ = ∑ n ∈ part B q, (q:ℝ)/n := by rw [mass,sum_mul]; apply sum_congr rfl; intro n hn; ring
 end Prune299
 end
-
-theorem Bloom298.pruning : OMA.R_Erdos299_erdos_299_variants_density_R1_H1_R1_H2_R1.H1 := by
-  classical
-  intro z
-  filter_upwards [Prune299.solve z] with N hN
-  intro A u v hu huv hv hvz h0 hAN reg massA divs
-  obtain ⟨B,hB,d,hd,⟨lo,hi,dvd,localSum⟩,minimal⟩ :=
-    hN A u v hu huv hv hvz h0 hAN reg massA divs
-  refine ⟨B,hB,d,hd,⟨lo,hi,dvd,?_⟩,minimal⟩
-  intro q hq
-  have hp : q ∈ Prune299.powers B := by simpa [Prune299.powers] using hq
-  have eq : Prune299.part B q = B.filter (fun n => q∣n ∧ Nat.Coprime q (n/q)) := by
-    ext n
-    simp [Prune299.part,Prune299.rel]
-  simpa only [eq] using localSum q hp
-
 end
-
 section
-
-/-!
-# The first forcing alternative for dense sets of denominators
-
-This follows Proposition 6.3 of the Bloom formalization by Bhavik Mehta and
-Thomas Bloom, b-mehta/unit-fractions, src/main_results.lean and
-src/aux_lemmas.lean at commit 10ef71a300cf29e5f19beb2bbc723a035a0678de,
-including contributions by Eric Rodriguez. Copyright (c) 2021 Bhavik Mehta,
-Thomas Bloom. Used under Apache-2.0.
-
-The common-divisor argument and Euler bound for the cofactor prime-power
-mass use @marcusbuffett's Erdős 299 proofs. Their Mertens input was developed
-in the merged Erdős 377 proof, starting with @senamakel's Erdős 962 proof
-at d757b84b7870c7b80a9e62d5e93a293328aee0d4. The elementary bound on the
-number of distinct prime factors below is adapted from Will Howe,
-H0W4RD-dev/croot-unit-fractions, Prop1.lean at
-c58a7d45114c3af27e6abb19dcfca9d82b49b4a1, used under Apache-2.0.
-
-Each prime power whose multiples carry sufficient mass has a heavy interval
-point. Three such points would carry more prime-power mass than is available.
-If two distinct points x and y occur, an exceptional denominator hitting h
-divides the nonzero product (x-h)(y-h). A uniform divisor bound controls
-these exceptions, so one of the two points captures a third of the mass.
--/
 open Filter Finset Real
 open scoped Classical Topology
 namespace Bloom298.Setup

@@ -1,12 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R3_H1_R3
-
-
-
-
 namespace Aux_43828
-
 open Erdos142
-
 lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
     A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
   have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
@@ -43,23 +37,6 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
       rw [hs] at hcard
       exact hk'.ne (by simpa using hcard)
     exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-lemma exists_maximizer {k : ℕ} (hk : 1 < k) (N : ℕ) :
-    ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧
-      r k N = S.card := by
-  let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Finset.Icc 1 N,
-    ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
-  have hz : 0 ∈ C := by
-    refine ⟨∅, Finset.empty_subset _, (apFree_iff hk).mpr ?_, rfl⟩
-    rintro ⟨a, d, -, h⟩
-    simpa using h 0 (by omega)
-  have hb : BddAbove C := by
-    refine ⟨N, ?_⟩
-    rintro _ ⟨S, hS, -, rfl⟩
-    simpa using Finset.card_le_card hS
-  obtain ⟨S, hS, hf, he⟩ := Nat.sSup_mem ⟨0, hz⟩ hb
-  exact ⟨S, hS, hf, he.symm⟩
-
 lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
   unfold r Set.IsAPOfLengthFree.maxCard
@@ -67,10 +44,7 @@ lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
   refine ⟨N, ?_⟩
   rintro _ ⟨U, hU, -, rfl⟩
   simpa using Finset.card_le_card hU
-
-
 end Aux_43828
-
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R3_H1_R3.H1 := by
   intro k N hk S hS hgt
   by_contra hno

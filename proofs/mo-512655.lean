@@ -22,42 +22,33 @@ open scoped BigOperators
 namespace D5.S3.QuantumBounds.MerminMeasurementDependence
 noncomputable section
 
-def boolSign (b : Bool) : ℝ := if b then -1 else 1
+
 
 abbrev Setting (n : ℕ) := {x : Fin n → Bool // (fun x => hammingDist x (fun _ => false)) x % 2 = 0}
 
 abbrev Strategy (n : ℕ) := Fin n → Bool × Bool
 
-def target {n : ℕ} (x : Setting n) : ℝ :=
-  boolSign (decide (((fun x => hammingDist x (fun _ => false)) x.1 / 2) % 2 = 1))
 
-def responseBit {n : ℕ} (lambda : Strategy n) (x : Setting n) (i : Fin n) : Bool :=
-  if x.1 i then (lambda i).2 else (lambda i).1
 
-def response {n : ℕ} (lambda : Strategy n) (x : Setting n) (I : Finset (Fin n)) : ℝ :=
-  ∏ i ∈ I, boolSign (responseBit lambda x i)
 
-def IsDensity {n : ℕ} (rho : Setting n → Strategy n → ℝ) : Prop :=
-  (∀ x lambda, 0 ≤ rho x lambda) ∧ (∀ x, ∑ lambda, rho x lambda = 1)
 
-def correlator {n : ℕ} (rho : Setting n → Strategy n → ℝ)
-    (x : Setting n) (I : Finset (Fin n)) : ℝ :=
-  ∑ lambda, rho x lambda * response lambda x I
 
-def Faithful {n : ℕ} (rho : Setting n → Strategy n → ℝ) : Prop :=
-  IsDensity rho ∧
-  (∀ x, correlator rho x Finset.univ = target x) ∧
-  (∀ x I, I.Nonempty → I ≠ Finset.univ → correlator rho x I = 0)
+
+
+
+
+
+
 
 def M {n : ℕ} (rho : Setting n → Strategy n → ℝ) : ℝ :=
   sSup (Set.range fun xy : Setting n × Setting n =>
     ∑ lambda, |rho xy.1 lambda - rho xy.2 lambda|)
 
-def F {n : ℕ} (rho : Setting n → Strategy n → ℝ) : ℝ := M rho / 2
 
-def ratio (n : ℕ) : ℕ := 2 ^ ((n - 1) / 2)
 
-def floorValue (n : ℕ) : ℝ := (ratio n : ℝ) / (2 * ((ratio n : ℝ) + 1))
+
+
+
 end
 end D5.S3.QuantumBounds.MerminMeasurementDependence
 
@@ -69,7 +60,7 @@ open scoped BigOperators
 namespace D5.S3.QuantumBounds.MerminMeasurementDependence
 noncomputable section
 
-def bitSign (z : ZMod 2) : ℝ := boolSign ((fun z : ZMod 2 => decide (z = 1)) z)
+
 
 lemma bit_cases (z : ZMod 2) : z = 0 ∨ z = 1 := by
   have hv : z.val < 2 := ZMod.val_lt z
@@ -82,142 +73,53 @@ lemma bit_cases (z : ZMod 2) : z = 0 ∨ z = 1 := by
     rw [← ZMod.natCast_zmod_val z,hz]
     simp
 
-lemma bitSign_add (a b : ZMod 2) : bitSign (a + b) = bitSign a * bitSign b := by
-  rcases bit_cases a with rfl | rfl <;> rcases bit_cases b with rfl | rfl <;>
-    simp [bitSign, boolSign, show (1 : ZMod 2) + 1 = 0 from by decide]
 
-lemma bitSign_boolBit (b : Bool) : bitSign (b.toNat : ZMod 2) = boolSign b := by
-  cases b <;> simp [bitSign, boolSign]
 
-lemma prod_boolSign {ι : Type*} (x : ι → Bool) (I : Finset ι) :
-    (∏ i ∈ I, boolSign (x i)) = bitSign (∑ i ∈ I, ((x i).toNat : ZMod 2)) := by
-  classical
-  induction I using Finset.induction_on with
-  | empty => simp [bitSign, boolSign]
-  | @insert i I hi ih =>
-      rw [Finset.prod_insert hi, Finset.sum_insert hi, bitSign_add, bitSign_boolBit, ih]
 
-lemma boolBit_bitBool (z : ZMod 2) : (fun b : Bool => (b.toNat : ZMod 2)) ((fun z : ZMod 2 => decide (z = 1)) z) = z :=
-  by rcases bit_cases z with rfl | rfl <;> simp []
 
-def tableParity {n : ℕ} (lambda : Strategy n) : ZMod 2 :=
-  ∑ i, (fun b : Bool => (b.toNat : ZMod 2)) (lambda i).1
 
-def tableGamma {n : ℕ} (lambda : Strategy n) (i : Fin n) : ZMod 2 :=
-  (fun b : Bool => (b.toNat : ZMod 2)) (lambda i).1 + (fun b : Bool => (b.toNat : ZMod 2)) (lambda i).2
 
-def evenExtension {d : ℕ} (x : Fin d → ZMod 2) : Fin (d+1) → Bool :=
-  Fin.snoc (fun i => (fun z : ZMod 2 => decide (z = 1)) (x i)) ((fun z : ZMod 2 => decide (z = 1)) (∑ i, x i))
 
-lemma settingWeight_eq_sum {n : ℕ} (x : Fin n → Bool) :
-    (fun x => hammingDist x (fun _ => false)) x = ∑ i, (x i).toNat := by
-  classical
-  dsimp only
-  unfold hammingDist
-  rw [Finset.card_filter]
-  apply Finset.sum_congr rfl
-  intro i hi
-  cases x i <;> simp
 
-lemma parity_sum {n : ℕ} (x : Fin n → Bool) :
-    ∑ i, (fun b : Bool => (b.toNat : ZMod 2)) (x i) = ((fun x => hammingDist x (fun _ => false)) x : ZMod 2) := by
-  rw [settingWeight_eq_sum, Nat.cast_sum]
 
-lemma setting_parity {n : ℕ} (x : Setting n) : ∑ i, (fun b : Bool => (b.toNat : ZMod 2)) (x.1 i) = 0 := by
-  rw [parity_sum, ZMod.natCast_eq_zero_iff_even]
-  exact (even_iff_two_dvd).mpr (Nat.dvd_of_mod_eq_zero x.2)
 
-lemma settingWeight_snoc {d : ℕ} (x : Fin d → Bool) (b : Bool) :
-    (fun x => hammingDist x (fun _ => false)) (Fin.snoc x b) = (fun x => hammingDist x (fun _ => false)) x + b.toNat := by
-  rw [settingWeight_eq_sum,Fin.sum_univ_castSucc,settingWeight_eq_sum]
-  simp
 
-lemma weight_not_add_weight {n : ℕ} (x : Fin n → Bool) :
-    (fun x => hammingDist x (fun _ => false)) (fun i => !(x i)) + (fun x => hammingDist x (fun _ => false)) x = n := by
-  rw [settingWeight_eq_sum,settingWeight_eq_sum,← Finset.sum_add_distrib]
-  have hp (i : Fin n) : (!(x i)).toNat + (x i).toNat = 1 := by cases x i <;> rfl
-  simp_rw [hp]
-  simp
 
-def evenSetting {d : ℕ} (x : Fin d → ZMod 2) : Setting (d+1) := by
-  have evenExtension_parity {d : ℕ} (x : Fin d → ZMod 2) :
-      (fun x => hammingDist x (fun _ => false)) (evenExtension x) % 2 = 0 := by
-    have hz : ((fun x => hammingDist x (fun _ => false)) (evenExtension x) : ZMod 2) = 0 := by
-      rw [← parity_sum,Fin.sum_univ_castSucc]
-      simp only [evenExtension,Fin.snoc_castSucc,Fin.snoc_last,boolBit_bitBool]
-      exact CharTwo.add_self_eq_zero _
-    have hdvd : 2 ∣ (fun x => hammingDist x (fun _ => false)) (evenExtension x) :=
-      (ZMod.natCast_eq_zero_iff _ _).mp hz
-    exact Nat.mod_eq_zero_of_dvd hdvd
-  exact ⟨evenExtension x,evenExtension_parity x⟩
 
-def lastAdjustedFrequency {d : ℕ} (lambda : Strategy (d+1)) (i : Fin d) : ZMod 2 :=
-  tableGamma lambda i.castSucc + tableGamma lambda (Fin.last d)
 
-def freeSetting {d : ℕ} (x : Setting (d+1)) : Fin d → ZMod 2 :=
-  fun i => (fun b : Bool => (b.toNat : ZMod 2)) (x.1 i.castSucc)
 
-lemma evenSetting_freeSetting {d : ℕ} (x : Setting (d+1)) :
-    evenSetting (freeSetting x) = x := by
-  apply Subtype.ext
-  funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
-  · simp only [evenSetting,evenExtension,Fin.snoc_last,freeSetting]
-    have h := setting_parity x
-    rw [Fin.sum_univ_castSucc] at h
-    have hs : (∑ j : Fin d, (fun b : Bool => (b.toNat : ZMod 2)) (x.1 j.castSucc)) = (fun b : Bool => (b.toNat : ZMod 2)) (x.1 (Fin.last d)) := by
-      have hz := CharTwo.add_self_eq_zero ((fun b : Bool => (b.toNat : ZMod 2)) (x.1 (Fin.last d)))
-      linear_combination h-hz
-    dsimp only at hs
-    simp only [hs]
-    have hc (b : Bool) : decide ((b.toNat : ZMod 2) = 1) = b := by cases b <;> decide
-    exact hc _
-  · simp only [evenSetting,evenExtension,Fin.snoc_castSucc,freeSetting]
-    have hc (b : Bool) : decide ((b.toNat : ZMod 2) = 1) = b := by cases b <;> decide
-    exact hc _
 
-lemma freeSetting_evenSetting {d : ℕ} (x : Fin d → ZMod 2) :
-    freeSetting (evenSetting x) = x := by
-  funext i
-  simp [freeSetting,evenSetting,evenExtension,boolBit_bitBool]
 
-def settingEquiv (d : ℕ) : Setting (d+1) ≃ (Fin d → ZMod 2) := by
-  exact {
-    toFun := freeSetting
-    invFun := evenSetting
-    left_inv := evenSetting_freeSetting
-    right_inv := freeSetting_evenSetting }
 
-def addX {d : ℕ} (x : Setting d) : Setting (d+1) := by
-  exact ⟨Fin.snoc x.1 false,by simpa [settingWeight_snoc] using x.2⟩
 
-def flipSetting {n : ℕ} (hn : Even n) (x : Setting n) : Setting n := by
-  exact ⟨fun i => !(x.1 i),by
-      have hw := weight_not_add_weight x.1
-      have hx := x.2
-      obtain ⟨k,hk⟩ := hn
-      omega⟩
 
-def evenRepresentative (k : ℕ) (x : Setting (2*k+2)) : Setting (2*k+2) :=
-  if x.1 (Fin.last (2*k+1)) then flipSetting (show Even (2*k+2) from ⟨k+1,by omega⟩) x else x
 
-lemma evenRepresentative_last (k : ℕ) (x : Setting (2*k+2)) :
-    (evenRepresentative k x).1 (Fin.last (2*k+1)) = false := by
-  cases hx : x.1 (Fin.last (2*k+1)) <;> simp [evenRepresentative,hx,flipSetting]
 
-def evenReduced (k : ℕ) (x : Setting (2*k+2)) : Setting (2*k+1) := by
-  exact ⟨fun i => (evenRepresentative k x).1 i.castSucc,by
-      have h := setting_parity (evenRepresentative k x)
-      rw [Fin.sum_univ_castSucc,evenRepresentative_last] at h
-      simp only [ Bool.toNat_false, Bool.toNat_true, Nat.cast_zero, Nat.cast_one,Bool.false_eq_true,ite_false,add_zero] at h
-      have hw : ((fun x => hammingDist x (fun _ => false)) (fun i : Fin (2*k+1) =>
-          (evenRepresentative k x).1 i.castSucc) : ZMod 2) = 0 := by
-        rw [← parity_sum]
-        exact h
-      exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).mp hw)⟩
 
-def evenFactor (k : ℕ) (x : Setting (2*k+2)) : ℝ :=
-  if x.1 (Fin.last (2*k+1)) then bitSign ((k+1 : ℕ) : ZMod 2) else 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 end
 end D5.S3.QuantumBounds.MerminMeasurementDependence
 
@@ -253,11 +155,7 @@ def sourceTrace {n : ℕ} (b a : Word n) : ℤ :=
 def traceSupport {n : ℕ} (b : Word n) : Set (Word n) :=
   {a | sourceTrace b a ≠ 0}
 
-/-- The full positive odd-length question, without a support nonemptiness premise. -/
-def claim : Prop :=
-  ∀ m : ℕ, ∀ b : Word (2 * m + 1), b ≠ 0 →
-    2 * m ≤ Module.finrank (ZMod 2)
-      (affineSpan (ZMod 2) (traceSupport b)).direction
+
 
 /-- The alternating product in the inverse formula. -/
 def alternatingPrefix {n : ℕ} (y : Word n) (i : ZMod n) (t : ℕ) : ZMod 2 :=
@@ -1227,72 +1125,9 @@ theorem top_card (m : ℕ) (i : ZMod (2 * m + 1)) :
   rw [topVariables, Finset.card_insert_of_notMem (endpoint_not_prefix m m le_rfl i),
     prefix_card m m le_rfl]
 
-private theorem top_sum (m : ℕ) (i : ZMod (2 * m + 1)) :
-    (∑ k ∈ topVariables m i, k) = (m + 1 : ℕ) * i +
-      (((2 * m : ℕ) : ZMod (2 * m + 1)) +
-        ∑ r ∈ Finset.range m, ((2 * r + 1 : ℕ) : ZMod (2 * m + 1))) := by
-  classical
-  rw [topVariables, Finset.sum_insert (endpoint_not_prefix m m le_rfl i)]
-  unfold prefixVariables
-  rw [Finset.sum_image (prefix_index_injective m m le_rfl i)]
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  simp only [Nat.cast_add, Nat.cast_one]
-  ring
 
-private theorem top_injective (m : ℕ) : Function.Injective (topVariables m) := by
-  intro i k hik
-  have h := congrArg (fun s : Finset (ZMod (2 * m + 1)) => ∑ j ∈ s, j) hik
-  rw [top_sum, top_sum] at h
-  have he := add_right_cancel h
-  have h2 := congrArg (fun z : ZMod (2 * m + 1) => 2 * z) he
-  simpa only [← mul_assoc, twice_half, one_mul] using h2
 
-/-- Every highest-degree monomial of the shifted inverse component has exactly
-its original mask bit as coefficient, at every positive odd length. -/
-theorem inverse_component_top_coefficient (m : ℕ) (b : Word (2 * m + 1))
-    (i : ZMod (2 * m + 1)) :
-    booleanCoeff (fun z => inverseComponent m b (1 + z)) (topVariables m i) = b i := by
-  classical
-  rw [inverse_component_boolean_coefficient]
-  have hprefix (k : ZMod (2 * m + 1)) (r : ℕ) (hr : r ∈ Finset.range (m + 1)) :
-      topVariables m i ≠ prefixVariables k r := by
-    intro h
-    have hc := congrArg Finset.card h
-    rw [top_card, prefix_card m r (by simpa using hr)] at hc
-    have := Finset.mem_range.mp hr
-    omega
-  have hterm (k : ZMod (2 * m + 1)) (r : ℕ) (hr : r ∈ Finset.range (m + 1)) :
-      topVariables m i = insert (k + (2 * r : ℕ)) (prefixVariables k r) ↔
-        r = m ∧ k = i := by
-    constructor
-    · intro h
-      have hrm : r ≤ m := by simpa using hr
-      have hc := congrArg Finset.card h
-      rw [top_card, Finset.card_insert_of_notMem (endpoint_not_prefix m r hrm k),
-        prefix_card m r hrm] at hc
-      have hr' : r = m := by omega
-      subst r
-      exact ⟨rfl, (top_injective m h).symm⟩
-    · rintro ⟨rfl, rfl⟩
-      rfl
-  have hinner (k : ZMod (2 * m + 1)) :
-      (∑ r ∈ Finset.range (m + 1), b k *
-        ((if topVariables m i = prefixVariables k r then 1 else 0) +
-          (if topVariables m i = insert (k + (2 * r : ℕ)) (prefixVariables k r)
-          then 1 else 0))) = if k = i then b k else 0 := by
-    have he : (∑ r ∈ Finset.range (m + 1), b k *
-        ((if topVariables m i = prefixVariables k r then 1 else 0) +
-          (if topVariables m i = insert (k + (2 * r : ℕ)) (prefixVariables k r)
-          then 1 else 0))) =
-        ∑ r ∈ Finset.range (m + 1), if r = m ∧ k = i then b k else 0 := by
-      apply Finset.sum_congr rfl
-      intro r hr
-      simp only [if_neg (hprefix k r hr), zero_add, hterm k r hr, mul_ite,
-        mul_one, mul_zero]
-    rw [he]
-    by_cases hk : k = i <;> simp [hk]
-  simp_rw [hinner]
-  simp
+
 
 private theorem monomial_derivative_degree {n : ℕ} (t s : Finset (ZMod n))
     (u : Word n) (h : t.card ≤ s.card) : monomialDerivativeCoeff t s u = 0 := by

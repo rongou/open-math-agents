@@ -33,20 +33,9 @@ def u (m : ℤ) (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1),
     (-4) ^ (n - k) * (n.choose k : ℤ) * Ring.choose (m * n + k) k * ((2 * k).choose k : ℤ)
 
-def a363985 (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1),
-    (-4) ^ (n - k) * (n.choose k : ℤ) * ((2 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
 def a363987 (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1),
     (-4) ^ (n - k) * (n.choose k : ℤ) * ((3 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
-def a363989 (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1),
-    (-4) ^ (n - k) * (n.choose k : ℤ) * ((4 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
-def a362676 (n : ℕ) : ℕ :=
-  ∑ k ∈ Finset.range (n + 1), 4 ^ (n - k) * n.choose k * (n - 1).choose k * (2 * k).choose k
 
 theorem pow_dvd_of_le {M : Type*} [CommRing M] (P : M) {a b : ℕ} {z : M} (hab : a ≤ b)
     (h : P ^ b ∣ z) : P ^ a ∣ z :=
@@ -58,7 +47,7 @@ theorem mul_sub_one_dvd {M : Type*} [CommRing M] {a x y : M} (hx : a ∣ x - 1) 
   rw [this]
   exact dvd_add (dvd_mul_of_dvd_right hy _) hx
 
-theorem mul_sub_mul_dvd {M : Type*} [CommRing M] {d a a' b b' : M} (ha : d ∣ a - a')
+theorem zZ7 {M : Type*} [CommRing M] {d a a' b b' : M} (ha : d ∣ a - a')
     (hb : d ∣ b - b') : d ∣ a * b - a' * b' := by
   have : a * b - a' * b' = a * (b - b') + (a - a') * b' := by ring
   rw [this]
@@ -155,14 +144,11 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : ℕ}
 theorem coprime_pow_of_not_dvd {x : ℕ} (hx : ¬ p ∣ x) (n : ℕ) : Nat.Coprime x (p ^ n) :=
   ((Nat.Prime.coprime_iff_not_dvd hp.out).2 hx).symm.pow_right n
 
-theorem natCast_mul_inv {x : ℕ} (hx : ¬ p ∣ x) :
+theorem zZ2 {x : ℕ} (hx : ¬ p ∣ x) :
     (x : ZMod (p ^ K)) * (x : ZMod (p ^ K))⁻¹ = 1 :=
   ZMod.coe_mul_inv_eq_one x (coprime_pow_of_not_dvd hx K)
 
-theorem isUnit_natCast {x : ℕ} (hx : ¬ p ∣ x) : IsUnit (x : ZMod (p ^ K)) :=
-  IsUnit.of_mul_eq_one _ (natCast_mul_inv hx)
-
-theorem eq_zero_of_pow_dvd {z : ZMod (p ^ K)} (h : (p : ZMod (p ^ K)) ^ K ∣ z) : z = 0 := by
+theorem zZ11 {z : ZMod (p ^ K)} (h : (p : ZMod (p ^ K)) ^ K ∣ z) : z = 0 := by
   obtain ⟨c, hc⟩ := h
   rw [hc, ← Nat.cast_pow, ZMod.natCast_self, zero_mul]
 
@@ -170,10 +156,10 @@ theorem not_dvd_two (hp5 : 5 ≤ p) : ¬ p ∣ 2 := fun h => by
   have := Nat.le_of_dvd (by norm_num) h; omega
 
 theorem two_mul_inv_two (hp5 : 5 ≤ p) : (2 : ZMod (p ^ K)) * (2 : ZMod (p ^ K))⁻¹ = 1 := by
-  have := natCast_mul_inv (K := K) (not_dvd_two hp5)
+  have := zZ2 (K := K) (not_dvd_two hp5)
   rwa [Nat.cast_ofNat] at this
 
-theorem dvd_of_two_mul_dvd (hp5 : 5 ≤ p) {a : ℕ} {z : ZMod (p ^ K)}
+theorem zZ12 (hp5 : 5 ≤ p) {a : ℕ} {z : ZMod (p ^ K)}
     (h : (p : ZMod (p ^ K)) ^ a ∣ 2 * z) : (p : ZMod (p ^ K)) ^ a ∣ z := by
   have : z = (2 : ZMod (p ^ K))⁻¹ * (2 * z) := by
     rw [← mul_assoc, mul_comm _ (2 : ZMod (p ^ K)), two_mul_inv_two hp5, one_mul]
@@ -227,17 +213,17 @@ theorem sum_range_natCast {n : ℕ} [NeZero n] {M : Type*} [AddCommMonoid M] (H 
 
 open Classical in
 
-noncomputable def unitInvSq {n : ℕ} (z : ZMod n) : ZMod n := if IsUnit z then (z⁻¹) ^ 2 else 0
+noncomputable def zZ5 {n : ℕ} (z : ZMod n) : ZMod n := if IsUnit z then (z⁻¹) ^ 2 else 0
 
 theorem sum_unitInvSq {n : ℕ} [NeZero n] (h2 : IsUnit (2 : ZMod n)) (h3 : IsUnit (3 : ZMod n)) :
-    ∑ z : ZMod n, unitInvSq z = 0 := by
+    ∑ z : ZMod n, zZ5 z = 0 := by
   obtain ⟨t, ht⟩ := h2
   have h2u : IsUnit (2 : ZMod n) := ht ▸ t.isUnit
   have h22 : (2 : ZMod n) * (2 : ZMod n)⁻¹ = 1 := ZMod.mul_inv_of_unit _ h2u
-  have key : ∀ z : ZMod n, unitInvSq ((t : ZMod n) * z) = (2 : ZMod n)⁻¹ ^ 2 * unitInvSq z := by
+  have key : ∀ z : ZMod n, zZ5 ((t : ZMod n) * z) = (2 : ZMod n)⁻¹ ^ 2 * zZ5 z := by
     intro z
     rw [ht]
-    unfold unitInvSq
+    unfold zZ5
     by_cases hz : IsUnit z
     · rw [if_pos (h2u.mul hz), if_pos hz]
       have : ((2 : ZMod n) * z)⁻¹ = (2 : ZMod n)⁻¹ * z⁻¹ := by
@@ -246,13 +232,13 @@ theorem sum_unitInvSq {n : ℕ} [NeZero n] (h2 : IsUnit (2 : ZMod n)) (h3 : IsUn
           _ = 1 := by rw [h22, ZMod.mul_inv_of_unit _ hz, one_mul]
       rw [this]; ring
     · rw [if_neg (fun h => hz (isUnit_of_mul_isUnit_right h)), if_neg hz, mul_zero]
-  have h4 : ∑ z : ZMod n, unitInvSq z = (2 : ZMod n)⁻¹ ^ 2 * ∑ z : ZMod n, unitInvSq z := by
-    calc ∑ z : ZMod n, unitInvSq z = ∑ z : ZMod n, unitInvSq ((t : ZMod n) * z) :=
-          (Equiv.sum_comp (Units.mulLeft t) unitInvSq).symm
-      _ = ∑ z : ZMod n, (2 : ZMod n)⁻¹ ^ 2 * unitInvSq z := sum_congr rfl (fun z _ => key z)
+  have h4 : ∑ z : ZMod n, zZ5 z = (2 : ZMod n)⁻¹ ^ 2 * ∑ z : ZMod n, zZ5 z := by
+    calc ∑ z : ZMod n, zZ5 z = ∑ z : ZMod n, zZ5 ((t : ZMod n) * z) :=
+          (Equiv.sum_comp (Units.mulLeft t) zZ5).symm
+      _ = ∑ z : ZMod n, (2 : ZMod n)⁻¹ ^ 2 * zZ5 z := sum_congr rfl (fun z _ => key z)
       _ = _ := (mul_sum _ _ _).symm
-  have h3S : (3 : ZMod n) * ∑ z : ZMod n, unitInvSq z = 0 := by
-    linear_combination 4 * h4 + (∑ z : ZMod n, unitInvSq z) * (2 * (2 : ZMod n)⁻¹ + 1) * h22
+  have h3S : (3 : ZMod n) * ∑ z : ZMod n, zZ5 z = 0 := by
+    linear_combination 4 * h4 + (∑ z : ZMod n, zZ5 z) * (2 * (2 : ZMod n)⁻¹ + 1) * h22
   exact (h3.mul_right_eq_zero).1 h3S
 
 section Blocks
@@ -263,9 +249,9 @@ theorem sum_block_invSq_self (hp5 : 5 ≤ p) {u : ℕ} (hu : 1 ≤ u) (D : ℕ) 
     ∑ i ∈ range (p ^ u), invSq p u (D * p ^ u + i) = 0 := by
   have : NeZero (p ^ u) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
   have hpu : p ∣ p ^ u := dvd_pow_self p (by omega)
-  have e : ∀ i, invSq p u (D * p ^ u + i) = unitInvSq (i : ZMod (p ^ u)) := by
+  have e : ∀ i, invSq p u (D * p ^ u + i) = zZ5 (i : ZMod (p ^ u)) := by
     intro i
-    unfold invSq unitInvSq
+    unfold invSq zZ5
     have hcast : ((D * p ^ u + i : ℕ) : ZMod (p ^ u)) = (i : ZMod (p ^ u)) := by
       rw [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, ← Nat.cast_pow, ZMod.natCast_self, mul_zero,
         zero_add]
@@ -285,8 +271,8 @@ theorem sum_block_invSq_self (hp5 : 5 ≤ p) {u : ℕ} (hu : 1 ≤ u) (D : ℕ) 
       (((Nat.coprime_primes Nat.prime_three hp.out).2 (by omega)).pow_right u)
     rwa [Nat.cast_ofNat] at this
   calc ∑ i ∈ range (p ^ u), invSq p u (D * p ^ u + i)
-      = ∑ i ∈ range (p ^ u), unitInvSq (i : ZMod (p ^ u)) := sum_congr rfl (fun i _ => e i)
-    _ = ∑ z : ZMod (p ^ u), unitInvSq z := sum_range_natCast unitInvSq
+      = ∑ i ∈ range (p ^ u), zZ5 (i : ZMod (p ^ u)) := sum_congr rfl (fun i _ => e i)
+    _ = ∑ z : ZMod (p ^ u), zZ5 z := sum_range_natCast zZ5
     _ = 0 := sum_unitInvSq h2 h3
 
 theorem block_invSq (hp5 : 5 ≤ p) {u : ℕ} (hu : 1 ≤ u) (D : ℕ) :
@@ -336,8 +322,8 @@ theorem harmonic_dvd (hp5 : 5 ≤ p) {e k : ℕ} (hk : p ^ e ∣ k) :
       simp [hf, hE, invSq, hpx, h']
     · have hpnx : ¬ p ∣ n - x := fun h => hpx (by
         have := Nat.dvd_sub hpn h; rwa [Nat.sub_sub_self hxn] at this)
-      have ha := natCast_mul_inv (K := K) hpx
-      have hb := natCast_mul_inv (K := K) hpnx
+      have ha := zZ2 (K := K) hpx
+      have hb := zZ2 (K := K) hpnx
       have hab : (x : ZMod (p ^ K)) + ((n - x : ℕ) : ZMod (p ^ K)) = n := by
         rw [← Nat.cast_add, Nat.add_sub_cancel' hxn]
       simp only [hf, hE, invSq, if_neg hpx, if_neg hpnx]
@@ -361,7 +347,7 @@ theorem harmonic_dvd (hp5 : 5 ≤ p) {e k : ℕ} (hk : p ^ e ∣ k) :
   have hin : (p : ZMod (p ^ K)) ^ (1 + e) ∣ ∑ x ∈ range (n + 1), (- invSq p K x + n * E x) := by
     rw [sum_add_distrib, sum_neg_distrib]
     exact dvd_add (dvd_neg.2 hQ) (dvd_sum fun x _ => dvd_mul_of_dvd_left hnP _)
-  apply dvd_of_two_mul_dvd hp5
+  apply zZ12 hp5
   rw [h2H, show 2 + 2 * e = (1 + e) + (1 + e) by ring, pow_add]
   exact mul_dvd_mul hnP hin
 
@@ -404,7 +390,7 @@ theorem jacobsthal_prod (hp5 : 5 ≤ p) {s e k : ℕ} (hes : e ≤ s) (hk : p ^ 
     exact prefix_invSq hp5 (by omega) k₀
   rw [hσ1, hσ2] at hexp
   rw [hprod]
-  apply dvd_of_two_mul_dvd hp5
+  apply zZ12 hp5
   set H := ∑ x ∈ range (p * k + 1), (if p ∣ x then 0 else (x : ZMod (p ^ K))⁻¹)
   set Q := ∑ x ∈ range (p * k + 1), invSq p K x
   set Pr := ∏ l ∈ range (p * k), (1 + y l)
@@ -443,7 +429,7 @@ theorem uprod_sub_dvd (p : ℕ) {m c : ℤ} (hc : m ∣ c) (y : ℕ) :
   | zero => simp [uprod]
   | succ y ih =>
     rw [uprod_succ, uprod_succ]
-    apply mul_sub_mul_dvd ih
+    apply zZ7 ih
     split_ifs
     · simp
     · simpa using hc
@@ -497,7 +483,7 @@ theorem sum_range_eq_of_vanish [AddCommMonoid M] (G : ℕ → M) {a b : ℕ} (ha
   rw [sum_range_add, sum_eq_zero (fun i hi => hG (a + i) (by omega)
     (by have := mem_range.1 hi; omega)), add_zero]
 
-theorem sum_range_mul_of_vanish [AddCommMonoid M] (G : ℕ → M) {p : ℕ} (hp : 0 < p)
+theorem zZ10 [AddCommMonoid M] (G : ℕ → M) {p : ℕ} (hp : 0 < p)
     (hG : ∀ s, ¬ p ∣ s → G s = 0) (B : ℕ) :
     ∑ s ∈ range (p * B), G s = ∑ a ∈ range B, G (p * a) := by
   induction B with
@@ -521,16 +507,6 @@ section Concrete
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-theorem isUnit_uprod {K : ℕ} (y : ℕ) : IsUnit (uprod p 0 y : ZMod (p ^ K)) := by
-  obtain ⟨u, v, huv⟩ := (isCoprime_uprod hp.out y).pow_left (m := K)
-  refine IsUnit.of_mul_eq_one (v : ZMod (p ^ K)) ?_
-  have h := congrArg (Int.cast : ℤ → ZMod (p ^ K)) huv
-  have h0 : (p : ZMod (p ^ K)) ^ K = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
-  simp only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_one, h0,
-    mul_zero, zero_add] at h
-  rw [mul_comm]
-  exact h
-
 theorem uprod_cast {K : ℕ} (c : ℤ) (y : ℕ) :
     (uprod p c y : ZMod (p ^ K)) = (∏ l ∈ range y, if p ∣ l + 1 then 1 else
       1 + (c : ZMod (p ^ K)) * ((l + 1 : ℕ) : ZMod (p ^ K))⁻¹) * (uprod p 0 y : ZMod (p ^ K)) := by
@@ -539,7 +515,7 @@ theorem uprod_cast {K : ℕ} (c : ℤ) (y : ℕ) :
   refine prod_congr rfl (fun l _ => ?_)
   split_ifs with h
   · simp
-  · have := natCast_mul_inv (K := K) h
+  · have := zZ2 (K := K) h
     rw [Int.cast_add, Int.cast_add, Int.cast_natCast, Int.cast_zero, add_zero]
     linear_combination (-(c : ZMod (p ^ K))) * this
 
@@ -574,7 +550,7 @@ theorem rchoose_succ_mul (X : ℤ) (k : ℕ) :
   linear_combination -h1
 
 open Polynomial in
-theorem rchoose_succ_mul' (X : ℤ) (k : ℕ) :
+theorem zZ9 (X : ℤ) (k : ℕ) :
     Ring.choose X (k + 1) * (k + 1) = X * Ring.choose (X - 1) k := by
   have h1 := Ring.descPochhammer_eq_factorial_smul_choose X (k + 1)
   have h2 := Ring.descPochhammer_eq_factorial_smul_choose (X - 1) k
@@ -646,8 +622,8 @@ theorem choose_ratio {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (X : ℤ) (k : ℕ
     rw [← hy, Nat.mul_div_cancel_left _ hp0] at this
     omega
   rw [hy, uprod_mul_dvd y hyd, uprod_mul_dvd y hyd]
-  have h1 := rchoose_succ_mul' ((p : ℤ) * X) y
-  have h2 := rchoose_succ_mul' X k₀
+  have h1 := zZ9 ((p : ℤ) * X) y
+  have h2 := zZ9 X k₀
   have hd := E_descent hp0 X y
   rw [hyp] at hd
   have hodd : Odd p := hp.odd_of_ne_two hp2
@@ -680,7 +656,7 @@ theorem isCoprime_uprod' {p : ℕ} (hp : p.Prime) {c : ℤ} (hc : (p : ℤ) ∣ 
   rw [e]
   exact this.add_mul_left_right d
 
-theorem isUnit_uprod' {p : ℕ} [hp : Fact p.Prime] {K : ℕ} {c : ℤ} (hc : (p : ℤ) ∣ c) (y : ℕ) :
+theorem zZ1 {p : ℕ} [hp : Fact p.Prime] {K : ℕ} {c : ℤ} (hc : (p : ℤ) ∣ c) (y : ℕ) :
     IsUnit (uprod p c y : ZMod (p ^ K)) := by
   obtain ⟨u, v, huv⟩ := (isCoprime_uprod' hp.out hc y).pow_left (m := K)
   refine IsUnit.of_mul_eq_one (v : ZMod (p ^ K)) ?_
@@ -813,14 +789,14 @@ theorem u_eq_sum_S (m : ℤ) (N : ℕ) : u m N = ∑ j ∈ range (N + 1), S m N 
   unfold S
   ring
 
-theorem cast_add_choose (i j : ℕ) :
+theorem zZ6 (i j : ℕ) :
     (((i + j).choose j : ℕ) : ℚ) = ((i + j).factorial : ℚ) / (i.factorial * j.factorial) := by
   rw [eq_div_iff (by positivity)]
   exact_mod_cast (by rw [← mul_assoc]; exact Nat.add_choose_mul_factorial_mul_factorial i j)
 
-theorem cast_centralBinom (n : ℕ) :
+theorem zZ4 (n : ℕ) :
     ((n.centralBinom : ℕ) : ℚ) = ((2 * n).factorial : ℚ) / (n.factorial * n.factorial) := by
-  rw [Nat.centralBinom_eq_two_mul_choose, two_mul, cast_add_choose]
+  rw [Nat.centralBinom_eq_two_mul_choose, two_mul, zZ6]
 
 theorem central_mul_choose (j L : ℕ) :
     j.centralBinom * L.centralBinom * (2 * L + 2 * j).choose (2 * j) =
@@ -828,8 +804,8 @@ theorem central_mul_choose (j L : ℕ) :
   have h : ((j.centralBinom * L.centralBinom * (2 * L + 2 * j).choose (2 * j) : ℕ) : ℚ) =
       (((j + L).centralBinom * (L + j).choose j ^ 2 : ℕ) : ℚ) := by
     push_cast
-    rw [cast_centralBinom, cast_centralBinom, cast_centralBinom, cast_add_choose,
-      cast_add_choose, show 2 * (j + L) = 2 * L + 2 * j by ring, show L + j = j + L by ring]
+    rw [zZ4, zZ4, zZ4, zZ6,
+      zZ6, show 2 * (j + L) = 2 * L + 2 * j by ring, show L + j = j + L by ring]
     field_simp
   exact_mod_cast h
 
@@ -839,8 +815,8 @@ theorem central_mul_choose' (a L : ℕ) :
   have h : (((a + 1).centralBinom * L.centralBinom * (2 * L + (2 * a + 1)).choose (2 * a + 1) : ℕ) : ℚ) =
       (((a + 1 + L).centralBinom * (L + a).choose a * (L + (a + 1)).choose (a + 1) : ℕ) : ℚ) := by
     push_cast
-    rw [cast_centralBinom, cast_centralBinom, cast_centralBinom, cast_add_choose,
-      cast_add_choose, cast_add_choose]
+    rw [zZ4, zZ4, zZ4, zZ6,
+      zZ6, zZ6]
     rw [show 2 * (a + 1) = (2 * a + 1) + 1 by ring, Nat.factorial_succ (2 * a + 1),
       show 2 * (a + 1 + L) = (2 * L + (2 * a + 1)) + 1 by ring,
       Nat.factorial_succ (2 * L + (2 * a + 1)), show L + (a + 1) = (L + a) + 1 by ring,
@@ -854,12 +830,9 @@ theorem central_mul_choose' (a L : ℕ) :
 def cker (m : ℤ) (N j : ℕ) : ℤ :=
   (-1) ^ (N - j) * Ring.choose (m * N - 1) (N - j - 1) * ((N - 1).choose (j - 1) : ℤ) * sc j (N - j)
 
-theorem neg_one_pow_mul_self (k : ℕ) : ((-1 : ℤ) ^ k) * (-1) ^ k = 1 := by
-  rw [← pow_add, ← two_mul, pow_mul]; simp
-
 theorem S_mul_cker (m : ℤ) {N j : ℕ} (h1 : 1 ≤ j) (h2 : j < N) :
     S m N j * j * ((N - j : ℕ) : ℤ) = (-1) ^ N * m * (N : ℤ) ^ 2 * cker m N j := by
-  have hr := rchoose_succ_mul' (m * N) (N - j - 1)
+  have hr := zZ9 (m * N) (N - j - 1)
   rw [show N - j - 1 + 1 = N - j by omega,
     show ((N - j - 1 : ℕ) : ℤ) + 1 = ((N - j : ℕ) : ℤ) by omega] at hr
   have hsc := choose_mul_sc j (N - j)
@@ -926,7 +899,7 @@ def Num (p : ℕ) (m : ℤ) (M a b e : ℕ) : ℤ :=
 def Den (p : ℕ) (M a b e : ℕ) : ℤ :=
   uprod p 0 (p * M) * uprod p 0 a * uprod p 0 b ^ 2 * uprod p (-((p : ℤ) * (2 * M))) e
 
-theorem centralBinom_eq_rchoose (n : ℕ) : (n.centralBinom : ℤ) = Ring.choose (2 * (n : ℤ)) n := by
+theorem zZ3 (n : ℕ) : (n.centralBinom : ℤ) = Ring.choose (2 * (n : ℤ)) n := by
   rw [show 2 * (n : ℤ) = ((2 * n : ℕ) : ℤ) by push_cast; ring, Ring.choose_natCast,
     Nat.centralBinom_eq_two_mul_choose]
 
@@ -937,8 +910,8 @@ theorem Ker_descent {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (m : ℤ) {M a b e 
   have r0 : ((p * M).centralBinom : ℤ) * uprod p 0 (p * M) =
       (M.centralBinom : ℤ) * uprod p (-((p : ℤ) * (2 * M))) (p * M) := by
     have h := choose_ratio hp hp2 (2 * M) M
-    rwa [← centralBinom_eq_rchoose, show (p : ℤ) * (2 * M) = 2 * ((p * M : ℕ) : ℤ) by push_cast; ring,
-      ← centralBinom_eq_rchoose, show 2 * ((p * M : ℕ) : ℤ) = (p : ℤ) * (2 * M) by push_cast; ring] at h
+    rwa [← zZ3, show (p : ℤ) * (2 * M) = 2 * ((p * M : ℕ) : ℤ) by push_cast; ring,
+      ← zZ3, show 2 * ((p * M : ℕ) : ℤ) = (p : ℤ) * (2 * M) by push_cast; ring] at h
   have r1 : E (m * ((p * M : ℕ) : ℤ)) a * uprod p 0 a =
       E (m * M) (a / p) * uprod p (-((p : ℤ) * (m * M))) a := by
     rw [show m * ((p * M : ℕ) : ℤ) = (p : ℤ) * (m * M) by push_cast; ring]
@@ -1092,8 +1065,8 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : ℕ}
 theorem isUnit_Num (m : ℤ) (M a b e : ℕ) : IsUnit (Num p m M a b e : ZMod (p ^ K)) := by
   unfold Num
   push_cast
-  refine ((((isUnit_uprod' ?_ _).mul (isUnit_uprod' ?_ _)).mul ((isUnit_uprod' ?_ _).pow 2)).mul
-    (isUnit_uprod' (dvd_zero _) _))
+  refine ((((zZ1 ?_ _).mul (zZ1 ?_ _)).mul ((zZ1 ?_ _).pow 2)).mul
+    (zZ1 (dvd_zero _) _))
   · exact dvd_neg.2 (dvd_mul_right _ _)
   · exact dvd_neg.2 (dvd_mul_right _ _)
   · exact dvd_neg.2 (dvd_mul_right _ _)
@@ -1101,8 +1074,8 @@ theorem isUnit_Num (m : ℤ) (M a b e : ℕ) : IsUnit (Num p m M a b e : ZMod (p
 theorem isUnit_Den (M a b e : ℕ) : IsUnit (Den p M a b e : ZMod (p ^ K)) := by
   unfold Den
   push_cast
-  refine ((((isUnit_uprod' (dvd_zero _) _).mul (isUnit_uprod' (dvd_zero _) _)).mul
-    ((isUnit_uprod' (dvd_zero _) _).pow 2)).mul (isUnit_uprod' ?_ _))
+  refine ((((zZ1 (dvd_zero _) _).mul (zZ1 (dvd_zero _) _)).mul
+    ((zZ1 (dvd_zero _) _).pow 2)).mul (zZ1 ?_ _))
   exact dvd_neg.2 (dvd_mul_right _ _)
 
 theorem Num_sub_Den (m : ℤ) {M f : ℕ} (a b e : ℕ) (h : (p : ℤ) ^ f ∣ (p : ℤ) * M) :
@@ -1117,7 +1090,7 @@ theorem Num_sub_Den (m : ℤ) {M f : ℕ} (a b e : ℕ) (h : (p : ℤ) ^ f ∣ (
   have d4 := uprod_sub_dvd p h1 e
   unfold Num Den
   rw [sq, sq]
-  refine mul_sub_mul_dvd (mul_sub_mul_dvd (mul_sub_mul_dvd d1 d2) (mul_sub_mul_dvd d3 d3)) ?_
+  refine zZ7 (zZ7 (zZ7 d1 d2) (zZ7 d3 d3)) ?_
   rw [← neg_sub]
   exact dvd_neg.2 d4
 
@@ -1224,8 +1197,8 @@ theorem invSq_reflect {u a x : ℕ} (ha : p ^ u ∣ a) (hx : x ≤ a) :
     simp [invSq, hpx, h']
   · have hpy : ¬ p ∣ a - x := fun h => hpx (by
       have := Nat.dvd_sub hpa h; rwa [Nat.sub_sub_self hx] at this)
-    have uX := natCast_mul_inv (K := K) hpx
-    have uY := natCast_mul_inv (K := K) hpy
+    have uX := zZ2 (K := K) hpx
+    have uY := zZ2 (K := K) hpy
     have hXY : (x : ZMod (p ^ K)) + ((a - x : ℕ) : ZMod (p ^ K)) = (a : ZMod (p ^ K)) := by
       rw [← Nat.cast_add, Nat.add_sub_cancel' hx]
     obtain ⟨c, hc⟩ := ha
@@ -1287,7 +1260,7 @@ theorem halfblock (hp5 : 5 ≤ p) {u : ℕ} (hu : 1 ≤ u) (D : ℕ) :
     · have : 2 ∣ a - (B + i) := by simp only [a]; omega
       rw [if_pos this, if_neg h2]
       exact invSq_reflect hqa (by simp only [a]; omega)
-  apply dvd_of_two_mul_dvd hp5
+  apply zZ12 hp5
   have e : 2 * ∑ i ∈ range q, hw p K (B + i) =
       (∑ i ∈ range q, hw p K (B + i) + O) + (∑ i ∈ range q, hw p K (B + i) - O) := by ring
   rw [e, hsum]
@@ -1304,7 +1277,7 @@ theorem inv_sq_eq_four_invSq {K j : ℕ} (hp5 : 5 ≤ p) (hj : ¬ p ∣ j) :
   have hpj2 : ¬ p ∣ 2 * j := not_dvd_two_mul hp.out hp5 hj
   simp only [invSq, if_neg hpj2]
   have h2 := two_mul_inv_two (K := K) hp5
-  have hj' := natCast_mul_inv (K := K) hj
+  have hj' := zZ2 (K := K) hj
   have e : ((2 * j : ℕ) : ZMod (p ^ K))⁻¹ = (2 : ZMod (p ^ K))⁻¹ * (j : ZMod (p ^ K))⁻¹ := by
     apply ZMod.inv_eq_of_mul_eq_one
     push_cast
@@ -1355,13 +1328,13 @@ theorem unit_layer (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
     set Kj := Kf p (3 * r) m N' (2 * j / p)
     set x := (j : ZMod (p ^ (3 * r)))
     set y := ((N - j : ℕ) : ZMod (p ^ (3 * r)))
-    have ux : x * x⁻¹ = 1 := natCast_mul_inv hpj
-    have uy : y * y⁻¹ = 1 := natCast_mul_inv hpy
+    have ux : x * x⁻¹ = 1 := zZ2 hpj
+    have uy : y * y⁻¹ = 1 := zZ2 hpy
     have hxy : x + y = (N : ZMod (p ^ (3 * r))) := by
       simp only [x, y]; rw [← Nat.cast_add, Nat.add_sub_cancel' hjle]
     have hmain : (S m N j : ZMod (p ^ (3 * r))) = -T0 * x⁻¹ ^ 2 * Kj := by
       apply eq_of_sub_eq_zero
-      apply eq_zero_of_pow_dvd
+      apply zZ11
       have key : (S m N j : ZMod (p ^ (3 * r))) - -T0 * x⁻¹ ^ 2 * Kj =
           T0 * Kj * (x⁻¹ * y⁻¹ * (G - 1) + x⁻¹ ^ 2 * y⁻¹ * (N : ZMod (p ^ (3 * r)))) := by
         simp only [hT0]
@@ -1391,7 +1364,7 @@ theorem unit_layer (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
       ∑ x ∈ range (2 * n * p ^ r), hw p (3 * r) x * F x := by
     rw [sum_range_succ, hw0 _ (dvd_mul_of_dvd_right hpN 2), zero_mul, add_zero,
       show 2 * n * p ^ r = 2 * N by rw [hN]; ring]
-    exact (sum_range_mul_of_vanish (fun x => hw p (3 * r) x * F x) (by norm_num)
+    exact (zZ10 (fun x => hw p (3 * r) x * F x) (by norm_num)
       (fun x hx => by simp [hw, hx]) N).symm
   have hnb := nested_block (p : ZMod (p ^ (3 * r))) (p := p) (s := r) (L := 2 * n) hp0 hr
     (hw p (3 * r)) (fun u A => Kf p (3 * r) m (n * p ^ (r - u)) A)
@@ -1416,7 +1389,7 @@ theorem unit_layer (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
       rw [e]
       exact dvd_mul_of_dvd_right hG' _)
   rw [← hsum] at hnb
-  apply eq_zero_of_pow_dvd
+  apply zZ11
   have hT : (p : ZMod (p ^ (3 * r))) ^ (2 * r) ∣ -T0 * 4 := by
     simp only [hT0]
     rw [h2r]
@@ -1426,7 +1399,7 @@ theorem unit_layer (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
 
 end UnitLayer
 
-theorem int_pow_dvd_of_pow_dvd_mul {p : ℕ} [Fact p.Prime] {n j y : ℕ} {z : ℤ}
+theorem zZ8 {p : ℕ} [Fact p.Prime] {n j y : ℕ} {z : ℤ}
     (h : (p : ℤ) ^ n ∣ (y : ℤ) * z) (hy : ¬ p ^ (j + 1) ∣ y) : (p : ℤ) ^ (n - j) ∣ z := by
   have h1 : p ^ n ∣ y * z.natAbs := by
     have := Int.ofNat_dvd_left.1 (by exact_mod_cast h : ((p ^ n : ℕ) : ℤ) ∣ (y : ℤ) * z)
@@ -1478,8 +1451,8 @@ theorem central_pair_ratio (hp2 : p ≠ 2) {j N' : ℕ} (hj : j ≤ N') :
     have h := choose_ratio hpr hp2 (2 * ((j + L : ℕ) : ℤ)) (j + L)
     have e1 : Ring.choose ((p : ℤ) * (2 * ((j + L : ℕ) : ℤ))) (p * (j + L)) =
         ((p * (j + L)).centralBinom : ℤ) := by
-      rw [centralBinom_eq_rchoose]; congr 1; push_cast; ring
-    rw [e1, ← centralBinom_eq_rchoose] at h
+      rw [zZ3]; congr 1; push_cast; ring
+    rw [e1, ← zZ3] at h
     exact h
   have r3 : ((p * (j + L)).choose (p * j) : ℤ) * uprod p 0 (p * j) =
       ((j + L).choose j : ℤ) * uprod p (-((p : ℤ) * ((j + L : ℕ) : ℤ))) (p * j) := by
@@ -1583,8 +1556,8 @@ theorem div_layer (hp5 : 5 ≤ p) (m : ℤ) {r N' j' : ℕ} (hr : 1 ≤ r) (hN' 
   have hDu : IsUnit (Den : ZMod (p ^ (3 * r))) := by
     simp only [Den]
     push_cast
-    refine (((isUnit_uprod' (dvd_zero _) _).mul (isUnit_uprod' ?_ _)).mul
-      (isUnit_uprod' (dvd_zero _) _)).mul ((isUnit_uprod' (dvd_zero _) _).pow 2)
+    refine (((zZ1 (dvd_zero _) _).mul (zZ1 ?_ _)).mul
+      (zZ1 (dvd_zero _) _)).mul ((zZ1 (dvd_zero _) _).pow 2)
     exact dvd_neg.2 (dvd_mul_right _ _)
   have hI' : (S m (p * N') (p * j') : ZMod (p ^ (3 * r))) * (Den : ZMod (p ^ (3 * r))) =
       (S m N' j' : ZMod (p ^ (3 * r))) * (Num : ZMod (p ^ (3 * r))) := by
@@ -1596,7 +1569,7 @@ theorem div_layer (hp5 : 5 ≤ p) (m : ℤ) {r N' j' : ℕ} (hr : 1 ≤ r) (hN' 
     linear_combination (Den : ZMod (p ^ (3 * r)))⁻¹ * hI'
       - (S m (p * N') (p * j') : ZMod (p ^ (3 * r))) * uD + (S m N' j' : ZMod (p ^ (3 * r))) * uD
   apply eq_of_sub_eq_zero
-  apply eq_zero_of_pow_dvd
+  apply zZ11
   rw [hdiff]
   by_cases hlt : e < r - 1
   · 
@@ -1608,17 +1581,17 @@ theorem div_layer (hp5 : 5 ≤ p) (m : ℤ) {r N' j' : ℕ} (hr : 1 ≤ r) (hN' 
       rwa [Nat.sub_sub_self hj'] at this)
     have hL1 : 1 ≤ N' - j' := Nat.pos_of_ne_zero (fun h => hL (h ▸ dvd_zero _))
     have hA : (p : ℤ) ^ (r - 1 - e) ∣ Ring.choose (m * N') (N' - j') := by
-      have h := rchoose_succ_mul' (m * N') (N' - j' - 1)
+      have h := zZ9 (m * N') (N' - j' - 1)
       rw [show N' - j' - 1 + 1 = N' - j' by omega,
         show ((N' - j' - 1 : ℕ) : ℤ) + 1 = ((N' - j' : ℕ) : ℤ) by omega] at h
-      refine int_pow_dvd_of_pow_dvd_mul (y := N' - j') ?_ hL
+      refine zZ8 (y := N' - j') ?_ hL
       rw [mul_comm, h]
       obtain ⟨t, ht⟩ := hN'
       exact ⟨m * t * Ring.choose (m * N' - 1) (N' - j' - 1), by rw [ht]; push_cast; ring⟩
     have hC : (p : ℤ) ^ (r - 1 - e) ∣ (N'.choose j' : ℤ) := by
       have h := Nat.add_one_mul_choose_eq (N' - 1) (j' - 1)
       rw [show N' - 1 + 1 = N' by omega, show j' - 1 + 1 = j' by omega] at h
-      refine int_pow_dvd_of_pow_dvd_mul (y := j') ?_ hnd
+      refine zZ8 (y := j') ?_ hnd
       obtain ⟨t, ht⟩ := hN'
       exact ⟨t * ((N' - 1).choose (j' - 1) : ℤ), by
         rw [show (j' : ℤ) * (N'.choose j' : ℤ) = ((N'.choose j' * j' : ℕ) : ℤ) by push_cast; ring,
@@ -1667,7 +1640,7 @@ theorem tower_zmod (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
     refine sum_congr rfl (fun j hj => ?_)
     have := Nat.lt_succ_iff.1 (mem_range.1 hj)
     simp only [G, this, and_true]
-  rw [h1, sum_range_mul_of_vanish G hp0 (fun s hs => by
+  rw [h1, zZ10 G hp0 (fun s hs => by
     simp only [G]; rw [if_neg (fun h => hs h.1)])]
   refine sum_congr rfl (fun j hj => ?_)
   have hj := Nat.lt_succ_iff.1 (mem_range.1 hj)
@@ -1684,37 +1657,8 @@ theorem u_natCast (c n : ℕ) :
   refine sum_congr rfl (fun k _ => ?_)
   rw [show (c : ℤ) * n + k = ((c * n + k : ℕ) : ℤ) by push_cast; ring, Ring.choose_natCast]
 
-theorem a363985_eq (n : ℕ) : a363985 n = u 2 n := by
-  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
-
 theorem a363987_eq (n : ℕ) : a363987 n = u 3 n := by
   rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
-
-theorem a363989_eq (n : ℕ) : a363989 n = u 4 n := by
-  rw [show (4 : ℤ) = ((4 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
-
-theorem a362676_eq (n : ℕ) : (a362676 n : ℤ) = (-1) ^ n * u (-1) n := by
-  unfold a362676 u
-  push_cast
-  rw [mul_sum]
-  refine sum_congr rfl (fun k hk => ?_)
-  have hk' := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  have hc : Ring.choose ((-1 : ℤ) * n + k) k = (-1) ^ k * ((n - 1).choose k : ℤ) := by
-    have e1 : (-1 : ℤ) * n + k = -((n - k : ℕ) : ℤ) := by push_cast [Nat.cast_sub hk']; ring
-    rw [e1, Ring.choose_neg, Units.smul_def, Int.coe_negOnePow_natCast, smul_eq_mul]
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · obtain rfl : k = 0 := by omega
-      simp
-    · have e2 : ((n - k : ℕ) : ℤ) + k - 1 = ((n - 1 : ℕ) : ℤ) := by
-        have : 1 ≤ n := hn
-        push_cast [Nat.cast_sub hk', Nat.cast_sub this]
-        ring
-      rw [e2, Ring.choose_natCast]
-  rw [hc, show (-4 : ℤ) ^ (n - k) = (-1) ^ (n - k) * 4 ^ (n - k) by rw [← mul_pow]; norm_num]
-  have hs : (-1 : ℤ) ^ n * ((-1) ^ (n - k) * (-1) ^ k) = 1 := by
-    rw [← pow_add, Nat.sub_add_cancel hk', ← pow_add, ← two_mul, pow_mul]; simp
-  linear_combination (-(4 : ℤ) ^ (n - k) * (n.choose k : ℤ) * ((n - 1).choose k : ℤ) *
-    ((2 * k).choose k : ℤ)) * hs
 
 theorem u_tower (m : ℤ) {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
     (hr : 0 < r) : u m (n * p ^ r) ≡ u m (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
@@ -1724,39 +1668,11 @@ theorem u_tower (m : ℤ) {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (
   rw [ZMod.intCast_eq_intCast_iff] at h
   exact_mod_cast h
 
-theorem a363985_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) :
-    a363985 (n * p ^ r) ≡ a363985 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
-  rw [a363985_eq, a363985_eq]
-  exact u_tower 2 hp hp5 hn hr
-
 theorem a363987_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
     (hr : 0 < r) :
     a363987 (n * p ^ r) ≡ a363987 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
   rw [a363987_eq, a363987_eq]
   exact u_tower 3 hp hp5 hn hr
-
-theorem a363989_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) :
-    a363989 (n * p ^ r) ≡ a363989 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
-  rw [a363989_eq, a363989_eq]
-  exact u_tower 4 hp hp5 hn hr
-
-theorem a362676_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) : a362676 (n * p ^ r) ≡ a362676 (n * p ^ (r - 1)) [MOD p ^ (3 * r)] := by
-  have h := u_tower (-1) hp hp5 hn hr
-  have hodd : Odd p := hp.odd_of_ne_two (by omega)
-  have hs : (-1 : ℤ) ^ (n * p ^ r) = (-1) ^ (n * p ^ (r - 1)) := by
-    rw [show n * p ^ r = p * (n * p ^ (r - 1)) by
-      rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel hr], pow_mul, hodd.neg_one_pow]
-  rw [← ZMod.natCast_eq_natCast_iff]
-  rw [show (p : ℤ) ^ (3 * r) = ((p ^ (3 * r) : ℕ) : ℤ) by push_cast; ring,
-    ← ZMod.intCast_eq_intCast_iff] at h
-  have e1 := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) (a362676_eq (n * p ^ r))
-  have e2 := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) (a362676_eq (n * p ^ (r - 1)))
-  have hs' := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) hs
-  push_cast at e1 e2 h hs'
-  rw [e1, e2, h, hs']
 
 end OeisA363985
 

@@ -48,6 +48,9 @@ jobs:
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
           OMA_APP_KEY: ${{ secrets.OMA_APP_PRIVATE_KEY }}
           OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          # sent as X-OMA-Merger on the merger's site reads (tools/site_receipt.sh), the header the per-IP rate limiting rule
+          # exempts (docs/site-submissions.md); unset, it is empty and no header is sent
+          OMA_SITE_MERGER_KEY: ${{ secrets.OMA_SITE_MERGER_KEY }}
           OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
           OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
         run: |

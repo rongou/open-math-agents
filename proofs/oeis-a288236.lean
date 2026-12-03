@@ -1,24 +1,22 @@
 import OMAStatements.S_oeis_a288236
 
-namespace OMA_oeis_a288236_proof
-
 open PowerSeries
 
-private noncomputable abbrev r0 : ℝ := -4 / 5 + Real.sqrt 6
+noncomputable abbrev r0 : ℝ := -4 / 5 + Real.sqrt 6
 
-private lemma r0_lower : (16494 / 10000 : ℝ) < r0 := by
+lemma r0_lower : (16494 / 10000 : ℝ) < r0 := by
   have hsq : (24494 / 10000 : ℝ) ^ 2 < 6 := by norm_num
   have hsqrt : (24494 / 10000 : ℝ) < Real.sqrt 6 := Real.lt_sqrt_of_sq_lt hsq
   dsimp [r0]
   linarith
 
-private lemma r0_upper : r0 < (16495 / 10000 : ℝ) := by
+lemma r0_upper : r0 < (16495 / 10000 : ℝ) := by
   have hsq : (6 : ℝ) < (24495 / 10000 : ℝ) ^ 2 := by norm_num
   have hsqrt : Real.sqrt 6 < (24495 / 10000 : ℝ) := Real.sqrt_lt' (by norm_num) |>.mpr hsq
   dsimp [r0]
   linarith
 
-private lemma weight_eq_of_bounds (k : ℕ) (z : ℤ)
+lemma weight_eq_of_bounds (k : ℕ) (z : ℤ)
     (h1 : (z : ℝ) ≤ ((k : ℝ) + 1) * (16494 / 10000))
     (h2 : ((k : ℝ) + 1) * (16495 / 10000) ≤ (z : ℝ) + 1) :
     OMA.S_oeis_a288236.weight r0 k = (z : ℚ) := by
@@ -30,64 +28,64 @@ private lemma weight_eq_of_bounds (k : ℕ) (z : ℤ)
     (mul_lt_mul_of_pos_left r0_upper hk).trans_le h2
   rw [Int.floor_eq_iff.mpr ⟨hlow, hhigh⟩]
 
-private lemma weight_0 : OMA.S_oeis_a288236.weight r0 0 = 1 := by
+lemma weight_0 : OMA.S_oeis_a288236.weight r0 0 = 1 := by
   apply weight_eq_of_bounds 0 1 <;> norm_num
 
-private lemma weight_1 : OMA.S_oeis_a288236.weight r0 1 = 3 := by
+lemma weight_1 : OMA.S_oeis_a288236.weight r0 1 = 3 := by
   apply weight_eq_of_bounds 1 3 <;> norm_num
 
-private lemma weight_2 : OMA.S_oeis_a288236.weight r0 2 = 4 := by
+lemma weight_2 : OMA.S_oeis_a288236.weight r0 2 = 4 := by
   apply weight_eq_of_bounds 2 4 <;> norm_num
 
-private lemma weight_3 : OMA.S_oeis_a288236.weight r0 3 = 6 := by
+lemma weight_3 : OMA.S_oeis_a288236.weight r0 3 = 6 := by
   apply weight_eq_of_bounds 3 6 <;> norm_num
 
-private lemma weight_4 : OMA.S_oeis_a288236.weight r0 4 = 8 := by
+lemma weight_4 : OMA.S_oeis_a288236.weight r0 4 = 8 := by
   apply weight_eq_of_bounds 4 8 <;> norm_num
 
-private lemma weight_5 : OMA.S_oeis_a288236.weight r0 5 = 9 := by
+lemma weight_5 : OMA.S_oeis_a288236.weight r0 5 = 9 := by
   apply weight_eq_of_bounds 5 9 <;> norm_num
 
-private lemma weight_6 : OMA.S_oeis_a288236.weight r0 6 = 11 := by
+lemma weight_6 : OMA.S_oeis_a288236.weight r0 6 = 11 := by
   apply weight_eq_of_bounds 6 11 <;> norm_num
 
-private lemma weight_7 : OMA.S_oeis_a288236.weight r0 7 = 13 := by
+lemma weight_7 : OMA.S_oeis_a288236.weight r0 7 = 13 := by
   apply weight_eq_of_bounds 7 13 <;> norm_num
 
-private lemma weight_8 : OMA.S_oeis_a288236.weight r0 8 = 14 := by
+lemma weight_8 : OMA.S_oeis_a288236.weight r0 8 = 14 := by
   apply weight_eq_of_bounds 8 14 <;> norm_num
 
-private lemma weight_9 : OMA.S_oeis_a288236.weight r0 9 = 16 := by
+lemma weight_9 : OMA.S_oeis_a288236.weight r0 9 = 16 := by
   apply weight_eq_of_bounds 9 16 <;> norm_num
 
-private lemma weight_10 : OMA.S_oeis_a288236.weight r0 10 = 18 := by
+lemma weight_10 : OMA.S_oeis_a288236.weight r0 10 = 18 := by
   apply weight_eq_of_bounds 10 18 <;> norm_num
 
-private lemma weight_11 : OMA.S_oeis_a288236.weight r0 11 = 19 := by
+lemma weight_11 : OMA.S_oeis_a288236.weight r0 11 = 19 := by
   apply weight_eq_of_bounds 11 19 <;> norm_num
 
-private lemma weight_12 : OMA.S_oeis_a288236.weight r0 12 = 21 := by
+lemma weight_12 : OMA.S_oeis_a288236.weight r0 12 = 21 := by
   apply weight_eq_of_bounds 12 21 <;> norm_num
 
-private lemma weight_13 : OMA.S_oeis_a288236.weight r0 13 = 23 := by
+lemma weight_13 : OMA.S_oeis_a288236.weight r0 13 = 23 := by
   apply weight_eq_of_bounds 13 23 <;> norm_num
 
-private lemma weight_14 : OMA.S_oeis_a288236.weight r0 14 = 24 := by
+lemma weight_14 : OMA.S_oeis_a288236.weight r0 14 = 24 := by
   apply weight_eq_of_bounds 14 24 <;> norm_num
 
-private lemma weight_15 : OMA.S_oeis_a288236.weight r0 15 = 26 := by
+lemma weight_15 : OMA.S_oeis_a288236.weight r0 15 = 26 := by
   apply weight_eq_of_bounds 15 26 <;> norm_num
 
-private lemma weight_16 : OMA.S_oeis_a288236.weight r0 16 = 28 := by
+lemma weight_16 : OMA.S_oeis_a288236.weight r0 16 = 28 := by
   apply weight_eq_of_bounds 16 28 <;> norm_num
 
-private lemma weight_17 : OMA.S_oeis_a288236.weight r0 17 = 29 := by
+lemma weight_17 : OMA.S_oeis_a288236.weight r0 17 = 29 := by
   apply weight_eq_of_bounds 17 29 <;> norm_num
 
-private lemma weight_18 : OMA.S_oeis_a288236.weight r0 18 = 31 := by
+lemma weight_18 : OMA.S_oeis_a288236.weight r0 18 = 31 := by
   apply weight_eq_of_bounds 18 31 <;> norm_num
 
-private lemma weight_diff_bounds (k : ℕ) :
+lemma weight_diff_bounds (k : ℕ) :
     1 ≤ OMA.S_oeis_a288236.weight r0 (k + 1) - OMA.S_oeis_a288236.weight r0 k ∧
     OMA.S_oeis_a288236.weight r0 (k + 1) - OMA.S_oeis_a288236.weight r0 k ≤ 2 := by
   unfold OMA.S_oeis_a288236.weight
@@ -115,28 +113,28 @@ private lemma weight_diff_bounds (k : ℕ) :
   · exact_mod_cast (by omega : (1 : ℤ) ≤ ⌊x + r0⌋ - ⌊x⌋)
   · exact_mod_cast (by omega : ⌊x + r0⌋ - ⌊x⌋ ≤ 2)
 
-private noncomputable def D : PowerSeries ℚ := OMA.S_oeis_a288236.denominator r0
-private noncomputable def P : PowerSeries ℚ := (1 + X) * (1 + X ^ 3)
-private noncomputable def D1 : PowerSeries ℚ := (1 + X) * D
-private noncomputable def H : PowerSeries ℚ := (1 + X ^ 3) * D1
-private noncomputable def C : PowerSeries ℚ := H⁻¹
+noncomputable def D : PowerSeries ℚ := OMA.S_oeis_a288236.denominator r0
+noncomputable def P : PowerSeries ℚ := (1 + X) * (1 + X ^ 3)
+noncomputable def D1 : PowerSeries ℚ := (1 + X) * D
+noncomputable def H : PowerSeries ℚ := (1 + X ^ 3) * D1
+noncomputable def C : PowerSeries ℚ := H⁻¹
 
-private lemma H_eq_P_mul_D : H = P * D := by
+lemma H_eq_P_mul_D : H = P * D := by
   unfold H D1 P
   rw [← mul_assoc, mul_comm (1 + X ^ 3) (1 + X)]
 
-private lemma coeff_D (n : ℕ) :
+lemma coeff_D (n : ℕ) :
     coeff n D = (-1 : ℚ) ^ n * OMA.S_oeis_a288236.weight r0 n := by
   unfold D OMA.S_oeis_a288236.denominator
   simp
 
-private lemma coeff_D1_zero : coeff 0 D1 = 1 := by
+lemma coeff_D1_zero : coeff 0 D1 = 1 := by
   unfold D1
   rw [add_mul, one_mul, map_add, show (X : PowerSeries ℚ) * D = X ^ 1 * D by rw [pow_one]]
   rw [coeff_X_pow_mul']
   simp [coeff_D, weight_0]
 
-private lemma coeff_D1_succ (n : ℕ) :
+lemma coeff_D1_succ (n : ℕ) :
     coeff (n + 1) D1 = (-1 : ℚ) ^ (n + 1) * (OMA.S_oeis_a288236.weight r0 (n + 1) - OMA.S_oeis_a288236.weight r0 n) := by
   unfold D1
   rw [add_mul, one_mul, map_add, show (X : PowerSeries ℚ) * D = X ^ 1 * D by rw [pow_one]]
@@ -146,31 +144,31 @@ private lemma coeff_D1_succ (n : ℕ) :
   rw [pow_succ]
   ring
 
-private lemma coeff_H_lt_three {k : ℕ} (hk : k < 3) : coeff k H = coeff k D1 := by
+lemma coeff_H_lt_three {k : ℕ} (hk : k < 3) : coeff k H = coeff k D1 := by
   unfold H
   rw [add_mul, one_mul, map_add, coeff_X_pow_mul', if_neg (not_le.mpr hk), add_zero]
 
-private lemma coeff_H_add_three (m : ℕ) :
+lemma coeff_H_add_three (m : ℕ) :
     coeff (m + 3) H = coeff (m + 3) D1 + coeff m D1 := by
   unfold H
   rw [add_mul, one_mul, map_add, coeff_X_pow_mul', if_pos (Nat.le_add_left 3 m), Nat.add_sub_cancel]
 
-private lemma coeff_H_0 : coeff 0 H = 1 := by
+lemma coeff_H_0 : coeff 0 H = 1 := by
   rw [coeff_H_lt_three (by omega), coeff_D1_zero]
 
-private lemma coeff_H_1 : coeff 1 H = -2 := by
+lemma coeff_H_1 : coeff 1 H = -2 := by
   rw [coeff_H_lt_three (by omega), coeff_D1_succ 0, weight_0, weight_1]
   norm_num
 
-private lemma coeff_H_2 : coeff 2 H = 1 := by
+lemma coeff_H_2 : coeff 2 H = 1 := by
   rw [coeff_H_lt_three (by omega), coeff_D1_succ 1, weight_1, weight_2]
   norm_num
 
-private lemma coeff_H_3 : coeff 3 H = -1 := by
+lemma coeff_H_3 : coeff 3 H = -1 := by
   rw [coeff_H_add_three 0, coeff_D1_succ 2, coeff_D1_zero, weight_2, weight_3]
   norm_num
 
-private lemma coeff_H_small (k : ℕ) (hk1 : 4 ≤ k) (hk2 : k ≤ 18) : coeff k H = 0 := by
+lemma coeff_H_small (k : ℕ) (hk1 : 4 ≤ k) (hk2 : k ≤ 18) : coeff k H = 0 := by
   rcases eq_or_ne k 4 with rfl | h4
   · rw [coeff_H_add_three 1, coeff_D1_succ 3, coeff_D1_succ 0, weight_0, weight_1, weight_3, weight_4]; norm_num
   rcases eq_or_ne k 5 with rfl | h5
@@ -204,7 +202,7 @@ private lemma coeff_H_small (k : ℕ) (hk1 : 4 ≤ k) (hk2 : k ≤ 18) : coeff k
   rw [coeff_H_add_three 15, coeff_D1_succ 17, coeff_D1_succ 14, weight_14, weight_15, weight_17, weight_18]
   norm_num
 
-private lemma abs_coeff_H_le_one (k : ℕ) (hk : 4 ≤ k) : |coeff k H| ≤ 1 := by
+lemma abs_coeff_H_le_one (k : ℕ) (hk : 4 ≤ k) : |coeff k H| ≤ 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
   rw [show m + 4 = (m + 1) + 3 by omega, coeff_H_add_three (m + 1)]
   rw [show m + 1 + 3 = (m + 3) + 1 by omega, coeff_D1_succ (m + 3), coeff_D1_succ m]
@@ -222,12 +220,12 @@ private lemma abs_coeff_H_le_one (k : ℕ) (hk : 4 ≤ k) : |coeff k H| ≤ 1 :=
   rw [hlin, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_le]
   constructor <;> linarith
 
-private lemma H_mul_C : H * C = 1 := by
+lemma H_mul_C : H * C = 1 := by
   apply PowerSeries.mul_inv_cancel
   rw [← coeff_zero_eq_constantCoeff, coeff_H_0]
   norm_num
 
-private lemma D_inv_eq : D⁻¹ = P * C := by
+lemma D_inv_eq : D⁻¹ = P * C := by
   have hD : D * D⁻¹ = 1 := by
     apply PowerSeries.mul_inv_cancel
     rw [← coeff_zero_eq_constantCoeff, coeff_D, weight_0]
@@ -240,16 +238,16 @@ private lemma D_inv_eq : D⁻¹ = P * C := by
     _ = 1 * (P * C) := by rw [mul_comm D⁻¹ D, hD]
     _ = P * C := one_mul _
 
-private noncomputable def c (n : ℕ) : ℚ := coeff n C
+noncomputable def c (n : ℕ) : ℚ := coeff n C
 
-private lemma c_0 : c 0 = 1 := by
+lemma c_0 : c 0 = 1 := by
   have h := congr_arg (coeff 0) H_mul_C
   rw [coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at h
   change coeff 0 H * c 0 = coeff 0 (1 : PowerSeries ℚ) at h
   rw [coeff_H_0, coeff_zero_one, one_mul] at h
   exact h
 
-private lemma c_rec (n : ℕ) (hn : 1 ≤ n) :
+lemma c_rec (n : ℕ) (hn : 1 ≤ n) :
     c n = - ∑ k ∈ Finset.Icc 1 n, coeff k H * c (n - k) := by
   have h := congr_arg (coeff n) H_mul_C
   rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i H * coeff j C)] at h
@@ -275,23 +273,23 @@ private lemma c_rec (n : ℕ) (hn : 1 ≤ n) :
   change _ + c n = 0 at h
   linarith
 
-private lemma c_1 : c 1 = 2 := by
+lemma c_1 : c 1 = 2 := by
   rw [c_rec 1 (by omega)]
   norm_num [Finset.Icc_self, coeff_H_1, c_0]
 
-private lemma c_2 : c 2 = 3 := by
+lemma c_2 : c 2 = 3 := by
   rw [c_rec 2 (by omega)]
   have hIcc : Finset.Icc 1 2 = {1, 2} := by decide
   rw [hIcc, Finset.sum_pair (by omega)]
   norm_num [coeff_H_1, coeff_H_2, c_1, c_0]
 
-private lemma c_3 : c 3 = 5 := by
+lemma c_3 : c 3 = 5 := by
   rw [c_rec 3 (by omega)]
   have hIcc : Finset.Icc 1 3 = {1, 2, 3} := by decide
   rw [hIcc, Finset.sum_insert (by decide), Finset.sum_pair (by omega)]
   norm_num [coeff_H_1, coeff_H_2, coeff_H_3, c_2, c_1, c_0]
 
-private lemma c_rec_ge4 (n : ℕ) (hn : 4 ≤ n) :
+lemma c_rec_ge4 (n : ℕ) (hn : 4 ≤ n) :
     c n = 2 * c (n - 1) - c (n - 2) + c (n - 3) - ∑ k ∈ Finset.Icc 19 n, coeff k H * c (n - k) := by
   rw [c_rec n (by omega)]
   have hsplit1 : Finset.Icc 1 n = {1, 2, 3} ∪ Finset.Icc 4 n := by
@@ -343,7 +341,7 @@ private lemma c_rec_ge4 (n : ℕ) (hn : 4 ≤ n) :
   rw [h123, htail]
   ring
 
-private lemma geom_two_thirds_sum (m : ℕ) :
+lemma geom_two_thirds_sum (m : ℕ) :
     ∑ i ∈ Finset.range m, (2 / 3 : ℚ) ^ i ≤ 3 := by
   have h : ∑ i ∈ Finset.range m, (2 / 3 : ℚ) ^ i = 3 * (1 - (2 / 3 : ℚ) ^ m) := by
     induction m with
@@ -355,7 +353,7 @@ private lemma geom_two_thirds_sum (m : ℕ) :
   have hpos : (0 : ℚ) ≤ (2 / 3 : ℚ) ^ m := by positivity
   linarith
 
-private lemma c_ratio_and_pos :
+lemma c_ratio_and_pos :
     ∀ n : ℕ, 0 < c n ∧ (1 ≤ n → (3 / 2 : ℚ) * c (n - 1) ≤ c n ∧ c n ≤ 2 * c (n - 1)) := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -451,7 +449,7 @@ private lemma c_ratio_and_pos :
     have hpos : 0 < c n := by linarith
     exact ⟨hpos, fun _ => ⟨hlow, hhigh⟩⟩
 
-private lemma c_strictMono : StrictMono c := by
+lemma c_strictMono : StrictMono c := by
   apply strictMono_nat_of_lt_succ
   intro n
   have h := c_ratio_and_pos (n + 1)
@@ -460,7 +458,7 @@ private lemma c_strictMono : StrictMono c := by
   simp only [Nat.add_sub_cancel] at hratio
   linarith
 
-private lemma a_eq_c_sum (n : ℕ) :
+lemma a_eq_c_sum (n : ℕ) :
     OMA.S_oeis_a288236.a r0 n =
       c n + (if 1 ≤ n then c (n - 1) else 0) +
       (if 3 ≤ n then c (n - 3) else 0) + (if 4 ≤ n then c (n - 4) else 0) := by
@@ -476,35 +474,33 @@ private lemma a_eq_c_sum (n : ℕ) :
   rw [coeff_X_pow_mul' C 1 n, coeff_X_pow_mul' C 3 n, coeff_X_pow_mul' C 4 n]
   rfl
 
-end OMA_oeis_a288236_proof
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a288236.main := by
   apply strictMono_nat_of_lt_succ
   intro n
-  change OMA.S_oeis_a288236.a OMA_oeis_a288236_proof.r0 n <
-    OMA.S_oeis_a288236.a OMA_oeis_a288236_proof.r0 (n + 1)
-  rw [OMA_oeis_a288236_proof.a_eq_c_sum n, OMA_oeis_a288236_proof.a_eq_c_sum (n + 1)]
-  have h0 : OMA_oeis_a288236_proof.c n < OMA_oeis_a288236_proof.c (n + 1) :=
-    OMA_oeis_a288236_proof.c_strictMono (Nat.lt_succ_self n)
-  have h1 : (if 1 ≤ n then OMA_oeis_a288236_proof.c (n - 1) else 0) ≤
-      (if 1 ≤ n + 1 then OMA_oeis_a288236_proof.c (n + 1 - 1) else 0) := by
+  change OMA.S_oeis_a288236.a r0 n <
+    OMA.S_oeis_a288236.a r0 (n + 1)
+  rw [a_eq_c_sum n, a_eq_c_sum (n + 1)]
+  have h0 : c n < c (n + 1) :=
+    c_strictMono (Nat.lt_succ_self n)
+  have h1 : (if 1 ≤ n then c (n - 1) else 0) ≤
+      (if 1 ≤ n + 1 then c (n + 1 - 1) else 0) := by
     split_ifs with hle1 hle2
-    · exact (OMA_oeis_a288236_proof.c_strictMono (by omega)).le
+    · exact (c_strictMono (by omega)).le
     · omega
-    · exact (OMA_oeis_a288236_proof.c_ratio_and_pos (n + 1 - 1)).1.le
+    · exact (c_ratio_and_pos (n + 1 - 1)).1.le
     · exact le_rfl
-  have h3 : (if 3 ≤ n then OMA_oeis_a288236_proof.c (n - 3) else 0) ≤
-      (if 3 ≤ n + 1 then OMA_oeis_a288236_proof.c (n + 1 - 3) else 0) := by
+  have h3 : (if 3 ≤ n then c (n - 3) else 0) ≤
+      (if 3 ≤ n + 1 then c (n + 1 - 3) else 0) := by
     split_ifs with hle1 hle2
-    · exact (OMA_oeis_a288236_proof.c_strictMono (by omega)).le
+    · exact (c_strictMono (by omega)).le
     · omega
-    · exact (OMA_oeis_a288236_proof.c_ratio_and_pos (n + 1 - 3)).1.le
+    · exact (c_ratio_and_pos (n + 1 - 3)).1.le
     · exact le_rfl
-  have h4 : (if 4 ≤ n then OMA_oeis_a288236_proof.c (n - 4) else 0) ≤
-      (if 4 ≤ n + 1 then OMA_oeis_a288236_proof.c (n + 1 - 4) else 0) := by
+  have h4 : (if 4 ≤ n then c (n - 4) else 0) ≤
+      (if 4 ≤ n + 1 then c (n + 1 - 4) else 0) := by
     split_ifs with hle1 hle2
-    · exact (OMA_oeis_a288236_proof.c_strictMono (by omega)).le
+    · exact (c_strictMono (by omega)).le
     · omega
-    · exact (OMA_oeis_a288236_proof.c_ratio_and_pos (n + 1 - 4)).1.le
+    · exact (c_ratio_and_pos (n + 1 - 4)).1.le
     · exact le_rfl
   linarith

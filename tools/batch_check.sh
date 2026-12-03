@@ -88,9 +88,16 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   fi
   git -C "$WS" show "$M:$F" > "$W/submission.lean" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the submitted file"}' > "$W/verdict.json"; return 0; }
   # Already on main? (shortest-proof rule for a proof; anything else is turned away)
-  if git -C "$WS" cat-file -e "HEAD:$F" 2>/dev/null; then
+  # (from the trees, git ls-tree: in the batch job's blob-less clone `cat-file -e` fetches the blob, and a failed fetch
+  # read as "not on main" skipped the shortest-proof rule. Present, absent or unknown: main's tree, or the proof on main,
+  # that cannot be read is "defer", tried again later and never the author's fault; record() publishes it as a fault)
+  local ON
+  ON=$(git -C "$WS" ls-tree HEAD -- "$F" 2>/dev/null) ||
+    { echo '{"verdict":"defer","reason":"could not read main'"'"'s tree (whether the file is on main): tried again"}' > "$W/verdict.json"; return 0; }
+  if [ -n "$ON" ]; then
     if printf '%s' "$F" | grep -q '^proofs/'; then
-      git -C "$WS" show "HEAD:$F" > "$W/old.lean"
+      git -C "$WS" show "HEAD:$F" > "$W/old.lean" 2>/dev/null ||
+        { echo '{"verdict":"defer","reason":"could not read the proof on main (shortest-proof rule): tried again"}' > "$W/verdict.json"; return 0; }
       local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submission.lean")
       if [ "$RES" != shorter ]; then
         FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
@@ -202,6 +209,8 @@ try:
 except Exception:
     d = {"verdict": "fault", "reason": "unreadable verdict"}
 v = d.get("verdict")
+if v == "defer":   # (prepare: main could not be read; the merger's pipeline knows faults, which it retries)
+    v = "fault"
 if v not in ("accepted", "rejected", "fault"):
     v, d["reason"] = "fault", "unknown verdict"
 s = lambda k: d.get(k) if isinstance(d.get(k), str) else None

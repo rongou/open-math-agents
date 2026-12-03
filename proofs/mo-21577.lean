@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_21577
 import Mathlib
 
-namespace OMA.P_mo_21577
 
 open IsLocalRing Module
 
@@ -22,13 +21,12 @@ lemma not_field : ¬ IsField (DualNumber ℚ) := by
   let := h.toField
   exact hne (hn.eq_zero)
 
-end OMA.P_mo_21577
 
 /-- The local ring `Q[x]/(x^2)` (the dual numbers) has a one dimensional cotangent space, while
 its reduction `Q` has a zero dimensional one. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_21577.main) := by
   intro h
   have := h (DualNumber ℚ) ℚ (TrivSqZeroExt.fstHom ℚ ℚ ℚ).toRingHom
-    (fun r => ⟨TrivSqZeroExt.inl r, by simp⟩) OMA.P_mo_21577.ker_fst
+    (fun r => ⟨TrivSqZeroExt.inl r, by simp⟩) ker_fst
   rw [IsLocalRing.finrank_cotangentSpace_eq_zero ℚ] at this
-  exact OMA.P_mo_21577.not_field (IsLocalRing.finrank_cotangentSpace_eq_zero_iff.mp this.symm)
+  exact not_field (IsLocalRing.finrank_cotangentSpace_eq_zero_iff.mp this.symm)

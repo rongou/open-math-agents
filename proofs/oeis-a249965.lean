@@ -66,6 +66,7 @@ def MainProp : Prop :=
 
 
 end Mine.S_oeis_a249965
+open Mine.S_oeis_a249965
 
 
 namespace Bulk
@@ -1202,6 +1203,8 @@ def B0 : List ℕ → Bool
   | s0 :: s1 :: s2 :: s3 :: s4 :: t => R s0 s1 s2 s3 s4 t
   | _ => true
 
+abbrev Bin (f : ℕ → ℕ) : Prop := ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j
+
 theorem cntL_false (m k : ℕ) : cntL m k (fun _ => false) = 0 := by
   induction m with
   | zero => rfl
@@ -1338,110 +1341,121 @@ theorem A10 : tot 10 5 = 3753186183 := by
   rw [← cnt_totalQ 10, bulkQ 10 (by norm_num) (by norm_num)]
   decide +kernel
 
-theorem cg0 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 0 = 0 := by
+theorem cg0 (f : ℕ → ℕ) (hf : Bin f) : f 0 = 0 := by
   have h := hf 0
   rw [cnt_totalQ 0, A0] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c0 : cnt 10 Q 0 = 0 :=
   cg0 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg1 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 1 = 0 := by
+theorem cg1 (f : ℕ → ℕ) (hf : Bin f) : f 1 = 0 := by
   have h := hf 1
   rw [cnt_totalQ 1, A1] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c1 : cnt 10 Q 1 = 0 :=
   cg1 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg2 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 2 = 15 := by
+theorem cg2 (f : ℕ → ℕ) (hf : Bin f) : f 2 = 15 := by
   have h := hf 2
   rw [cnt_totalQ 2, A2] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c2 : cnt 10 Q 2 = 15 :=
   cg2 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg3 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 3 = 2780 := by
+theorem cg3 (f : ℕ → ℕ) (hf : Bin f) : f 3 = 2780 := by
   have h := hf 3
   rw [cnt_totalQ 3, A3] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c3 : cnt 10 Q 3 = 2780 :=
   cg3 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg4 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 4 = 89026 := by
+theorem cg4 (f : ℕ → ℕ) (hf : Bin f) : f 4 = 89026 := by
   have h := hf 4
   rw [cnt_totalQ 4, A4] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c4 : cnt 10 Q 4 = 89026 :=
   cg4 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg5 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 5 = 974254 := by
+theorem cg5 (f : ℕ → ℕ) (hf : Bin f) : f 5 = 974254 := by
   have h := hf 5
   rw [cnt_totalQ 5, A5] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c5 : cnt 10 Q 5 = 974254 :=
   cg5 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg6 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 6 = 4886828 := by
+theorem cg6 (f : ℕ → ℕ) (hf : Bin f) : f 6 = 4886828 := by
   have h := hf 6
   rw [cnt_totalQ 6, A6] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c6 : cnt 10 Q 6 = 4886828 :=
   cg6 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg7 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 7 = 12737152 := by
+theorem cg7 (f : ℕ → ℕ) (hf : Bin f) : f 7 = 12737152 := by
   have h := hf 7
   rw [cnt_totalQ 7, A7] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, show Nat.choose 7 0 = 1 from by decide, show Nat.choose 7 1 = 7 from by decide, show Nat.choose 7 2 = 21 from by decide, show Nat.choose 7 3 = 35 from by decide, show Nat.choose 7 4 = 35 from by decide, show Nat.choose 7 5 = 21 from by decide, show Nat.choose 7 6 = 7 from by decide, show Nat.choose 7 7 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c7 : cnt 10 Q 7 = 12737152 :=
   cg7 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg8 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 8 = 17844288 := by
+theorem cg8 (f : ℕ → ℕ) (hf : Bin f) : f 8 = 17844288 := by
   have h := hf 8
   rw [cnt_totalQ 8, A8] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, show Nat.choose 8 0 = 1 from by decide, show Nat.choose 8 1 = 8 from by decide, show Nat.choose 8 2 = 28 from by decide, show Nat.choose 8 3 = 56 from by decide, show Nat.choose 8 4 = 70 from by decide, show Nat.choose 8 5 = 56 from by decide, show Nat.choose 8 6 = 28 from by decide, show Nat.choose 8 7 = 8 from by decide, show Nat.choose 8 8 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c8 : cnt 10 Q 8 = 17844288 :=
   cg8 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg9 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 9 = 12733056 := by
+theorem cg9 (f : ℕ → ℕ) (hf : Bin f) : f 9 = 12733056 := by
   have h := hf 9
   rw [cnt_totalQ 9, A9] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, cg8 f hf, show Nat.choose 9 0 = 1 from by decide, show Nat.choose 9 1 = 9 from by decide, show Nat.choose 9 2 = 36 from by decide, show Nat.choose 9 3 = 84 from by decide, show Nat.choose 9 4 = 126 from by decide, show Nat.choose 9 5 = 126 from by decide, show Nat.choose 9 6 = 84 from by decide, show Nat.choose 9 7 = 36 from by decide, show Nat.choose 9 8 = 9 from by decide, show Nat.choose 9 9 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, cg8 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c9 : cnt 10 Q 9 = 12733056 :=
   cg9 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem cg10 (f : ℕ → ℕ) (hf : ∀ N, cntL 10 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 10 = 3628800 := by
+theorem cg10 (f : ℕ → ℕ) (hf : Bin f) : f 10 = 3628800 := by
   have h := hf 10
   rw [cnt_totalQ 10, A10] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, cg8 f hf, cg9 f hf, show Nat.choose 10 0 = 1 from by decide, show Nat.choose 10 1 = 10 from by decide, show Nat.choose 10 2 = 45 from by decide, show Nat.choose 10 3 = 120 from by decide, show Nat.choose 10 4 = 210 from by decide, show Nat.choose 10 5 = 252 from by decide, show Nat.choose 10 6 = 210 from by decide, show Nat.choose 10 7 = 120 from by decide, show Nat.choose 10 8 = 45 from by decide, show Nat.choose 10 9 = 10 from by decide, show Nat.choose 10 10 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, cg7 f hf, cg8 f hf, cg9 f hf, Nat.choose] at h
+  norm_num at h
   omega
 
 theorem c10 : cnt 10 Q 10 = 3628800 :=
   cg10 (cnt 10 Q) (fun N => (linkQ N).symm.trans (pattern_count 10 N Q hQ))
 
-theorem a_sum (n : ℕ) : Mine.S_oeis_a249965.a n =
+theorem a_sum (n : ℕ) : a n =
     (n + 1).choose 1 * 0 + (n + 1).choose 2 * 15 + (n + 1).choose 3 * 2780 + (n + 1).choose 4 * 89026 + (n + 1).choose 5 * 974254 + (n + 1).choose 6 * 4886828 + (n + 1).choose 7 * 12737152 + (n + 1).choose 8 * 17844288 + (n + 1).choose 9 * 12733056 + (n + 1).choose 10 * 3628800 := by
-  have h : Mine.S_oeis_a249965.a n =
+  have h : a n =
       (univ.filter fun x : Fin 10 → Fin (n + 1) => Q (fun i => (x i).val)).card := by
-    unfold Mine.S_oeis_a249965.a
+    unfold a
     exact congrArg Finset.card (Finset.filter_congr (fun x _ => char n x))
   rw [h, pattern_count 10 (n + 1) Q hQ]
   have e1 : ∑ k ∈ range (n + 1 + 1), (n + 1).choose k * cnt 10 Q k =
@@ -1555,9 +1569,9 @@ theorem ch10 (N : ℕ) : 3628800 * (N.choose 10 : ℤ) = (N : ℤ) * ((N : ℤ) 
     push_cast
     linarith
 
-theorem hF (n : ℕ) : 3628800 * (Mine.S_oeis_a249965.a n : ℤ) =
+theorem hF (n : ℕ) : 3628800 * (a n : ℤ) =
     0 * (((n : ℤ) + 1)) + 27216000 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1)) + 1681344000 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2)) + 13460731200 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3)) + 29461440960 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4)) + 24629613120 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5)) + 9170749440 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6)) + 1605985920 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7)) + 127330560 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7) * (((n : ℤ) + 1) - 8)) + 3628800 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7) * (((n : ℤ) + 1) - 8) * (((n : ℤ) + 1) - 9)) := by
-  have ha : (Mine.S_oeis_a249965.a n : ℤ) =
+  have ha : (a n : ℤ) =
       ((n + 1).choose 1 : ℤ) * 0 + ((n + 1).choose 2 : ℤ) * 15 + ((n + 1).choose 3 : ℤ) * 2780 + ((n + 1).choose 4 : ℤ) * 89026 + ((n + 1).choose 5 : ℤ) * 974254 + ((n + 1).choose 6 : ℤ) * 4886828 + ((n + 1).choose 7 : ℤ) * 12737152 + ((n + 1).choose 8 : ℤ) * 17844288 + ((n + 1).choose 9 : ℤ) * 12733056 + ((n + 1).choose 10 : ℤ) * 3628800 := by
     rw [a_sum]
     push_cast
@@ -1606,21 +1620,22 @@ theorem hF (n : ℕ) : 3628800 * (Mine.S_oeis_a249965.a n : ℤ) =
 
 theorem a_val (n : ℕ) (v : ℤ)
     (h : 0 * (((n : ℤ) + 1)) + 27216000 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1)) + 1681344000 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2)) + 13460731200 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3)) + 29461440960 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4)) + 24629613120 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5)) + 9170749440 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6)) + 1605985920 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7)) + 127330560 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7) * (((n : ℤ) + 1) - 8)) + 3628800 * (((n : ℤ) + 1) * (((n : ℤ) + 1) - 1) * (((n : ℤ) + 1) - 2) * (((n : ℤ) + 1) - 3) * (((n : ℤ) + 1) - 4) * (((n : ℤ) + 1) - 5) * (((n : ℤ) + 1) - 6) * (((n : ℤ) + 1) - 7) * (((n : ℤ) + 1) - 8) * (((n : ℤ) + 1) - 9)) = 3628800 * v) :
-    (Mine.S_oeis_a249965.a n : ℤ) = v := by
+    (a n : ℤ) = v := by
   have := hF n
   linarith
 
 /-- the coefficients of the entry's generating function (offset 1) -/
-def b (n : ℕ) : ℤ := if n = 0 then (0 : ℤ) else (Mine.S_oeis_a249965.a n : ℤ)
+def b (n : ℕ) : ℤ := if n = 0 then (0 : ℤ) else (a n : ℤ)
 
 end A249965
+open A249965 (hF a_val)
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem Mine.sol : Mine.S_oeis_a249965.MainProp := by
-  unfold Mine.S_oeis_a249965.MainProp
+theorem sol : MainProp := by
+  unfold MainProp
   have hrec : ∀ n : ℕ, 11 < n →
-      (Mine.S_oeis_a249965.a n : ℤ) = 11 * Mine.S_oeis_a249965.a (n - 1) - 55 * Mine.S_oeis_a249965.a (n - 2) + 165 * Mine.S_oeis_a249965.a (n - 3) - 330 * Mine.S_oeis_a249965.a (n - 4) + 462 * Mine.S_oeis_a249965.a (n - 5) - 462 * Mine.S_oeis_a249965.a (n - 6) + 330 * Mine.S_oeis_a249965.a (n - 7) - 165 * Mine.S_oeis_a249965.a (n - 8) + 55 * Mine.S_oeis_a249965.a (n - 9) - 11 * Mine.S_oeis_a249965.a (n - 10) + Mine.S_oeis_a249965.a (n - 11) := by
+      (a n : ℤ) = 11 * a (n - 1) - 55 * a (n - 2) + 165 * a (n - 3) - 330 * a (n - 4) + 462 * a (n - 5) - 462 * a (n - 6) + 330 * a (n - 7) - 165 * a (n - 8) + 55 * a (n - 9) - 11 * a (n - 10) + a (n - 11) := by
     intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 12 := ⟨n - 12, by omega⟩
     have e1 : j + 12 - 1 = j + 11 := by omega
@@ -1635,40 +1650,40 @@ theorem Mine.sol : Mine.S_oeis_a249965.MainProp := by
     have e10 : j + 12 - 10 = j + 2 := by omega
     have e11 : j + 12 - 11 = j + 1 := by omega
     rw [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]
-    have g0 := A249965.hF (j + 12)
-    have g1 := A249965.hF (j + 11)
-    have g2 := A249965.hF (j + 10)
-    have g3 := A249965.hF (j + 9)
-    have g4 := A249965.hF (j + 8)
-    have g5 := A249965.hF (j + 7)
-    have g6 := A249965.hF (j + 6)
-    have g7 := A249965.hF (j + 5)
-    have g8 := A249965.hF (j + 4)
-    have g9 := A249965.hF (j + 3)
-    have g10 := A249965.hF (j + 2)
-    have g11 := A249965.hF (j + 1)
+    have g0 := hF (j + 12)
+    have g1 := hF (j + 11)
+    have g2 := hF (j + 10)
+    have g3 := hF (j + 9)
+    have g4 := hF (j + 8)
+    have g5 := hF (j + 7)
+    have g6 := hF (j + 6)
+    have g7 := hF (j + 5)
+    have g8 := hF (j + 4)
+    have g9 := hF (j + 3)
+    have g10 := hF (j + 2)
+    have g11 := hF (j + 1)
     push_cast at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
-    have keyF : 3628800 * (Mine.S_oeis_a249965.a (j + 12) : ℤ) =
-        3628800 * (11 * (Mine.S_oeis_a249965.a (j + 11) : ℤ) - 55 * (Mine.S_oeis_a249965.a (j + 10) : ℤ) + 165 * (Mine.S_oeis_a249965.a (j + 9) : ℤ) - 330 * (Mine.S_oeis_a249965.a (j + 8) : ℤ) + 462 * (Mine.S_oeis_a249965.a (j + 7) : ℤ) - 462 * (Mine.S_oeis_a249965.a (j + 6) : ℤ) + 330 * (Mine.S_oeis_a249965.a (j + 5) : ℤ) - 165 * (Mine.S_oeis_a249965.a (j + 4) : ℤ) + 55 * (Mine.S_oeis_a249965.a (j + 3) : ℤ) - 11 * (Mine.S_oeis_a249965.a (j + 2) : ℤ) + (Mine.S_oeis_a249965.a (j + 1) : ℤ)) := by
+    have keyF : 3628800 * (a (j + 12) : ℤ) =
+        3628800 * (11 * (a (j + 11) : ℤ) - 55 * (a (j + 10) : ℤ) + 165 * (a (j + 9) : ℤ) - 330 * (a (j + 8) : ℤ) + 462 * (a (j + 7) : ℤ) - 462 * (a (j + 6) : ℤ) + 330 * (a (j + 5) : ℤ) - 165 * (a (j + 4) : ℤ) + 55 * (a (j + 3) : ℤ) - 11 * (a (j + 2) : ℤ) + (a (j + 1) : ℤ)) := by
       linear_combination g0 - 11 * g1 + 55 * g2 - 165 * g3 + 330 * g4 - 462 * g5 + 462 * g6 - 330 * g7 + 165 * g8 - 55 * g9 + 11 * g10 - g11
     linarith
-  have hcf : ∀ n : ℕ, 3628800 * (Mine.S_oeis_a249965.a n : ℤ) =
+  have hcf : ∀ n : ℕ, 3628800 * (a n : ℤ) =
       3628800 * (n : ℤ) ^ 10 + 322560 * (n : ℤ) ^ 9 + 18748800 * (n : ℤ) ^ 8 + 7303680 * (n : ℤ) ^ 7 + -3810240 * (n : ℤ) ^ 6 + 30683520 * (n : ℤ) ^ 5 + -5745600 * (n : ℤ) ^ 4 + -7620480 * (n : ℤ) ^ 3 + 14394240 * (n : ℤ) ^ 2 + -3473280 * (n : ℤ) + 0 := by
     intro n
-    linear_combination A249965.hF n
+    linear_combination hF n
   refine ⟨hcf, hrec, ?_⟩
-  have v1 : (Mine.S_oeis_a249965.a 1 : ℤ) = 15 := A249965.a_val 1 15 (by norm_num)
-  have v2 : (Mine.S_oeis_a249965.a 2 : ℤ) = 2825 := A249965.a_val 2 2825 (by norm_num)
-  have v3 : (Mine.S_oeis_a249965.a 3 : ℤ) = 100236 := A249965.a_val 3 100236 (by norm_num)
-  have v4 : (Mine.S_oeis_a249965.a 4 : ℤ) = 1447334 := A249965.a_val 4 1447334 (by norm_num)
-  have v5 : (Mine.S_oeis_a249965.a 5 : ℤ) = 12123567 := A249965.a_val 5 12123567 (by norm_num)
-  have v6 : (Mine.S_oeis_a249965.a 6 : ℤ) = 70617807 := A249965.a_val 6 70617807 (by norm_num)
-  have v7 : (Mine.S_oeis_a249965.a 7 : ℤ) = 317518832 := A249965.a_val 7 317518832 (by norm_num)
-  have v8 : (Mine.S_oeis_a249965.a 8 : ℤ) = 1176570012 := A249965.a_val 8 1176570012 (by norm_num)
-  have v9 : (Mine.S_oeis_a249965.a 9 : ℤ) = 3753186183 := A249965.a_val 9 3753186183 (by norm_num)
-  have v10 : (Mine.S_oeis_a249965.a 10 : ℤ) = 10625460549 := A249965.a_val 10 10625460549 (by norm_num)
-  have v11 : (Mine.S_oeis_a249965.a 11 : ℤ) = 27293238764 := A249965.a_val 11 27293238764 (by norm_num)
-  have hb : ∀ m : ℕ, 0 < m → A249965.b m = (Mine.S_oeis_a249965.a m : ℤ) :=
+  have v1 : (a 1 : ℤ) = 15 := a_val 1 15 (by norm_num)
+  have v2 : (a 2 : ℤ) = 2825 := a_val 2 2825 (by norm_num)
+  have v3 : (a 3 : ℤ) = 100236 := a_val 3 100236 (by norm_num)
+  have v4 : (a 4 : ℤ) = 1447334 := a_val 4 1447334 (by norm_num)
+  have v5 : (a 5 : ℤ) = 12123567 := a_val 5 12123567 (by norm_num)
+  have v6 : (a 6 : ℤ) = 70617807 := a_val 6 70617807 (by norm_num)
+  have v7 : (a 7 : ℤ) = 317518832 := a_val 7 317518832 (by norm_num)
+  have v8 : (a 8 : ℤ) = 1176570012 := a_val 8 1176570012 (by norm_num)
+  have v9 : (a 9 : ℤ) = 3753186183 := a_val 9 3753186183 (by norm_num)
+  have v10 : (a 10 : ℤ) = 10625460549 := a_val 10 10625460549 (by norm_num)
+  have v11 : (a 11 : ℤ) = 27293238764 := a_val 11 27293238764 (by norm_num)
+  have hb : ∀ m : ℕ, 0 < m → A249965.b m = (a m : ℤ) :=
     fun m hm => if_neg (by omega)
   have keyG : ∀ f : ℕ → ℤ, f 0 = 0 → f 1 = 15 → f 2 = 2825 → f 3 = 100236 → f 4 = 1447334 → f 5 = 12123567 → f 6 = 70617807 → f 7 = 317518832 → f 8 = 1176570012 → f 9 = 3753186183 → f 10 = 10625460549 → f 11 = 27293238764 →
       (∀ n : ℕ, 11 < n → f n = 11 * f (n - 1) - 55 * f (n - 2) + 165 * f (n - 3) - 330 * f (n - 4) + 462 * f (n - 5) - 462 * f (n - 6) + 330 * f (n - 7) - 165 * f (n - 8) + 55 * f (n - 9) - 11 * f (n - 10) + f (n - 11)) →
@@ -1781,25 +1796,25 @@ theorem Mine.sol : Mine.S_oeis_a249965.MainProp := by
 
 theorem Mine.cardlt (g : Fin 6 → ℕ) (v : ℕ) :
     (Finset.univ.filter fun t : Fin 6 => g t < v).card =
-      Mine.S_oeis_a249965.ilt (g 0) v + Mine.S_oeis_a249965.ilt (g 1) v + Mine.S_oeis_a249965.ilt (g 2) v + Mine.S_oeis_a249965.ilt (g 3) v + Mine.S_oeis_a249965.ilt (g 4) v + Mine.S_oeis_a249965.ilt (g 5) v := by
+      ilt (g 0) v + ilt (g 1) v + ilt (g 2) v + ilt (g 3) v + ilt (g 4) v + ilt (g 5) v := by
   rw [Finset.card_filter, Fin.sum_univ_six]
   rfl
 
 theorem Mine.cardle (g : Fin 6 → ℕ) (v : ℕ) :
     (Finset.univ.filter fun t : Fin 6 => g t ≤ v).card =
-      Mine.S_oeis_a249965.ile (g 0) v + Mine.S_oeis_a249965.ile (g 1) v + Mine.S_oeis_a249965.ile (g 2) v + Mine.S_oeis_a249965.ile (g 3) v + Mine.S_oeis_a249965.ile (g 4) v + Mine.S_oeis_a249965.ile (g 5) v := by
+      ile (g 0) v + ile (g 1) v + ile (g 2) v + ile (g 3) v + ile (g 4) v + ile (g 5) v := by
   rw [Finset.card_filter, Fin.sum_univ_six]
   rfl
 
 theorem Mine.win6 (N : ℕ) (g : Fin 6 → ℕ) (hg : ∀ t, g t < N) :
     (∃ S ∈ (Finset.univ : Finset (Fin 6)).powersetCard 2, ∃ v < N, (∀ t ∈ S, g t ≤ v) ∧ (∃ t ∈ S, g t = v) ∧ (∀ t ∉ S, v ≤ g t) ∧ (∃ t ∉ S, g t = v)) ↔
-      ¬Mine.S_oeis_a249965.GP (g 0) (g 1) (g 2) (g 3) (g 4) (g 5) := by
+      ¬GP (g 0) (g 1) (g 2) (g 3) (g 4) (g 5) := by
   rw [A249965.GP_iff]
   constructor
   · rintro ⟨S, hS, v, -, h1, ⟨t1, ht1, e1⟩, h3, ⟨t2, ht2, e2⟩⟩ hall
     have hc2 := (Finset.mem_powersetCard.1 hS).2
     refine hall v ?_
-    unfold Mine.S_oeis_a249965.PP6
+    unfold PP6
     rw [← Mine.cardlt g v, ← Mine.cardle g v]
     constructor
     · have hsub : (Finset.univ.filter fun t : Fin 6 => g t < v) ⊆ S.erase t1 := by
@@ -1826,7 +1841,7 @@ theorem Mine.win6 (N : ℕ) (g : Fin 6 → ℕ) (hg : ∀ t, g t < N) :
       omega
   · intro hng
     obtain ⟨v, hv⟩ := not_forall_not.1 hng
-    unfold Mine.S_oeis_a249965.PP6 at hv
+    unfold PP6 at hv
     rw [← Mine.cardlt g v, ← Mine.cardle g v] at hv
     obtain ⟨hlt, hle⟩ := hv
     have hLF : (Finset.univ.filter fun t : Fin 6 => g t < v) ⊆
@@ -1882,7 +1897,7 @@ theorem Mine.goodQ {n : ℕ} (x : Fin 10 → Fin (n + 1)) :
   have W : ∀ i : ℕ, (∃ S ∈ (Finset.univ : Finset (Fin 6)).powersetCard 2, ∃ v < n + 1,
       (∀ t ∈ S, OMA.S_oeis_a249965.get x (i + t) ≤ v) ∧ (∃ t ∈ S, OMA.S_oeis_a249965.get x (i + t) = v) ∧
       (∀ t ∉ S, v ≤ OMA.S_oeis_a249965.get x (i + t)) ∧ (∃ t ∉ S, OMA.S_oeis_a249965.get x (i + t) = v)) ↔
-      ¬Mine.S_oeis_a249965.GP (OMA.S_oeis_a249965.get x i) (OMA.S_oeis_a249965.get x (i + 1)) (OMA.S_oeis_a249965.get x (i + 2)) (OMA.S_oeis_a249965.get x (i + 3)) (OMA.S_oeis_a249965.get x (i + 4)) (OMA.S_oeis_a249965.get x (i + 5)) :=
+      ¬GP (OMA.S_oeis_a249965.get x i) (OMA.S_oeis_a249965.get x (i + 1)) (OMA.S_oeis_a249965.get x (i + 2)) (OMA.S_oeis_a249965.get x (i + 3)) (OMA.S_oeis_a249965.get x (i + 4)) (OMA.S_oeis_a249965.get x (i + 5)) :=
     fun i => Mine.win6 (n + 1) (fun t => OMA.S_oeis_a249965.get x (i + t)) (fun t => Mine.get_lt x _)
   simp only [W, not_not]
   constructor
@@ -1896,29 +1911,29 @@ theorem Mine.goodQ {n : ℕ} (x : Fin 10 → Fin (n + 1)) :
     · exact q3
     · exact q4
 
-theorem Mine.aeq (n : ℕ) : OMA.S_oeis_a249965.a n = (Mine.S_oeis_a249965.a n : ℤ) := by
-  unfold OMA.S_oeis_a249965.a Mine.S_oeis_a249965.a
+theorem aeq (n : ℕ) : OMA.S_oeis_a249965.a n = (a n : ℤ) := by
+  unfold OMA.S_oeis_a249965.a a
   exact congrArg (fun s : Finset (Fin 10 → Fin (n + 1)) => (s.card : ℤ))
     (Finset.filter_congr (fun x _ => Mine.goodQ x))
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a249965.main := by
-  have hm : Mine.S_oeis_a249965.MainProp := Mine.sol
-  unfold Mine.S_oeis_a249965.MainProp at hm
+  have hm : MainProp := sol
+  unfold MainProp at hm
   obtain ⟨-, hrec, hgf⟩ := hm
   have hmk : PowerSeries.map (Int.castRingHom ℚ)
-      (PowerSeries.mk fun n => if n = 0 then (0 : ℤ) else (Mine.S_oeis_a249965.a n : ℤ)) =
+      (PowerSeries.mk fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) =
       PowerSeries.mk fun n => if n < 1 then 0 else (OMA.S_oeis_a249965.a n : ℚ) := by
     ext n
     simp only [PowerSeries.coeff_map, PowerSeries.coeff_mk]
     by_cases hn : n = 0
     · subst hn
       simp
-    · rw [if_neg hn, if_neg (by omega), Mine.aeq n]
+    · rw [if_neg hn, if_neg (by omega), aeq n]
       simp
   have h := congrArg (PowerSeries.map (Int.castRingHom ℚ)) hgf
   simp only [map_mul, map_pow, map_sub, map_add, map_one, map_zero, map_ofNat, PowerSeries.map_X, hmk] at h
   refine ⟨by linear_combination h, ?_⟩
   intro n hn
-  rw [Mine.aeq n, Mine.aeq (n - 1), Mine.aeq (n - 2), Mine.aeq (n - 3), Mine.aeq (n - 4), Mine.aeq (n - 5), Mine.aeq (n - 6), Mine.aeq (n - 7), Mine.aeq (n - 8), Mine.aeq (n - 9), Mine.aeq (n - 10), Mine.aeq (n - 11)]
+  rw [aeq n, aeq (n - 1), aeq (n - 2), aeq (n - 3), aeq (n - 4), aeq (n - 5), aeq (n - 6), aeq (n - 7), aeq (n - 8), aeq (n - 9), aeq (n - 10), aeq (n - 11)]
   have h2 := hrec n (by omega)
   exact_mod_cast h2

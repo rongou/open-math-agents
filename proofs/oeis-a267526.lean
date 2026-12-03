@@ -324,18 +324,6 @@ lemma v6 : ca 6 = 10101011111 := vals 6 (by norm_num)
 lemma v7 : ca 7 = 101010111111 := vals 7 (by norm_num)
 lemma v8 : ca 8 = 101010101111111 := vals 8 (by norm_num)
 lemma v9 : ca 9 = 1010101011111111 := vals 9 (by norm_num)
-lemma v10 : ca 10 = 1010101010111111111 := vals 10 (by norm_num)
-lemma v11 : ca 11 = 10101010101111111111 := vals 11 (by norm_num)
-lemma v12 : ca 12 = 10101010101011111111111 := vals 12 (by norm_num)
-lemma v13 : ca 13 = 101010101010111111111111 := vals 13 (by norm_num)
-lemma v14 : ca 14 = 101010101010101111111111111 := vals 14 (by norm_num)
-lemma v15 : ca 15 = 1010101010101011111111111111 := vals 15 (by norm_num)
-lemma v16 : ca 16 = 1010101010101010111111111111111 := vals 16 (by norm_num)
-lemma v17 : ca 17 = 10101010101010101111111111111111 := vals 17 (by norm_num)
-lemma v18 : ca 18 = 10101010101010101011111111111111111 := vals 18 (by norm_num)
-lemma v19 : ca 19 = 101010101010101010111111111111111111 := vals 19 (by norm_num)
-lemma v20 : ca 20 = 101010101010101010101111111111111111111 := vals 20 (by norm_num)
-
 lemma altgeo (x c d m : ℕ) :
     (((10 : ℚ)) ^ 2 - 1) * ∑ k ∈ Finset.range (2 * m), (if x.testBit ((d + k) % 2) then (10 : ℚ) ^ (c + k) else 0) =
       ((if x.testBit (d % 2) then (10 : ℚ) ^ c else 0) + (if x.testBit ((d + 1) % 2) then (10 : ℚ) ^ (c + 1) else 0)) *
@@ -386,8 +374,6 @@ lemma row_split (n : ℕ) (hn : 5 ≤ n) :
 
 def Esum (r : ℕ) : ℕ := ∑ k ∈ Finset.range 2, if (elT.getD r 0).testBit k then 10 ^ (1 - k) else 0
 def Csum (r : ℕ) : ℕ := ∑ m ∈ Finset.range 3, if (coT.getD r 0).testBit m then 10 ^ (2 * 1 - m) else 0
-def Rsum (r : ℕ) : ℕ := ∑ k ∈ Finset.range 2, if (erT.getD r 0).testBit (1 - k) then 10 ^ (1 - k) else 0
-
 lemma piece1 (n : ℕ) (hn : 5 ≤ n) (r : ℕ) :
     (∑ k ∈ Finset.range 2, if (elT.getD r 0).testBit k then 10 ^ (2 * n - k) else 0) =
       10 ^ (2 * n - 1) * Esum r := by
@@ -550,15 +536,6 @@ theorem gf1 : PowerSeries.mk (fun n => (ca n : ℚ)) = ((1 - X - 9999*X ^ 2 + 10
   rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
 
 
-open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (∀ n : ℕ, 6 ≤ n → (ca n : ℤ) = (((((11 : ℤ) * (ca (n - 1) : ℤ)) + ((9990 : ℤ) * (ca (n - 2) : ℤ))) - ((110000 : ℤ) * (ca (n - 3) : ℤ))) + ((100000 : ℤ) * (ca (n - 4) : ℤ)))) ∧
-    (PowerSeries.mk (fun n => (ca n : ℚ)) = ((1 - X - 9999*X ^ 2 + 10000*X ^ 3 + 990000*X ^ 4 - 1000000*X ^ 5)) * (((1-X)*(1-10*X)*(1-100*X)*(1+100*X)))⁻¹) :=
-  ⟨recurrence0, gf1⟩
-
-
-
 /-- a(n) = 10^n*(100^floor(n/2) - 1)/99 + (10^(n-1) - 1)/9 for n > 1 -/
 theorem keller_n (n : ℕ) (hn : 2 ≤ n) : (ca n : ℚ) = 10 ^ n * (100 ^ (n / 2) - 1) / 99 + (10 ^ (n - 1) - 1) / 9 := by
   rcases Nat.lt_or_ge n 5 with hlt | hge
@@ -612,10 +589,6 @@ theorem row_eq (n : ℕ) :
 theorem a_eq_ca : a = ca := by
   funext n
   rw [a, ca, row_eq]
-
-theorem controls : ∀ n ≤ 20, a n = ([1, 10, 101, 1011, 1010111, 10101111, 10101011111, 101010111111, 101010101111111, 1010101011111111, 1010101010111111111, 10101010101111111111, 10101010101011111111111, 101010101010111111111111, 101010101010101111111111111, 1010101010101011111111111111, 1010101010101010111111111111111, 10101010101010101111111111111111, 10101010101010101011111111111111111, 101010101010101010111111111111111111, 101010101010101010101111111111111111111] : List ℕ).getD n 0 := by
-  rw [a_eq_ca]
-  exact vals
 
 /-- The site's problem, as stated in `main`. -/
 theorem conj :

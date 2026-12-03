@@ -32,11 +32,9 @@ theorem deriv_α : derivative ℚ α = (1 + X) * α := by
   · rw [coeff_succ_X_mul]
     simp only [α, coeff_mk]
     rw [show m + 1 + 1 = m + 2 from rfl, a85]
-    have h1 : ((m + 1).factorial : ℚ) ≠ 0 := by positivity
-    have h2 : (m.factorial : ℚ) ≠ 0 := by positivity
     rw [Nat.factorial_succ (m + 1), Nat.factorial_succ m]
     push_cast
-    field_simp
+    field_simp (disch := positivity)
 
 theorem deriv_β : (1 - X) * derivative ℚ β = X ^ 2 * β := by
   refine PowerSeries.ext fun m => ?_
@@ -50,11 +48,10 @@ theorem deriv_β : (1 - X) * derivative ℚ β = X ^ 2 * β := by
       coeff_succ_X_mul]
     simp only [β, coeff_mk]
     rw [show m + 1 + 1 + 1 = m + 3 from rfl, a38205]
-    have h0 : (m.factorial : ℚ) ≠ 0 := by positivity
     rw [show m + 3 = (m + 2) + 1 from rfl, Nat.factorial_succ (m + 2), show m + 1 + 1 = m + 2 from rfl,
       Nat.factorial_succ (m + 1), Nat.factorial_succ m]
     push_cast
-    field_simp
+    field_simp (disch := positivity)
     ring
 
 /-- Γ = (1 - t) β, the e.g.f. exp(-t - t^2/2). -/
@@ -73,8 +70,7 @@ theorem eq_C_of_deriv {f : ℚ⟦X⟧} (h : derivative ℚ f = 0) : f = C (const
     rw [coeff_C, if_neg (by omega)]
     rcases mul_eq_zero.mp this with h | h
     · exact h
-    · exfalso; have : (m : ℚ) + 1 ≠ 0 := by positivity
-      exact this h
+    · exact absurd h (by positivity)
 
 theorem αΓ : α * Γ = 1 := by
   have hd : derivative ℚ (α * Γ) = 0 := by
@@ -97,12 +93,8 @@ theorem Φ_succ (n : ℕ) : Φ (n + 1) = θ (Φ n) := by
 theorem τ_succ (n : ℕ) : τ (n + 1) = θ (τ n) + (X + X ^ 2) * τ n := by
   refine PowerSeries.ext fun k => ?_
   rw [map_add, coeff_θ, add_mul, map_add, pow_two, mul_assoc]
-  rcases k with _ | _ | k
-  · simp [τ, T]
-  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_zero_X_mul]
-    simp only [τ, coeff_mk, T]; push_cast; ring
-  · rw [coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul]
-    simp only [τ, coeff_mk, T]; push_cast; ring
+  rcases k with _ | _ | k <;>
+    simp only [coeff_succ_X_mul, coeff_zero_X_mul, τ, coeff_mk, T] <;> push_cast <;> ring
 
 theorem τ_eq (n : ℕ) : τ n = Φ n * Γ := by
   induction n with
@@ -124,9 +116,7 @@ theorem coeff_Φβ (n k : ℕ) : coeff k (Φ n * β) = R n k := by
   apply Finset.sum_congr rfl
   intro m _
   simp only [Φ, α, β, coeff_mk]
-  have h1 : (m.factorial : ℚ) ≠ 0 := by positivity
-  have h2 : ((k - m).factorial : ℚ) ≠ 0 := by positivity
-  field_simp
+  field_simp (disch := positivity)
 
 theorem conjecture : ∀ n k : ℕ, (T n k : ℚ) = R n k - (if k = 0 then 0 else R n (k - 1)) := by
   intro n k

@@ -6,6 +6,27 @@ job (`tools/site_batch.sh`), which talks to `POST /api/queue`. The code (lib/sub
 2 GB of files a day; and the database to 7 GB in all (see "Storage limits"). It does not limit an IP address: a per-IP counter in the Worker would cost a
 KV or D1 write per request, which is what it is meant to prevent. That limit is a Cloudflare rule.
 
+## Keys, body and paths at the door
+
+- **Signing keys** are read from `https://github.com/<handle>.keys`, from a copy at most 10 minutes old: a key added
+  works at once, and a key removed from the account (lost, compromised) stops signing within about 10 minutes. While
+  GitHub cannot be read, the last copy still serves for up to 48 hours (with no copy: `503 keys_unavailable`), so a key
+  removed during a GitHub outage can sign until GitHub is read again or the copy is two days old. A list that changed
+  (even to empty) is written to KV for the other isolates. The signature is checked against the key it carries before
+  GitHub is read (a signature that does not verify costs no read; a valid one by any key still costs one per handle and
+  10 minutes). Security-key SSH keys (`sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`), which GitHub
+  accepts, are refused with `400 unsupported_key_type` and a hint naming the supported types.
+- **The body** of `POST /api/submit` may be up to `8 MB + 64 KB + 2 MB` (`SUBMIT_BODY_MAX`, shown as
+  `limits.bodyBytes`): the files as UTF-8, the manifest, and room for the signature and JSON's escaping of newlines,
+  quotes and backslashes. Not twice the files: a request holds its body several times while it is read and parsed (the
+  bytes, the decoded text at up to two bytes a character, the parsed strings), so a 16 MB cap could take ~64 MB per
+  request and two at once more than an isolate's 128 MB; at ~10 MB two stay under ~80 MB. The body is read into one
+  buffer and its text dropped once parsed. `tools/oma.sh` writes UTF-8 as is (`ensure_ascii=False`) and sends a body
+  over the cap by pull request instead; a client escaping every non-ASCII character as `\uXXXX` must send fewer files
+  at once. Larger bodies get `413 submission_too_large`.
+- **Paths** are `proofs|reductions|statements/<name>.lean` with a name of 1 to 200 characters `[A-Za-z0-9_.'-]` (as
+  `tools/pending_index.py`); a longer one is refused with `400 bad_path`.
+
 ## Storage limits
 
 The files' contents live in D1 (`sub_blobs`), and a D1 database holds 10 GB. Counting submissions and files is not
@@ -91,16 +112,57 @@ dashboard has.
 - **Then take action:** Block, for 10 seconds (longer where the plan allows: 10 minutes is a good value)
 
 Why these numbers: a contributor's client sends one submission per batch, minutes apart; the batch job makes a few calls
-per claim (claim, renew per phase, report, credit) from one GitHub Actions runner. Twenty requests in ten seconds is far
-above both and far below what it takes to make the site hash and store gigabytes. The Free plan allows one rate limiting
+per claim (claim, a renewal every 10 minutes while it runs and before each push, report, credit) from one GitHub
+Actions runner. Twenty requests in ten seconds is far above both and far below what it takes to make the site hash and store gigabytes. The Free plan allows one rate limiting
 rule, with a 10-second period and a 10-second block; paid plans allow longer periods, longer blocks and more rules (then
 split it: `/api/submit` at 10 per minute, `/api/queue` at 60 per minute).
+
+### The merger must be exempt
+
+The merger (tools/merger_loop.sh, tools/site_receipt.sh) asks `GET /api/queue` (the live switch) and
+`GET /api/queue?view=earliest` (earlier receipts) before it merges a pull request, from GitHub Actions runners whose
+addresses are shared with every other GitHub user. Counted per IP with everyone else, it would be blocked in bursts, and
+while the site is live a pull request it cannot ask about is held. So the rule must not count it:
+
+- Create a random value (`openssl rand -hex 32`), store it as the repository secret `OMA_SITE_MERGER_KEY`, and give it
+  to the merger's step as the environment variable of that name; tools/site_receipt.sh then sends it as the header
+  `X-OMA-Merger` on every read.
+- In the rule's expression, add `and not any(http.request.headers["x-oma-merger"][*] eq "<that value>")`.
+
+(Cloudflare cannot check the merger's GitHub OIDC token in a WAF rule; a shared value in a header is what it can match.
+The reads it exempts are public and bounded: at most 200 paths a read (three D1 queries), each set of paths answered
+from a cache for 20 seconds whoever asks, the counts computed once a minute.)
+
+What the merger does to stay well under any limit: the slots share one read. A slot that needs paths records them in the
+merger's shared directory and the first to take its lock asks for every wanted path at once (200 at most per request,
+in a URL of at most 8000 bytes, `by=` omitted: per path the earliest receipt and the earliest from another handle,
+which answers for every author). An answer from the live site (`"live": true`) is kept per path for 10 minutes for
+pull requests opened at least a minute before it was read (only to let a pull request go: a hold is always decided on a
+fresh read); a 404, or an answer from a site not live, serves only the read that got it. An HTTP 429 is never retried
+at once: the answer is unknown, the pull request is held (live switch on) and asked again in about a minute, without
+the growing wait of a real hold. A 429 to the receipts read (or one still failing with a 5xx after two retries) also
+marks the site busy in the shared directory for a minute, or as long as its `Retry-After` asks (at most ten minutes):
+until then no slot asks the site at all, including the slots that were waiting for the lock, and each check answers as
+for a 429. So a block costs one request, however many slots are running. A failed read of the live switch marks
+nothing and never stops the receipts read.
+
+The merger fails closed: with `.github/merger-site-yield` on, a pull request goes on only on an answer that says so (no
+earlier receipt, a later one, or a site that says it is not live or has no submissions). Any other outcome holds it: a
+429 or a busy site, no answer, a timeout, a 401, 403, 404 or 5xx (a WAF or bot rule that blocks GitHub's runners
+included), an unparsable answer (a challenge page). While the live switch is known on (read by this merger run, or
+by an earlier one: the last state read is kept with the merger's saved state, `done/sitelive.on` or `.off`), that
+is a failed check, asked again with the growing wait; while it is not known (never read, or last read off more than
+five minutes ago), it is held as busy and asked again in about a minute. A site that is not there or not in use is
+told by the switch being off, never by a failure to reach it: turn `.github/merger-site-yield` off (a commit to
+main) and the site is not asked at all.
 
 What the code does without the rule, so a burst stays cheap: the signature is checked before any file is hashed (a
 request not signed by a key on the handle's GitHub account hashes nothing); an unknown handle costs one GitHub read per
 isolate a day (or ten minutes, for a key added since) and never a KV write; `POST /api/queue` reads at most 512 KB before
 it checks the batch job's token; the public counts on `GET /api/queue` are computed at most once a minute per isolate,
-one scan at a time (a burst of requests on a cold isolate waits for one scan).
+one scan at a time (a burst of requests on a cold isolate waits for one scan); and `GET /api/queue?view=earliest` once per
+20 seconds per set of paths and author (in the isolate, then the data centre's cache), at most 200 paths, read 90 at a
+time.
 
 ## Receipt numbers after a database restore
 
@@ -137,6 +199,17 @@ Guards, all outside the database:
   `GET /api/submit` shows how the deployed Worker reads them: `receipts` has `open` (and `refused`, the error a
   submission would get), `closed`, `checkpoint` (`seq`, `hash`, `state`: `holds`, `behind` or `diverged`), `head` (the
   log's last receipt, `seq` and `hash`), and `malformed` or `unreadable` when that is why it is closed.
+- A high-water mark of receipt numbers, also in KV, kept by the Worker itself: after each submission that receipted
+  files it writes the submission's last receipt number to `submit:seqmark:v1` (a write reads the key first and writes
+  only a higher number), and refuses new receipts (`503 receipt_log_behind`, nothing received) while the log's last
+  number is below it, or below the highest number that isolate has seen. A restore is detected before anyone sets a
+  switch. The mark may lag by a few numbers: KV has no compare-and-set, takes up to a minute to reach every location,
+  and takes one write a second per key, so two writes close together, or one refused (logged in the Worker's logs,
+  made at the next submission), can leave it behind; those few numbers are left to the checkpoint and the batch job's
+  check below. `SUBMIT_SEQ_MARK_EVERY` (a Worker variable, 1 by default) writes at most once per that many receipts
+  instead, the mark rounded down to a multiple of it, should KV writes need to be fewer. A KV failure never refuses a
+  receipt here. `GET /api/submit` shows it as `receipts.mark`. Once the rolled-back receipts are put back (step 5
+  below) the log is past the mark again and nothing needs doing.
 - The batch job (`tools/site_batch.sh`) believes a landing on main only for the very receipt it claims: each landing
   commit's `Receipt:` line carries the receipt's entry hash, which binds its number, time, author, file and chain. A
   claimed receipt whose number landed on main under another entry hash (or, on a line without one, for another path,
@@ -216,8 +289,85 @@ The restore, in this order (nothing is restored while receipts are being issued)
 If the chain cannot be rebuilt up to the checkpoint (a mirror missing lines, a receipt line that does not check), the
 door stays shut by design: no receipt is issued while the log is behind or off its checkpoint. The way out is a
 deliberate decision by the operator: put a checkpoint the rebuilt log does hold (its last verified receipt), or delete
-the key. Either way the numbers between the rebuilt head and the old checkpoint will be issued again, to other files,
+the key; and, the rebuilt head being below it, delete the high-water mark `submit:seqmark:v1` too, then redeploy the
+Worker (each running isolate also remembers the highest number it has seen and would go on refusing; a deploy starts
+them afresh). Either way the numbers between the rebuilt head and the old checkpoint will be issued again, to other files,
 while the old receipts under those numbers are public and some may be on main: record those numbers and their entry
 hashes first, and publish that they are void. A landing on main under one of them stays bound to its old entry hash
 (its credit stays with its author), so once the batch job claims a new receipt under such a number, every run stops
 (exit 5) until that receipt is rejected by hand; a number that never landed is not protected at all.
+
+## Landings recognised on main
+
+A claim whose report was lost (or whose lease lapsed after its push) leaves a `[site] N files (claim c...)` commit on
+main with a `Receipt:` line per file. The next claim of those receipts takes them as landed only when the commit has one
+parent, is authored and committed by github-actions[bot], and names a claim the site recorded as having held that
+receipt (`sub_claim_files`, sent with each file of a claim's answer as `claims`). The merger writes as
+github-actions[bot] too, so it never merges a pull request titled `[site] ...` (tools/verdict_one.sh) and puts a pull
+request's title into its commit as one line only (tools/git_merge.sh). Deploy the site before the batch job relies on
+`claims`: a file whose claim answer lists no claims is never taken as landed earlier (it is rejected as already on
+main).
+
+Within one run, a push whose answer was lost (GitHub took it, but the reply was cut off and `ls-remote` failed too) is
+found on main at the next fetch of main, or at one more fetch after the last push: its files are reported landed and
+credited by that run. The lease of the claim is renewed every `SITE_RENEW_SECONDS` (600, clamped to 60..1800) while
+the run lasts, so long Lean checks do not let it lapse; the site renews only a lease that has not run out (a renewal
+never revives a lapsed claim), and the renewal is killed and waited for when the run ends. `tools/batch_pr.sh` gives
+the run a deadline (`SITE_DEADLINE`: its loop's end plus `SITE_DEADLINE_AFTER_LOOP`, 70 minutes, inside the workflow
+step's 280): no claim is taken and no check started unless a check (`SITE_CHECK_MAX`, 3600 s) can end before it, and
+nothing is pushed after it, so the run always reports before the job is killed; the files not done go back in their
+place, with no keep. Whether a file is on main is read from the trees only (`git ls-tree`: present, absent, or
+unknown; the job's clone is blob-less, and fetching a blob can fail). Unknown is never "absent": the file waits (filing
+order, prerequisites), or its credit stays owed. A proof on main whose text cannot be read (the shortest-proof rule)
+gives the checker's verdict `defer`, tried again and not the author's doing (`tools/batch_pr.sh` keeps such a batch
+open, as for a fault; the merger's pipeline records it as a fault). A credit the ledger
+refuses for good (the errors `tools/credit.sh` treats as final: unknown problem, bad reduction...) is recorded as
+`refused` and never sent again; any other failure is `owed`, sent again by the sweep every two hours, as is a landing
+whose commit the sweep does not find on main. When receipt numbers are reused (exit 5), `tools/batch_pr.sh` puts an
+error annotation on the run.
+
+## Lapsed claims: claimed alone, then quarantined
+
+A claim whose lease runs out with no report (the job died: a runner lost, killed or timed out) is found by the next
+claim: its receipts go back to the queue, and the lapse is counted per receipt (`sub_lapses`), never as a failed attempt
+(attempts count the checks' faults only). Each lapse is also a "mark" keep (`sub_keeps`, as a refused push's file not
+pushed alone): the claim takes such a submission after clean ones, and the 96-hour backstop (`KEEP_MAX_HOURS`, from the
+first keep) rejects it if it never lands, whatever its lapse count. The first lapse is usually an outage, so nothing
+else changes. From the
+second lapse on (`LAPSES_ALONE`, lib/submitstore.ts), the submission is claimed ALONE, nothing else in that claim, so a
+submission that stops the runner (a Lean memory blow-up, say) costs no other file its claim. After two more lapses
+while claimed alone (`LAPSES_ALONE_MAX`), it is **quarantined**: never claimed again by itself, shown as
+`"state": "quarantined"` with the reason at `/r/<seq>` and `/api/submissions/<id>`, and counted under `quarantined` in
+the public counts. Only its own lapsed receipts are quarantined; nothing else is released or held.
+
+A quarantined receipt is parked for a person, not holding anyone back: its path claim (`sub_taken`) is released, so the
+same bytes at that path from anyone are receivable again, and it is out of the filing order (the earliest view, and the
+rule that a path's receipts go in number order), so other receipts at its path proceed. The 96-hour backstop and the
+keeps' limits do not touch it.
+
+**Releasing it (a maintainer):** run the batch-pr workflow by hand with `site_release` set to the receipt's number
+(`gh workflow run batch-pr.yml -f site_release=<seq>`). It runs `tools/site_batch.sh --release <seq>`, which sends
+`POST /api/queue {"action": "release", "seq": <seq>}` with the workflow's OIDC token, the same authentication as the
+job's other queue actions (nothing else can send it), and does nothing else. The run waits behind a running loop
+(concurrency group `batch-pr`), and the site must be live. Every quarantined receipt of that submission goes back to
+the queue with its number (its place in the filing order), its lapses and keeps forgotten; its path claim is taken again unless
+another receipt took those bytes at that path meanwhile (then the earlier landing decides, as for any copy). Release it
+once the cause is understood: if it still stops the runner it is claimed alone again after two lapses, and quarantined
+after two more.
+
+## Filing order against open batches the map does not cover
+
+The batch job's map of open batches (`tools/batch_lib.sh` `build_open_paths`) may cover only some of them: main's
+time-boxed version lists in `open-paths.missing` the batches with a head on GitHub it could not read in time, and in
+`open-paths.nohead` those that cannot land (no head on GitHub, or a head sharing no history with main). Their files are
+unknown, so a receipt received after (or in the same second as: whole seconds, a same-second opening counts as earlier)
+the opening of such a batch by another author may be one of theirs; an opening time that cannot be read counts as
+earlier.
+
+- Behind a `.missing` batch, which can still land first, the receipt waits, in its place, tried again in a quarter of an
+  hour, until the map covers that batch (the maintainer's decision). Bounded: a receipt received more than
+  `SITE_MISSING_HOLD_HOURS` (6) ago is no longer held by an unread batch, and an error is logged (a batch that stays
+  unreadable for hours needs a person). `SITE_MISSING_HOLD=0` makes the check a log line only (`would hold: <seq>
+  <path> behind batch #<n> (not read in time)`).
+- Behind a `.nohead` batch, which cannot land, the receipt goes ahead, logged (`would hold: ... (head missing or
+  unrelated to main: it cannot land)`).

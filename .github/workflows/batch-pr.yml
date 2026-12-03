@@ -22,6 +22,7 @@ on:
       pr: { description: "Pull request number of a [batch] pull request (empty: every open batch, then held credit)", required: false }
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
+      site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
 permissions:
   contents: write        # one push to main per batch
   pull-requests: write   # close a batch with nothing to merge
@@ -36,8 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:   # the loop: 6 jobs, each its share of the open batches; a maintainer's pull request, dry run or credit: 1
-        shard: ${{ fromJSON((inputs.pr || inputs.dry_run || inputs.credit_only) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
+      matrix:   # the loop: 6 jobs, each its share of the open batches; a maintainer's pull request, dry run, credit or site release: 1
+        shard: ${{ fromJSON((inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     timeout-minutes: 300
     env:
       ELAN_HOME: /mnt/oma/elan
@@ -105,10 +106,13 @@ jobs:
           PR: ${{ inputs.pr || '' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
+          SITE_RELEASE: ${{ inputs.site_release || '' }}
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
-          if [[ -n $PR ]]; then
+          if [[ -n $SITE_RELEASE ]]; then
+            bash tools/site_batch.sh --release "$SITE_RELEASE" 2>&1 | tee batch-report.txt   # a maintainer's release, alone
+          elif [[ -n $PR ]]; then
             bash tools/batch_pr.sh "$PR" 2>&1 | tee batch-report.txt
           elif [[ $DRY_RUN == 1 ]]; then
             bash tools/batch_pr.sh --queue 2>&1 | tee batch-report.txt    # check and report every open batch, once
@@ -125,7 +129,7 @@ jobs:
         # stretches (3 Dec: HTTP 500/502 from 03:01 to 04:19 UTC, the loop stopped for 45 minutes), and the schedule
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
         # failure to list the runs is retried, not taken for "another run is going".
-        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only }}
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || '' }}

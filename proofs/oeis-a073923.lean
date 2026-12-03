@@ -21,33 +21,23 @@ lemma next_one : next [1] = 2 := by
   rw [this]; norm_num
 
 lemma a_two : a 2 = 2 := by
-  have : terms 2 = [1, 2] := by
-    show terms 1 ++ [next (terms 1)] = _
-    show [1] ++ [next [1]] = _
-    rw [next_one]; rfl
-  unfold a
-  rw [this]; rfl
+  change [1, next [1]].getD 1 0 = 2
+  rw [next_one]
+  rfl
 
 lemma flip_two : flipStep 2 = 3 := by
   classical
   unfold flipStep
   have h : ∃ k : ℕ, 2 < 2 ^^^ 2 ^ k ∧ (2 ^^^ 2 ^ k).Prime :=
     ⟨0, by decide, by decide⟩
-  rw [dif_pos h]
-  have : Nat.find h = 0 := by
-    rw [Nat.find_eq_zero]; exact ⟨by decide, by decide⟩
-  rw [this]; decide
+  rw [dif_pos h, (Nat.find_eq_zero h).2 (by decide)]
+  decide
 
 end OMA.S_oeis_a073923
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a073923.main) := by
   intro h
-  have := h 2 le_rfl
-  have hb2 : b 2 = 3 := by
-    show flipStep (b 1) = 3
-    exact flip_two
+  have h2 := h 2 le_rfl
+  have hb2 : b 2 = 3 := flip_two
   have hb1 : b 1 = 2 := rfl
-  rw [a_two] at this
-  simp only [Nat.reduceSub] at this
-  rw [hb2, hb1] at this
-  norm_num at this
+  norm_num [a_two, hb2, hb1] at h2

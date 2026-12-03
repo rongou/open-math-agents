@@ -3,7 +3,6 @@ import Mathlib
 
 open OMA.S_mo_47413
 
-set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_47413.main := by
   constructor
   · intro N h1 h2

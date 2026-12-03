@@ -138,13 +138,13 @@ private lemma exists_low_deg_of_no_path {V : Type} [Fintype V] [DecidableEq V]
             simp only [List.length_cons] at hlen
             omega
           have hdiff : ((R.neighborFinset v ∩ S) \ tail.toFinset).Nonempty := by
-            rw [Finset.nonempty_iff_ne_empty]
+            rw [nonempty_iff_ne_empty]
             intro hemp
-            have hsub' : R.neighborFinset v ∩ S ⊆ tail.toFinset := Finset.sdiff_eq_empty_iff_subset.mp hemp
-            have := Finset.card_le_card hsub'
+            have hsub' : R.neighborFinset v ∩ S ⊆ tail.toFinset := sdiff_eq_empty_iff_subset.mp hemp
+            have := card_le_card hsub'
             omega
           obtain ⟨w, hw⟩ := hdiff
-          rw [Finset.mem_sdiff, Finset.mem_inter, SimpleGraph.mem_neighborFinset,
+          rw [mem_sdiff, mem_inter, SimpleGraph.mem_neighborFinset,
             List.mem_toFinset] at hw
           have hwv : w ≠ v := hw.1.1.ne'
           have hwnot : w ∉ v :: tail := by
@@ -175,31 +175,31 @@ private lemma dirEdges_erase {V : Type} [Fintype V] [DecidableEq V]
     (R : SimpleGraph V) [DecidableRel R.Adj] (S : Finset V) {u : V} (hu : u ∈ S) :
     dirEdges R S = dirEdges R (S.erase u) + 2 * degIn R S u := by
   unfold dirEdges degIn
-  rw [← Finset.add_sum_erase _ _ hu]
+  rw [← add_sum_erase _ _ hu]
   have hdiff : ∑ x ∈ S.erase u, (R.neighborFinset x ∩ S).card =
       ∑ x ∈ S.erase u, (R.neighborFinset x ∩ S.erase u).card +
       ∑ x ∈ S.erase u, (if R.Adj x u then 1 else 0) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x hx => ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun x hx => ?_
     by_cases hadj : R.Adj x u
     · have hmem : u ∈ R.neighborFinset x ∩ S := by
         simp [SimpleGraph.mem_neighborFinset, hadj, hu]
       have heq : R.neighborFinset x ∩ S.erase u = (R.neighborFinset x ∩ S).erase u := by
-        ext y; simp [Finset.mem_erase, Finset.mem_inter]; tauto
-      rw [if_pos hadj, heq, Finset.card_erase_add_one hmem]
+        ext y; simp [mem_erase, mem_inter]; tauto
+      rw [if_pos hadj, heq, card_erase_add_one hmem]
     · have heq : R.neighborFinset x ∩ S.erase u = R.neighborFinset x ∩ S := by
         ext y
-        simp only [Finset.mem_inter, Finset.mem_erase, SimpleGraph.mem_neighborFinset]
+        simp only [mem_inter, mem_erase, SimpleGraph.mem_neighborFinset]
         constructor
         · rintro ⟨h1, _, h2⟩; exact ⟨h1, h2⟩
         · rintro ⟨h1, h2⟩
           refine ⟨h1, fun hyu => hadj (hyu ▸ h1), h2⟩
       rw [if_neg hadj, heq, add_zero]
   have hsum_adj : ∑ x ∈ S.erase u, (if R.Adj x u then 1 else 0) = (R.neighborFinset u ∩ S).card := by
-    rw [Finset.sum_boole, Nat.cast_id]
+    rw [sum_boole, Nat.cast_id]
     congr 1
     ext x
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_inter, SimpleGraph.mem_neighborFinset]
+    simp only [mem_filter, mem_erase, mem_inter, SimpleGraph.mem_neighborFinset]
     constructor
     · rintro ⟨⟨_, hxS⟩, hxu⟩; exact ⟨hxu.symm, hxS⟩
     · rintro ⟨hux, hxS⟩; exact ⟨⟨hux.ne', hxS⟩, hux.symm⟩
@@ -218,15 +218,15 @@ private lemma dirEdges_le_of_no_path {V : Type} [Fintype V] [DecidableEq V]
     by_cases hS : S.Nonempty
     · obtain ⟨u, huS, hdeg⟩ := exists_low_deg_of_no_path R S hS hr hfree
       have hfree' : ¬ pathGraph (r + 1) ⊑ R.induce ((S.erase u : Finset V) : Set V) :=
-        fun hp => hfree (hp.trans (isContained_induce_mono R (Finset.erase_subset u S)))
+        fun hp => hfree (hp.trans (isContained_induce_mono R (erase_subset u S)))
       have hcard' : (S.erase u).card < m := by
-        rw [Finset.card_erase_of_mem huS, hcard]; have := Finset.card_pos.mpr hS; omega
+        rw [card_erase_of_mem huS, hcard]; have := card_pos.mpr hS; omega
       have hih := ih (S.erase u).card hcard' (S.erase u) rfl hfree'
       rw [dirEdges_erase R S huS]
-      have hcs : S.card = (S.erase u).card + 1 := (Finset.card_erase_add_one huS).symm
+      have hcs : S.card = (S.erase u).card + 1 := (card_erase_add_one huS).symm
       rw [hcs, mul_add, mul_one]
       omega
-    · rw [Finset.not_nonempty_iff_eq_empty] at hS
+    · rw [not_nonempty_iff_eq_empty] at hS
       subst hS
       simp [dirEdges]
 
@@ -241,23 +241,23 @@ private lemma indep_of_no_path {V : Type} [Fintype V] [DecidableEq V]
     by_cases hS : S.Nonempty
     · obtain ⟨u, huS, hdeg⟩ := exists_low_deg_of_no_path R S hS hr hfree
       let S' : Finset V := S \ insert u (R.neighborFinset u ∩ S)
-      have hS'sub : S' ⊆ S := Finset.sdiff_subset
+      have hS'sub : S' ⊆ S := sdiff_subset
       have hfree' : ¬ pathGraph (r + 1) ⊑ R.induce ((S' : Finset V) : Set V) :=
         fun hp => hfree (hp.trans (isContained_induce_mono R hS'sub))
       have hdel_sub : insert u (R.neighborFinset u ∩ S) ⊆ S := by
         intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hmem
+        rcases mem_insert.mp hx with rfl | hmem
         · exact huS
-        · exact (Finset.mem_inter.mp hmem).2
+        · exact (mem_inter.mp hmem).2
       have hdel_card : (insert u (R.neighborFinset u ∩ S)).card ≤ r := by
         have hnot : u ∉ R.neighborFinset u ∩ S := by simp [SimpleGraph.mem_neighborFinset]
-        rw [Finset.card_insert_of_notMem hnot]
+        rw [card_insert_of_notMem hnot]
         exact hdeg
       have hS'_card : S'.card = S.card - (insert u (R.neighborFinset u ∩ S)).card :=
-        Finset.card_sdiff_of_subset hdel_sub
-      have hdel_le : (insert u (R.neighborFinset u ∩ S)).card ≤ S.card := Finset.card_le_card hdel_sub
+        card_sdiff_of_subset hdel_sub
+      have hdel_le : (insert u (R.neighborFinset u ∩ S)).card ≤ S.card := card_le_card hdel_sub
       have hpos : 0 < (insert u (R.neighborFinset u ∩ S)).card :=
-        Finset.card_pos.mpr ⟨u, Finset.mem_insert_self _ _⟩
+        card_pos.mpr ⟨u, mem_insert_self _ _⟩
       have hlt : S'.card < m := by omega
       obtain ⟨I', hI'sub, hI'ind, hI'card⟩ := ih S'.card hlt S' rfl hfree'
       have hu_not_I' : u ∉ I' := by
@@ -266,25 +266,25 @@ private lemma indep_of_no_path {V : Type} [Fintype V] [DecidableEq V]
         simp [S'] at this
       refine ⟨insert u I', ?_, ?_, ?_⟩
       · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hxI'
+        rcases mem_insert.mp hx with rfl | hxI'
         · exact huS
         · exact hS'sub (hI'sub hxI')
       · intro x hx y hy hadj
-        rcases Finset.mem_insert.mp hx with rfl | hxI' <;>
-        rcases Finset.mem_insert.mp hy with rfl | hyI'
+        rcases mem_insert.mp hx with rfl | hxI' <;>
+        rcases mem_insert.mp hy with rfl | hyI'
         · exact hadj.ne rfl
         · have hyS' := hI'sub hyI'
-          simp only [S', Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+          simp only [S', mem_sdiff, mem_insert, mem_inter,
             SimpleGraph.mem_neighborFinset] at hyS'
           exact hyS'.2 (Or.inr ⟨hadj, hyS'.1⟩)
         · have hxS' := hI'sub hxI'
-          simp only [S', Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+          simp only [S', mem_sdiff, mem_insert, mem_inter,
             SimpleGraph.mem_neighborFinset] at hxS'
           exact hxS'.2 (Or.inr ⟨hadj.symm, hxS'.1⟩)
         · exact hI'ind x hxI' y hyI' hadj
-      · rw [← hcard, Finset.card_insert_of_notMem hu_not_I', mul_add, mul_one]
+      · rw [← hcard, card_insert_of_notMem hu_not_I', mul_add, mul_one]
         omega
-    · rw [Finset.not_nonempty_iff_eq_empty] at hS
+    · rw [not_nonempty_iff_eq_empty] at hS
       subst hS
       refine ⟨∅, Subset.rfl, by simp, ?_⟩
       rw [← hcard]; simp
@@ -292,12 +292,12 @@ private lemma indep_of_no_path {V : Type} [Fintype V] [DecidableEq V]
 private lemma ordTriangles_le_of_no_cycle {V : Type} [Fintype V] [DecidableEq V]
     (R : SimpleGraph V) [DecidableRel R.Adj] {k : ℕ} (hk : 3 ≤ k)
     (hfree : ¬ cycleGraph k ⊑ R) :
-    ordTriangles R Finset.univ ≤ 2 * (k - 3) * dirEdges R Finset.univ := by
+    ordTriangles R univ ≤ 2 * (k - 3) * dirEdges R univ := by
   unfold ordTriangles dirEdges degIn
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun v _ => ?_
-  have h1 : ∑ u ∈ R.neighborFinset v ∩ Finset.univ,
-      (R.neighborFinset u ∩ (R.neighborFinset v ∩ Finset.univ)).card =
+  rw [mul_sum]
+  refine sum_le_sum fun v _ => ?_
+  have h1 : ∑ u ∈ R.neighborFinset v ∩ univ,
+      (R.neighborFinset u ∩ (R.neighborFinset v ∩ univ)).card =
       dirEdges R (R.neighborFinset v) := by
     simp [dirEdges, degIn]
   rw [h1]
@@ -315,34 +315,34 @@ private lemma greedy_indep_bound {V : Type} [Fintype V] [DecidableEq V]
       (S.card : ℝ) ^ 2 ≤ (I.card : ℝ) * ((dirEdges R S : ℝ) + (S.card : ℝ)) := by
   induction hcard : S.card using Nat.strong_induction_on generalizing S with
   | h m ih =>
-    obtain ⟨u, huS, humin⟩ := Finset.exists_min_image S (degIn R S) hS
+    obtain ⟨u, huS, humin⟩ := exists_min_image S (degIn R S) hS
     let B : Finset V := insert u (R.neighborFinset u ∩ S)
     have hBsub : B ⊆ S := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hm
+      rcases mem_insert.mp hx with rfl | hm
       · exact huS
-      · exact (Finset.mem_inter.mp hm).2
+      · exact (mem_inter.mp hm).2
     have hu_not_N : u ∉ R.neighborFinset u ∩ S := by simp [SimpleGraph.mem_neighborFinset]
     have hBcard : B.card = degIn R S u + 1 := by
-      simp [B, degIn, Finset.card_insert_of_notMem hu_not_N]
+      simp [B, degIn, card_insert_of_notMem hu_not_N]
     let S' : Finset V := S \ B
-    have hS'sub : S' ⊆ S := Finset.sdiff_subset
+    have hS'sub : S' ⊆ S := sdiff_subset
     have hcard_split : S'.card + B.card = S.card := by
-      rw [Finset.card_sdiff_of_subset hBsub]
-      have := Finset.card_le_card hBsub
+      rw [card_sdiff_of_subset hBsub]
+      have := card_le_card hBsub
       omega
     have hdir_drop : dirEdges R S' + B.card * degIn R S u ≤ dirEdges R S := by
       have h1 : dirEdges R S = ∑ x ∈ B, degIn R S x + ∑ x ∈ S', degIn R S x := by
         unfold dirEdges
-        have hdisj : Disjoint B S' := Finset.disjoint_sdiff
-        have hunion : B ∪ S' = S := Finset.union_sdiff_of_subset hBsub
-        rw [← Finset.sum_union hdisj, hunion]
+        have hdisj : Disjoint B S' := disjoint_sdiff
+        have hunion : B ∪ S' = S := union_sdiff_of_subset hBsub
+        rw [← sum_union hdisj, hunion]
       have h2 : B.card * degIn R S u ≤ ∑ x ∈ B, degIn R S x := by
         calc B.card * degIn R S u = ∑ _x ∈ B, degIn R S u := by simp
-          _ ≤ ∑ x ∈ B, degIn R S x := Finset.sum_le_sum fun x hx => humin x (hBsub hx)
+          _ ≤ ∑ x ∈ B, degIn R S x := sum_le_sum fun x hx => humin x (hBsub hx)
       have h3 : dirEdges R S' ≤ ∑ x ∈ S', degIn R S x := by
         unfold dirEdges degIn
-        refine Finset.sum_le_sum fun x _ => Finset.card_le_card (Finset.inter_subset_inter_left hS'sub)
+        refine sum_le_sum fun x _ => card_le_card (inter_subset_inter_left hS'sub)
       omega
     by_cases hS' : S'.Nonempty
     · have hlt : S'.card < m := by omega
@@ -353,25 +353,25 @@ private lemma greedy_indep_bound {V : Type} [Fintype V] [DecidableEq V]
         simp [S', B] at this
       refine ⟨insert u I', ?_, ?_, ?_⟩
       · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hm
+        rcases mem_insert.mp hx with rfl | hm
         · exact huS
         · exact hS'sub (hI'sub hm)
       · intro x hx y hy hadj
-        rcases Finset.mem_insert.mp hx with rfl | hxI' <;>
-        rcases Finset.mem_insert.mp hy with rfl | hyI'
+        rcases mem_insert.mp hx with rfl | hxI' <;>
+        rcases mem_insert.mp hy with rfl | hyI'
         · exact hadj.ne rfl
         · have hyS' := hI'sub hyI'
-          simp only [S', B, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+          simp only [S', B, mem_sdiff, mem_insert, mem_inter,
             SimpleGraph.mem_neighborFinset] at hyS'
           exact hyS'.2 (Or.inr ⟨hadj, hyS'.1⟩)
         · have hxS' := hI'sub hxI'
-          simp only [S', B, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+          simp only [S', B, mem_sdiff, mem_insert, mem_inter,
             SimpleGraph.mem_neighborFinset] at hxS'
           exact hxS'.2 (Or.inr ⟨hadj.symm, hxS'.1⟩)
         · exact hI'ind x hxI' y hyI' hadj
-      · rw [← hcard, Finset.card_insert_of_notMem hu_not_I']
+      · rw [← hcard, card_insert_of_notMem hu_not_I']
         have hI'pos : (0 : ℝ) < (I'.card : ℝ) := by
-          have hS'pos : (0 : ℝ) < (S'.card : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr hS')
+          have hS'pos : (0 : ℝ) < (S'.card : ℝ) := Nat.cast_pos.mpr (card_pos.mpr hS')
           by_contra hle
           push Not at hle
           have h0 : (I'.card : ℝ) = 0 := le_antisymm hle (Nat.cast_nonneg _)
@@ -401,14 +401,14 @@ private lemma greedy_indep_bound {V : Type} [Fintype V] [DecidableEq V]
           linarith
         have hres := le_of_mul_le_mul_right hstep hI'pos
         simpa [Nat.cast_add, Nat.cast_one] using hres
-    · rw [Finset.not_nonempty_iff_eq_empty] at hS'
+    · rw [not_nonempty_iff_eq_empty] at hS'
       have hSB : S.card = B.card := by simp [hS'] at hcard_split; omega
-      refine ⟨{u}, Finset.singleton_subset_iff.mpr huS, ?_, ?_⟩
+      refine ⟨{u}, singleton_subset_iff.mpr huS, ?_, ?_⟩
       · intro x hx y hy hadj
-        simp only [Finset.mem_singleton] at hx hy
+        simp only [mem_singleton] at hx hy
         exact hadj.ne (hx.trans hy.symm)
       · rw [← hcard]
-        simp only [Finset.card_singleton, Nat.cast_one, one_mul]
+        simp only [card_singleton, Nat.cast_one, one_mul]
         have hd : (B.card : ℝ) * (degIn R S u : ℝ) ≤ (dirEdges R S : ℝ) := by
           have : B.card * degIn R S u ≤ dirEdges R S := by omega
           exact_mod_cast this
@@ -436,6 +436,23 @@ private lemma denom_ne_zero {x t : ℝ} (hx : 0 < x) (ht : t ∈ Set.uIcc (0 : �
   rw [Set.uIcc_of_le zero_le_one] at ht
   exact ne_of_gt (denom_pos hx ht.1 ht.2)
 
+
+private lemma cont_ratio {a : ℝ} (ha : 0 < a) :
+    ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + a * t)) (Set.uIcc 0 1) := by
+  refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero ha ht)
+  exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
+
+private lemma cont_sq {a : ℝ} (ha : 0 < a) :
+    ContinuousOn (fun t : ℝ => (t * (1 - t)) / (1 - t + a * t) ^ 2) (Set.uIcc 0 1) := by
+  refine ContinuousOn.div (continuous_id.mul (continuous_const.sub continuous_id)).continuousOn ?_
+    (fun t ht => pow_ne_zero 2 (denom_ne_zero ha ht))
+  exact (((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).pow 2).continuousOn
+
+private lemma ints {a : ℝ} (ha : 0 < a) :
+    IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + a * t)) MeasureTheory.volume 0 1 ∧
+    IntervalIntegrable (fun t : ℝ => (t * (1 - t)) / (1 - t + a * t) ^ 2) MeasureTheory.volume 0 1 :=
+  ⟨(cont_ratio ha).intervalIntegrable, (cont_sq ha).intervalIntegrable⟩
+
 private lemma shearerF_zero : shearerF 0 = 1 := by
   unfold shearerF
   have h2 : ∫ t in (0 : ℝ)..1, (1 - t) / (1 - t + 0 * t) = ∫ _t in (0 : ℝ)..1, (1 : ℝ) := by
@@ -462,17 +479,7 @@ private lemma shearerF'_nonpos {x : ℝ} (hx : 0 < x) : shearerF' x ≤ 0 := by
 private lemma shearerF_ode {x : ℝ} (hx : 0 < x) :
     (x + 1) * shearerF x + (x ^ 2 - x) * shearerF' x = 1 := by
   unfold shearerF shearerF'
-  have hc1 : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + x * t)) (Set.uIcc 0 1) := by
-    refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hx ht)
-    exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
-  have hc2 : ContinuousOn (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) (Set.uIcc 0 1) := by
-    refine ContinuousOn.div (continuous_id.mul (continuous_const.sub continuous_id)).continuousOn ?_
-      (fun t ht => pow_ne_zero 2 (denom_ne_zero hx ht))
-    exact (((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).pow 2).continuousOn
-  have hi1 : IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + x * t)) MeasureTheory.volume 0 1 :=
-    hc1.intervalIntegrable
-  have hi2 : IntervalIntegrable (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) MeasureTheory.volume 0 1 :=
-    hc2.intervalIntegrable
+  obtain ⟨hi1, hi2⟩ := ints hx
   rw [← intervalIntegral.integral_const_mul, mul_neg, ← neg_mul, ← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add (hi1.const_mul _) (hi2.const_mul _)]
   let H : ℝ → ℝ := fun t => t + x * t * (1 - t) / (1 - t + x * t)
@@ -509,17 +516,7 @@ private lemma shearerF_tangent {x y : ℝ} (hx : 0 < x) (hy : 0 ≤ y) :
   · subst hy0
     rw [shearerF_zero]
     unfold shearerF shearerF'
-    have hc1 : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + x * t)) (Set.uIcc 0 1) := by
-      refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hx ht)
-      exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
-    have hc2 : ContinuousOn (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) (Set.uIcc 0 1) := by
-      refine ContinuousOn.div (continuous_id.mul (continuous_const.sub continuous_id)).continuousOn ?_
-        (fun t ht => pow_ne_zero 2 (denom_ne_zero hx ht))
-      exact (((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).pow 2).continuousOn
-    have hi1 : IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + x * t)) MeasureTheory.volume 0 1 :=
-      hc1.intervalIntegrable
-    have hi2 : IntervalIntegrable (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) MeasureTheory.volume 0 1 :=
-      hc2.intervalIntegrable
+    obtain ⟨hi1, hi2⟩ := ints hx
     have hmul : - (∫ t in (0 : ℝ)..1, t * (1 - t) / (1 - t + x * t) ^ 2) * (0 - x) =
         ∫ t in (0 : ℝ)..1, x * (t * (1 - t) / (1 - t + x * t) ^ 2) := by
       rw [intervalIntegral.integral_const_mul]; ring
@@ -543,20 +540,8 @@ private lemma shearerF_tangent {x y : ℝ} (hx : 0 < x) (hy : 0 ≤ y) :
     linarith
   · have hyp : 0 < y := lt_of_le_of_ne hy (Ne.symm hy0)
     unfold shearerF shearerF'
-    have hc1 : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + x * t)) (Set.uIcc 0 1) := by
-      refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hx ht)
-      exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
-    have hc2 : ContinuousOn (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) (Set.uIcc 0 1) := by
-      refine ContinuousOn.div (continuous_id.mul (continuous_const.sub continuous_id)).continuousOn ?_
-        (fun t ht => pow_ne_zero 2 (denom_ne_zero hx ht))
-      exact (((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).pow 2).continuousOn
-    have hcy : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + y * t)) (Set.uIcc 0 1) := by
-      refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hyp ht)
-      exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
-    have hi1 : IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + x * t)) MeasureTheory.volume 0 1 :=
-      hc1.intervalIntegrable
-    have hi2 : IntervalIntegrable (fun t : ℝ => (t * (1 - t)) / (1 - t + x * t) ^ 2) MeasureTheory.volume 0 1 :=
-      hc2.intervalIntegrable
+    have hcy := cont_ratio hyp
+    obtain ⟨hi1, hi2⟩ := ints hx
     have hiy : IntervalIntegrable (fun t : ℝ => (1 - t) / (1 - t + y * t)) MeasureTheory.volume 0 1 :=
       hcy.intervalIntegrable
     have hmul : - (∫ t in (0 : ℝ)..1, t * (1 - t) / (1 - t + x * t) ^ 2) * (y - x) =
@@ -603,12 +588,8 @@ private lemma shearerF_anti {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
     shearerF y ≤ shearerF x := by
   have hy : 0 < y := lt_of_lt_of_le hx hxy
   unfold shearerF
-  have hcx : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + x * t)) (Set.uIcc 0 1) := by
-    refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hx ht)
-    exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
-  have hcy : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + y * t)) (Set.uIcc 0 1) := by
-    refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hy ht)
-    exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
+  have hcx := cont_ratio hx
+  have hcy := cont_ratio hy
   refine intervalIntegral.integral_mono_on zero_le_one hcy.intervalIntegrable hcx.intervalIntegrable fun t ht => ?_
   have hax : 0 < 1 - t + x * t := denom_pos hx ht.1 ht.2
   have hle : 1 - t + x * t ≤ 1 - t + y * t := by nlinarith [ht.1]
@@ -618,9 +599,7 @@ private lemma shearerF_lower {x : ℝ} (hx : 1 ≤ x) :
     (Real.log x - 1) / x ≤ shearerF x := by
   have hxp : 0 < x := by linarith
   unfold shearerF
-  have hcx : ContinuousOn (fun t : ℝ => (1 - t) / (1 - t + x * t)) (Set.uIcc 0 1) := by
-    refine ContinuousOn.div (continuous_const.sub continuous_id).continuousOn ?_ (fun t ht => denom_ne_zero hxp ht)
-    exact ((continuous_const.sub continuous_id).add (continuous_const.mul continuous_id)).continuousOn
+  have hcx := cont_ratio hxp
   have hcl : ContinuousOn (fun t : ℝ => 1 / (1 + x * t) - 1 / x) (Set.uIcc 0 1) := by
     refine ContinuousOn.sub ?_ continuousOn_const
     refine ContinuousOn.div continuousOn_const
@@ -679,88 +658,88 @@ private lemma dirEdges_remove_closed_nbhd {V : Type} [Fintype V] [DecidableEq V]
   let Sv : Finset V := S \ B
   have hBsub : B ⊆ S := by
     intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hm
+    rcases mem_insert.mp hx with rfl | hm
     · exact hv
-    · exact (Finset.mem_inter.mp hm).2
+    · exact (mem_inter.mp hm).2
   have hnot_adj_N : ∀ w₁ ∈ R.neighborFinset v ∩ S, ∀ w₂ ∈ R.neighborFinset v ∩ S, ¬ R.Adj w₁ w₂ := by
     intro w₁ hw₁ w₂ hw₂ hadj
     have hzero : (R.neighborFinset w₁ ∩ (R.neighborFinset v ∩ S)).card = 0 := by
       unfold ordTriangles at htf
-      have h1 := Finset.sum_eq_zero_iff.mp htf v hv
-      exact Finset.sum_eq_zero_iff.mp h1 w₁ hw₁
+      have h1 := sum_eq_zero_iff.mp htf v hv
+      exact sum_eq_zero_iff.mp h1 w₁ hw₁
     have hmem : w₂ ∈ R.neighborFinset w₁ ∩ (R.neighborFinset v ∩ S) := by
       simp [SimpleGraph.mem_neighborFinset, hadj, hw₂]
-    have hpos := Finset.card_pos.mpr ⟨w₂, hmem⟩
+    have hpos := card_pos.mpr ⟨w₂, hmem⟩
     omega
   have hSv_B : dirEdges R S = ∑ x ∈ Sv, degIn R Sv x +
       ∑ x ∈ Sv, (R.neighborFinset x ∩ B).card + ∑ x ∈ B, degIn R S x := by
     unfold dirEdges
-    have hunion : B ∪ Sv = S := Finset.union_sdiff_of_subset hBsub
-    have hdisj : Disjoint B Sv := Finset.disjoint_sdiff
-    rw [← hunion, Finset.sum_union hdisj, add_comm (∑ x ∈ B, _)]
+    have hunion : B ∪ Sv = S := union_sdiff_of_subset hBsub
+    have hdisj : Disjoint B Sv := disjoint_sdiff
+    rw [← hunion, sum_union hdisj, add_comm (∑ x ∈ B, _)]
     congr 1
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun x _ => ?_
     unfold degIn
-    rw [Finset.inter_union_distrib_left, Finset.card_union_of_disjoint
-      (hdisj.mono Finset.inter_subset_right Finset.inter_subset_right), add_comm]
+    rw [inter_union_distrib_left, card_union_of_disjoint
+      (hdisj.mono inter_subset_right inter_subset_right), add_comm]
   have hcross : ∑ x ∈ Sv, (R.neighborFinset x ∩ B).card =
       ∑ w ∈ R.neighborFinset v ∩ S, (R.neighborFinset w ∩ Sv).card := by
     have hL : ∑ x ∈ Sv, (R.neighborFinset x ∩ B).card =
         ∑ x ∈ Sv, ∑ y ∈ B, if R.Adj x y then 1 else 0 := by
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [Finset.sum_boole, Nat.cast_id]
+      refine sum_congr rfl fun x _ => ?_
+      rw [sum_boole, Nat.cast_id]
       congr 1; ext y; simp [SimpleGraph.mem_neighborFinset, and_comm]
-    rw [hL, Finset.sum_comm]
+    rw [hL, sum_comm]
     have hv_not_N : v ∉ R.neighborFinset v ∩ S := by simp [SimpleGraph.mem_neighborFinset]
-    rw [show B = insert v (R.neighborFinset v ∩ S) from rfl, Finset.sum_insert hv_not_N]
+    rw [show B = insert v (R.neighborFinset v ∩ S) from rfl, sum_insert hv_not_N]
     have hv_zero : ∑ x ∈ Sv, (if R.Adj x v then 1 else 0) = 0 := by
-      refine Finset.sum_eq_zero fun x hx => ?_
+      refine sum_eq_zero fun x hx => ?_
       have hx' : x ∉ R.neighborFinset v ∩ S := fun hm =>
-        (Finset.mem_sdiff.mp hx).2 (Finset.mem_insert_of_mem hm)
+        (mem_sdiff.mp hx).2 (mem_insert_of_mem hm)
       have hna : ¬ R.Adj x v := by
         intro hadj
         apply hx'
-        rw [Finset.mem_inter, SimpleGraph.mem_neighborFinset]
-        exact ⟨hadj.symm, (Finset.mem_sdiff.mp hx).1⟩
+        rw [mem_inter, SimpleGraph.mem_neighborFinset]
+        exact ⟨hadj.symm, (mem_sdiff.mp hx).1⟩
       simp [hna]
     rw [hv_zero, zero_add]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    rw [Finset.sum_boole, Nat.cast_id]
+    refine sum_congr rfl fun w _ => ?_
+    rw [sum_boole, Nat.cast_id]
     congr 1; ext x; simp [SimpleGraph.mem_neighborFinset, SimpleGraph.adj_comm, and_comm]
   have hdeg_w : ∀ w ∈ R.neighborFinset v ∩ S,
       degIn R S w = 1 + (R.neighborFinset w ∩ Sv).card := by
     intro w hw
     unfold degIn
-    have hunion : B ∪ Sv = S := Finset.union_sdiff_of_subset hBsub
-    have hdisj : Disjoint B Sv := Finset.disjoint_sdiff
-    rw [← hunion, Finset.inter_union_distrib_left, Finset.card_union_of_disjoint
-      (hdisj.mono Finset.inter_subset_right Finset.inter_subset_right)]
+    have hunion : B ∪ Sv = S := union_sdiff_of_subset hBsub
+    have hdisj : Disjoint B Sv := disjoint_sdiff
+    rw [← hunion, inter_union_distrib_left, card_union_of_disjoint
+      (hdisj.mono inter_subset_right inter_subset_right)]
     congr 1
-    have hvw : R.Adj v w := (SimpleGraph.mem_neighborFinset R v w).mp (Finset.mem_inter.mp hw).1
+    have hvw : R.Adj v w := (SimpleGraph.mem_neighborFinset R v w).mp (mem_inter.mp hw).1
     have hsingle : R.neighborFinset w ∩ B = {v} := by
       ext z
-      simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, Finset.mem_singleton,
-        B, Finset.mem_insert]
+      simp only [mem_inter, SimpleGraph.mem_neighborFinset, mem_singleton,
+        B, mem_insert]
       constructor
       · rintro ⟨hwz, rfl | hzN⟩
         · rfl
         · have hzN' : z ∈ R.neighborFinset v ∩ S := by
-            rw [Finset.mem_inter, SimpleGraph.mem_neighborFinset]; exact hzN
+            rw [mem_inter, SimpleGraph.mem_neighborFinset]; exact hzN
           exact False.elim (hnot_adj_N w hw z hzN' hwz)
       · rintro rfl
         exact ⟨hvw.symm, Or.inl rfl⟩
-    rw [hsingle, Finset.card_singleton]
+    rw [hsingle, card_singleton]
   have hsumB : ∑ x ∈ B, degIn R S x = degIn R S v + ∑ w ∈ R.neighborFinset v ∩ S, degIn R S w := by
     have hv_not_N : v ∉ R.neighborFinset v ∩ S := by simp [SimpleGraph.mem_neighborFinset]
-    exact Finset.sum_insert hv_not_N
+    exact sum_insert hv_not_N
   have hsum_w : ∑ w ∈ R.neighborFinset v ∩ S, degIn R S w =
       degIn R S v + ∑ w ∈ R.neighborFinset v ∩ S, (R.neighborFinset w ∩ Sv).card := by
     calc ∑ w ∈ R.neighborFinset v ∩ S, degIn R S w
         = ∑ w ∈ R.neighborFinset v ∩ S, (1 + (R.neighborFinset w ∩ Sv).card) :=
-          Finset.sum_congr rfl hdeg_w
+          sum_congr rfl hdeg_w
       _ = (R.neighborFinset v ∩ S).card + ∑ w ∈ R.neighborFinset v ∩ S, (R.neighborFinset w ∩ Sv).card := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
+          rw [sum_add_distrib, sum_const, smul_eq_mul, mul_one]
       _ = degIn R S v + ∑ w ∈ R.neighborFinset v ∩ S, (R.neighborFinset w ∩ Sv).card := rfl
   change dirEdges R Sv + 2 * ∑ w ∈ R.neighborFinset v ∩ S, degIn R S w = dirEdges R S
   unfold dirEdges at hSv_B ⊢
@@ -773,7 +752,7 @@ private lemma shearer_sum_identities {V : Type} [Fintype V] [DecidableEq V]
     (∑ v ∈ S, (dirEdges R (S \ insert v (R.neighborFinset v ∩ S)) : ℝ) =
       (S.card : ℝ) ^ 2 * d - 2 * ∑ w ∈ S, (degIn R S w : ℝ) ^ 2) ∧
     ((S.card : ℝ) * d ^ 2 ≤ ∑ w ∈ S, (degIn R S w : ℝ) ^ 2) := by
-  have hm_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr hS)
+  have hm_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (card_pos.mpr hS)
   have hsum_deg : ∑ v ∈ S, (degIn R S v : ℝ) = (S.card : ℝ) * d := by
     have h1 : (∑ v ∈ S, (degIn R S v : ℝ)) = (dirEdges R S : ℝ) := by
       unfold dirEdges; push_cast; rfl
@@ -789,18 +768,18 @@ private lemma shearer_sum_identities {V : Type} [Fintype V] [DecidableEq V]
           2 * ∑ w ∈ R.neighborFinset v ∩ S, (degIn R S w : ℝ) = (dirEdges R S : ℝ) := by
         exact_mod_cast hnat
       linarith
-    rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
-      ← Finset.mul_sum]
+    rw [sum_congr rfl h1, sum_sub_distrib, sum_const, nsmul_eq_mul,
+      ← mul_sum]
     have hdbl : ∑ v ∈ S, ∑ w ∈ R.neighborFinset v ∩ S, (degIn R S w : ℝ) =
         ∑ w ∈ S, (degIn R S w : ℝ) ^ 2 := by
       have hL : ∑ v ∈ S, ∑ w ∈ R.neighborFinset v ∩ S, (degIn R S w : ℝ) =
           ∑ v ∈ S, ∑ w ∈ S, if R.Adj v w then (degIn R S w : ℝ) else 0 := by
-        refine Finset.sum_congr rfl fun v _ => ?_
-        rw [← Finset.sum_filter]
+        refine sum_congr rfl fun v _ => ?_
+        rw [← sum_filter]
         congr 1; ext w; simp [SimpleGraph.mem_neighborFinset, and_comm]
-      rw [hL, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun w _ => ?_
-      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, sq]
+      rw [hL, sum_comm]
+      refine sum_congr rfl fun w _ => ?_
+      rw [← sum_filter, sum_const, nsmul_eq_mul, sq]
       congr 1
       have hcnt : (S.filter (fun v => R.Adj v w)).card = degIn R S w := by
         unfold degIn
@@ -812,14 +791,14 @@ private lemma shearer_sum_identities {V : Type} [Fintype V] [DecidableEq V]
     rw [hE_eq]; ring
   have hcs_deg : (S.card : ℝ) * d ^ 2 ≤ ∑ w ∈ S, (degIn R S w : ℝ) ^ 2 := by
     have h0 : 0 ≤ ∑ w ∈ S, ((degIn R S w : ℝ) - d) ^ 2 :=
-      Finset.sum_nonneg fun w _ => sq_nonneg _
+      sum_nonneg fun w _ => sq_nonneg _
     have hexp : ∑ w ∈ S, ((degIn R S w : ℝ) - d) ^ 2 =
         (∑ w ∈ S, (degIn R S w : ℝ) ^ 2) - 2 * d * (∑ w ∈ S, (degIn R S w : ℝ)) +
         (S.card : ℝ) * d ^ 2 := by
       have h1 : ∀ w ∈ S, ((degIn R S w : ℝ) - d) ^ 2 =
           (degIn R S w : ℝ) ^ 2 - 2 * d * (degIn R S w : ℝ) + d ^ 2 := fun _ _ => by ring
-      rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-        ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+      rw [sum_congr rfl h1, sum_add_distrib, sum_sub_distrib,
+        ← mul_sum, sum_const, nsmul_eq_mul]
     rw [hexp, hsum_deg] at h0
     linarith
   exact ⟨hsum_deg, hsum_rem, hcs_deg⟩
@@ -828,14 +807,14 @@ private lemma ordTriangles_subset_zero {V : Type} [Fintype V] [DecidableEq V]
     (R : SimpleGraph V) [DecidableRel R.Adj] {S' S : Finset V}
     (hsub : S' ⊆ S) (htf : ordTriangles R S = 0) : ordTriangles R S' = 0 := by
   unfold ordTriangles at htf ⊢
-  refine Finset.sum_eq_zero fun x hx => Finset.sum_eq_zero fun y hy => ?_
+  refine sum_eq_zero fun x hx => sum_eq_zero fun y hy => ?_
   have hxS : x ∈ S := hsub hx
-  have hyS : y ∈ R.neighborFinset x ∩ S := Finset.inter_subset_inter_left hsub hy
+  have hyS : y ∈ R.neighborFinset x ∩ S := inter_subset_inter_left hsub hy
   have h0 : (R.neighborFinset y ∩ (R.neighborFinset x ∩ S)).card = 0 :=
-    Finset.sum_eq_zero_iff.mp (Finset.sum_eq_zero_iff.mp htf x hxS) y hyS
+    sum_eq_zero_iff.mp (sum_eq_zero_iff.mp htf x hxS) y hyS
   have hle : (R.neighborFinset y ∩ (R.neighborFinset x ∩ S')).card ≤
       (R.neighborFinset y ∩ (R.neighborFinset x ∩ S)).card :=
-    Finset.card_le_card (Finset.inter_subset_inter_left (Finset.inter_subset_inter_left hsub))
+    card_le_card (inter_subset_inter_left (inter_subset_inter_left hsub))
   omega
 
 private lemma shearer_step_bound {V : Type} [Fintype V] [DecidableEq V]
@@ -853,16 +832,16 @@ private lemma shearer_step_bound {V : Type} [Fintype V] [DecidableEq V]
   let Sv : Finset V := S \ B
   have hBsub : B ⊆ S := by
     intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hm
+    rcases mem_insert.mp hx with rfl | hm
     · exact hv
-    · exact (Finset.mem_inter.mp hm).2
+    · exact (mem_inter.mp hm).2
   have hv_not_N : v ∉ R.neighborFinset v ∩ S := by simp [SimpleGraph.mem_neighborFinset]
   have hBcard : B.card = degIn R S v + 1 := by
-    simp [B, degIn, Finset.card_insert_of_notMem hv_not_N]
-  have hSv_sub : Sv ⊆ S := Finset.sdiff_subset
+    simp [B, degIn, card_insert_of_notMem hv_not_N]
+  have hSv_sub : Sv ⊆ S := sdiff_subset
   have hSv_card_nat : Sv.card + B.card = S.card := by
-    rw [Finset.card_sdiff_of_subset hBsub]
-    have := Finset.card_le_card hBsub
+    rw [card_sdiff_of_subset hBsub]
+    have := card_le_card hBsub
     omega
   have hSv_card : (Sv.card : ℝ) = (S.card : ℝ) - 1 - (degIn R S v : ℝ) := by
     have h1 : (Sv.card : ℝ) + ((degIn R S v : ℝ) + 1) = (S.card : ℝ) := by
@@ -878,28 +857,28 @@ private lemma shearer_step_bound {V : Type} [Fintype V] [DecidableEq V]
   have halpha : (Iv.card : ℝ) + 1 ≤ (Imax.card : ℝ) := by
     have hsub : insert v Iv ⊆ S := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hxI
+      rcases mem_insert.mp hx with rfl | hxI
       · exact hv
       · exact hSv_sub (hIv_sub hxI)
     have hind : ∀ x ∈ insert v Iv, ∀ y ∈ insert v Iv, ¬ R.Adj x y := by
       intro x hx y hy hadj
-      rcases Finset.mem_insert.mp hx with rfl | hxI <;>
-      rcases Finset.mem_insert.mp hy with rfl | hyI
+      rcases mem_insert.mp hx with rfl | hxI <;>
+      rcases mem_insert.mp hy with rfl | hyI
       · exact hadj.ne rfl
       · have hyS := hIv_sub hyI
-        simp only [Sv, B, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+        simp only [Sv, B, mem_sdiff, mem_insert, mem_inter,
           SimpleGraph.mem_neighborFinset] at hyS
         exact hyS.2 (Or.inr ⟨hadj, hyS.1⟩)
       · have hxS := hIv_sub hxI
-        simp only [Sv, B, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_inter,
+        simp only [Sv, B, mem_sdiff, mem_insert, mem_inter,
           SimpleGraph.mem_neighborFinset] at hxS
         exact hxS.2 (Or.inr ⟨hadj.symm, hxS.1⟩)
       · exact hIv_ind x hxI y hyI hadj
     have hle := hImax_max (insert v Iv) hsub hind
-    rw [Finset.card_insert_of_notMem hv_not_Iv] at hle
+    rw [card_insert_of_notMem hv_not_Iv] at hle
     exact_mod_cast hle
   by_cases hSv0 : Sv.card = 0
-  · have hSv_empty : Sv = ∅ := Finset.card_eq_zero.mp hSv0
+  · have hSv_empty : Sv = ∅ := card_eq_zero.mp hSv0
     have hSvE : dirEdges R Sv = 0 := by simp [hSv_empty, dirEdges]
     have hSv0R : (S.card : ℝ) - 1 - (degIn R S v : ℝ) = 0 := by rw [← hSv_card, hSv0]; simp
     change 1 + ((S.card : ℝ) - 1 - (degIn R S v : ℝ)) * shearerF d +
@@ -933,21 +912,21 @@ private lemma shearer_triangle_free {V : Type} [Fintype V] [DecidableEq V]
       · refine ⟨S, Subset.rfl, ?_, ?_⟩
         · intro x hx y hy hadj
           unfold dirEdges degIn at hE
-          have hx0 := Finset.sum_eq_zero_iff.mp hE x hx
+          have hx0 := sum_eq_zero_iff.mp hE x hx
           have hmem : y ∈ R.neighborFinset x ∩ S := by simp [SimpleGraph.mem_neighborFinset, hadj, hy]
-          have := Finset.card_pos.mpr ⟨y, hmem⟩
+          have := card_pos.mpr ⟨y, hmem⟩
           omega
         · rw [← hcard, hE, Nat.cast_zero, zero_div, shearerF_zero, mul_one]
-      · have hm_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr hS)
+      · have hm_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (card_pos.mpr hS)
         have hE_pos : (0 : ℝ) < (dirEdges R S : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hE)
         let d : ℝ := (dirEdges R S : ℝ) / (S.card : ℝ)
         have hd_pos : 0 < d := div_pos hE_pos hm_pos
         let indSets : Finset (Finset V) :=
           S.powerset.filter (fun I => ∀ x ∈ I, ∀ y ∈ I, ¬ R.Adj x y)
         have hind_ne : indSets.Nonempty := ⟨∅, by simp [indSets]⟩
-        obtain ⟨Imax, hImax_mem, hImax_max⟩ := Finset.exists_max_image indSets Finset.card hind_ne
-        have hImax_sub : Imax ⊆ S := Finset.mem_powerset.mp (Finset.mem_filter.mp hImax_mem).1
-        have hImax_ind : ∀ x ∈ Imax, ∀ y ∈ Imax, ¬ R.Adj x y := (Finset.mem_filter.mp hImax_mem).2
+        obtain ⟨Imax, hImax_mem, hImax_max⟩ := exists_max_image indSets card hind_ne
+        have hImax_sub : Imax ⊆ S := mem_powerset.mp (mem_filter.mp hImax_mem).1
+        have hImax_ind : ∀ x ∈ Imax, ∀ y ∈ Imax, ¬ R.Adj x y := (mem_filter.mp hImax_mem).2
         refine ⟨Imax, hImax_sub, hImax_ind, ?_⟩
         rw [← hcard]
         have hstep : ∀ v ∈ S,
@@ -957,13 +936,13 @@ private lemma shearer_triangle_free {V : Type} [Fintype V] [DecidableEq V]
           intro v hv
           refine shearer_step_bound R S htf d hd_pos Imax ?_ ?_ hv
           · intro I hsub hind
-            exact hImax_max I (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hsub, hind⟩)
+            exact hImax_max I (mem_filter.mpr ⟨mem_powerset.mpr hsub, hind⟩)
           · intro S' hlt htf'
             exact ih S'.card (hcard ▸ hlt) S' rfl htf'
         have hsum_le : ∑ v ∈ S, (1 + ((S.card : ℝ) - 1 - (degIn R S v : ℝ)) * shearerF d +
             shearerF' d * ((dirEdges R (S \ insert v (R.neighborFinset v ∩ S)) : ℝ) -
               d * ((S.card : ℝ) - 1 - (degIn R S v : ℝ)))) ≤ (S.card : ℝ) * (Imax.card : ℝ) := by
-          calc _ ≤ ∑ _v ∈ S, (Imax.card : ℝ) := Finset.sum_le_sum hstep
+          calc _ ≤ ∑ _v ∈ S, (Imax.card : ℝ) := sum_le_sum hstep
             _ = (S.card : ℝ) * (Imax.card : ℝ) := by simp
         obtain ⟨hsum_deg, hsum_rem, hcs_deg⟩ := shearer_sum_identities R S htf hS d rfl
         have hsum_eval : ∑ v ∈ S, (1 + ((S.card : ℝ) - 1 - (degIn R S v : ℝ)) * shearerF d +
@@ -972,8 +951,8 @@ private lemma shearer_triangle_free {V : Type} [Fintype V] [DecidableEq V]
             (S.card : ℝ) + ((S.card : ℝ) * ((S.card : ℝ) - 1) - (S.card : ℝ) * d) * shearerF d +
               shearerF' d * (((S.card : ℝ) ^ 2 * d - 2 * ∑ w ∈ S, (degIn R S w : ℝ) ^ 2) -
                 d * ((S.card : ℝ) * ((S.card : ℝ) - 1) - (S.card : ℝ) * d)) := by
-          simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one,
-            ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_sub_distrib, hsum_deg, hsum_rem]
+          simp only [sum_add_distrib, sum_const, nsmul_eq_mul, mul_one,
+            ← sum_mul, ← mul_sum, sum_sub_distrib, hsum_deg, hsum_rem]
         rw [hsum_eval] at hsum_le
         have hfp : shearerF' d ≤ 0 := shearerF'_nonpos hd_pos
         have hode : (d + 1) * shearerF d + (d ^ 2 - d) * shearerF' d = 1 := shearerF_ode hd_pos
@@ -993,7 +972,7 @@ private lemma shearer_triangle_free {V : Type} [Fintype V] [DecidableEq V]
         have hfinal2 : ((S.card : ℝ) * shearerF d) * (S.card : ℝ) ≤ (Imax.card : ℝ) * (S.card : ℝ) := by
           linarith
         exact le_of_mul_le_mul_right hfinal2 hm_pos
-    · rw [Finset.not_nonempty_iff_eq_empty] at hS
+    · rw [not_nonempty_iff_eq_empty] at hS
       subst hS
       refine ⟨∅, Subset.rfl, by simp, ?_⟩
       rw [← hcard]; simp
@@ -1004,7 +983,7 @@ private lemma exists_pos_of_sum_nat_pos {α : Type*} {s : Finset α} {f : α →
     (h : 0 < ∑ x ∈ s, f x) : ∃ x ∈ s, 0 < f x := by
   by_contra hc
   push Not at hc
-  have hz : ∑ x ∈ s, f x = 0 := Finset.sum_eq_zero fun x hx => Nat.eq_zero_of_le_zero (hc x hx)
+  have hz : ∑ x ∈ s, f x = 0 := sum_eq_zero fun x hx => Nat.eq_zero_of_le_zero (hc x hx)
   omega
 
 private lemma remove_triangles {V : Type} [Fintype V] [DecidableEq V]
@@ -1020,40 +999,40 @@ private lemma remove_triangles {V : Type} [Fintype V] [DecidableEq V]
       unfold ordTriangles at hpos
       obtain ⟨a, haS, ha_pos⟩ := exists_pos_of_sum_nat_pos hpos
       obtain ⟨b, hb_mem, hb_pos⟩ := exists_pos_of_sum_nat_pos ha_pos
-      obtain ⟨c, hc_mem⟩ := Finset.card_pos.mp hb_pos
-      have hbS : b ∈ S := (Finset.mem_inter.mp hb_mem).2
-      have hab : R.Adj a b := (SimpleGraph.mem_neighborFinset R a b).mp (Finset.mem_inter.mp hb_mem).1
-      have hcS : c ∈ S := (Finset.mem_inter.mp (Finset.mem_inter.mp hc_mem).2).2
+      obtain ⟨c, hc_mem⟩ := card_pos.mp hb_pos
+      have hbS : b ∈ S := (mem_inter.mp hb_mem).2
+      have hab : R.Adj a b := (SimpleGraph.mem_neighborFinset R a b).mp (mem_inter.mp hb_mem).1
+      have hcS : c ∈ S := (mem_inter.mp (mem_inter.mp hc_mem).2).2
       have hac : R.Adj a c := (SimpleGraph.mem_neighborFinset R a c).mp
-        (Finset.mem_inter.mp (Finset.mem_inter.mp hc_mem).2).1
-      have hbc : R.Adj b c := (SimpleGraph.mem_neighborFinset R b c).mp (Finset.mem_inter.mp hc_mem).1
+        (mem_inter.mp (mem_inter.mp hc_mem).2).1
+      have hbc : R.Adj b c := (SimpleGraph.mem_neighborFinset R b c).mp (mem_inter.mp hc_mem).1
       let S1 := S.erase a
       have hdrop : ordTriangles R S1 + 6 ≤ ordTriangles R S := by
         have htri_eq : ∀ T : Finset V, ordTriangles R T =
             (((T ×ˢ T) ×ˢ T).filter (fun p => R.Adj p.1.1 p.1.2 ∧ R.Adj p.1.1 p.2 ∧ R.Adj p.1.2 p.2)).card := by
           intro T
           unfold ordTriangles
-          rw [Finset.card_filter]
-          simp only [Finset.sum_product]
-          refine Finset.sum_congr rfl fun x _ => ?_
+          rw [card_filter]
+          simp only [sum_product]
+          refine sum_congr rfl fun x _ => ?_
           have h1 : ∑ y ∈ R.neighborFinset x ∩ T,
               (R.neighborFinset y ∩ (R.neighborFinset x ∩ T)).card =
               ∑ y ∈ T, if R.Adj x y then (R.neighborFinset y ∩ (R.neighborFinset x ∩ T)).card else 0 := by
-            rw [← Finset.sum_filter]
+            rw [← sum_filter]
             congr 1; ext y; simp [SimpleGraph.mem_neighborFinset, and_comm]
           rw [h1]
-          refine Finset.sum_congr rfl fun y _ => ?_
+          refine sum_congr rfl fun y _ => ?_
           by_cases hxy : R.Adj x y
           · rw [if_pos hxy]
             have h2 : ∑ z ∈ T, (if R.Adj x y ∧ R.Adj x z ∧ R.Adj y z then 1 else 0) =
                 (T.filter (fun z => R.Adj x z ∧ R.Adj y z)).card := by
-              rw [Finset.card_filter]
-              refine Finset.sum_congr rfl fun z _ => by simp [hxy]
+              rw [card_filter]
+              refine sum_congr rfl fun z _ => by simp [hxy]
             rw [h2]
             congr 1; ext z; simp [SimpleGraph.mem_neighborFinset]; tauto
           · rw [if_neg hxy]
             symm
-            exact Finset.sum_eq_zero fun z _ => by simp [hxy]
+            exact sum_eq_zero fun z _ => by simp [hxy]
         rw [htri_eq S1, htri_eq S]
         let P := ((S ×ˢ S) ×ˢ S).filter (fun p => R.Adj p.1.1 p.1.2 ∧ R.Adj p.1.1 p.2 ∧ R.Adj p.1.2 p.2)
         let P1 := ((S1 ×ˢ S1) ×ˢ S1).filter (fun p => R.Adj p.1.1 p.1.2 ∧ R.Adj p.1.1 p.2 ∧ R.Adj p.1.2 p.2)
@@ -1064,21 +1043,21 @@ private lemma remove_triangles {V : Type} [Fintype V] [DecidableEq V]
         have hne_bc : b ≠ c := hbc.ne
         have hsix_card : six.card = 6 := by
           simp [six, hne_ab, hne_ab.symm, hne_ac, hne_ac.symm, hne_bc, hne_bc.symm]
-        have hP1_sub : P1 ⊆ P := Finset.filter_subset_filter _
-          (Finset.product_subset_product
-            (Finset.product_subset_product (Finset.erase_subset a S) (Finset.erase_subset a S))
-            (Finset.erase_subset a S))
+        have hP1_sub : P1 ⊆ P := filter_subset_filter _
+          (product_subset_product
+            (product_subset_product (erase_subset a S) (erase_subset a S))
+            (erase_subset a S))
         have hsix_sub : six ⊆ P := by
           intro p hp
-          simp only [six, Finset.mem_insert, Finset.mem_singleton] at hp
+          simp only [six, mem_insert, mem_singleton] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [P, haS, hbS, hcS, hab, hab.symm, hac, hac.symm, hbc, hbc.symm]
         have hdisj : Disjoint P1 six := by
           rw [Finset.disjoint_left]
           intro p hp1 hps
-          have hp1' := (Finset.mem_filter.mp hp1).1
-          simp only [Finset.mem_product, S1, Finset.mem_erase] at hp1'
-          simp only [six, Finset.mem_insert, Finset.mem_singleton] at hps
+          have hp1' := (mem_filter.mp hp1).1
+          simp only [mem_product, S1, mem_erase] at hp1'
+          simp only [six, mem_insert, mem_singleton] at hps
           rcases hps with rfl | rfl | rfl | rfl | rfl | rfl
           · exact hp1'.1.1.1 rfl
           · exact hp1'.1.1.1 rfl
@@ -1086,16 +1065,16 @@ private lemma remove_triangles {V : Type} [Fintype V] [DecidableEq V]
           · exact hp1'.2.1 rfl
           · exact hp1'.1.2.1 rfl
           · exact hp1'.2.1 rfl
-        have hle := Finset.card_le_card (Finset.union_subset hP1_sub hsix_sub)
-        rw [Finset.card_union_of_disjoint hdisj, hsix_card] at hle
+        have hle := card_le_card (union_subset hP1_sub hsix_sub)
+        rw [card_union_of_disjoint hdisj, hsix_card] at hle
         exact hle
       have hlt : S1.card < m := by
-        rw [Finset.card_erase_of_mem haS, hcard]
-        have := Finset.card_pos.mpr ⟨a, haS⟩
+        rw [card_erase_of_mem haS, hcard]
+        have := card_pos.mpr ⟨a, haS⟩
         omega
       obtain ⟨S', hS'sub, hS'tf, hS'bound⟩ := ih S1.card hlt S1 rfl
-      refine ⟨S', hS'sub.trans (Finset.erase_subset a S), hS'tf, ?_⟩
-      have hcs : S.card = S1.card + 1 := (Finset.card_erase_add_one haS).symm
+      refine ⟨S', hS'sub.trans (erase_subset a S), hS'tf, ?_⟩
+      have hcs : S.card = S1.card + 1 := (card_erase_add_one haS).symm
       rw [← hcard]
       omega
 
@@ -1103,19 +1082,19 @@ private lemma exists_good_sample {V : Type} [Fintype V] [DecidableEq V]
     (R : SimpleGraph V) [DecidableRel R.Adj] (t : ℕ) (ht : 1 ≤ t) (c : ℝ) :
     ∃ S : Finset V,
       ((Fintype.card V : ℝ) / (t : ℝ)) -
-        ((ordTriangles R Finset.univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
-        c * ((dirEdges R Finset.univ : ℝ) / (t : ℝ) ^ 2) ≤
+        ((ordTriangles R univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
+        c * ((dirEdges R univ : ℝ) / (t : ℝ) ^ 2) ≤
       (S.card : ℝ) - ((ordTriangles R S : ℝ) / 6) - c * (dirEdges R S : ℝ) := by
   classical
   have : Nonempty (Fin t) := ⟨⟨0, by omega⟩⟩
   let z0 : Fin t := ⟨0, by omega⟩
-  let S_of (χ : V → Fin t) : Finset V := Finset.univ.filter (fun v => χ v = z0)
+  let S_of (χ : V → Fin t) : Finset V := univ.filter (fun v => χ v = z0)
   let total : ℝ := (Fintype.card (V → Fin t) : ℝ)
   have htot_eq : total = (t : ℝ) ^ Fintype.card V := by
     simp [total, Fintype.card_fin]
   have htp : (0 : ℝ) < (t : ℝ) := Nat.cast_pos.mpr (by omega)
   have hcount_sub : ∀ A : Finset V,
-      ((Finset.univ.filter (fun χ : V → Fin t => ∀ v ∈ A, χ v = z0)).card : ℝ) * (t : ℝ) ^ A.card =
+      ((univ.filter (fun χ : V → Fin t => ∀ v ∈ A, χ v = z0)).card : ℝ) * (t : ℝ) ^ A.card =
         total := by
     intro A
     let e : {χ : V → Fin t // ∀ v ∈ A, χ v = z0} ≃ ({v : V // v ∉ A} → Fin t) :=
@@ -1129,35 +1108,35 @@ private lemma exists_good_sample {V : Type} [Fintype V] [DecidableEq V]
         right_inv := fun g => by
           ext ⟨v, hv⟩
           simp [hv] }
-    have hcard : (Finset.univ.filter (fun χ : V → Fin t => ∀ v ∈ A, χ v = z0)).card =
+    have hcard : (univ.filter (fun χ : V → Fin t => ∀ v ∈ A, χ v = z0)).card =
         t ^ (Fintype.card V - A.card) := by
       rw [← Fintype.card_subtype]
       rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin,
         Fintype.card_subtype_compl, Fintype.card_coe]
     rw [hcard, htot_eq]
-    have hAle : A.card ≤ Fintype.card V := Finset.card_le_univ A
+    have hAle : A.card ≤ Fintype.card V := card_le_univ A
     push_cast
     rw [← pow_add, Nat.sub_add_cancel hAle]
   have hsum_V : ∑ χ : V → Fin t, ((S_of χ).card : ℝ) = total * ((Fintype.card V : ℝ) / (t : ℝ)) := by
     have h1 : ∑ χ : V → Fin t, ((S_of χ).card : ℝ) =
-        ∑ v : V, ((Finset.univ.filter (fun χ : V → Fin t => ∀ x ∈ ({v} : Finset V), χ x = z0)).card : ℝ) := by
+        ∑ v : V, ((univ.filter (fun χ : V → Fin t => ∀ x ∈ ({v} : Finset V), χ x = z0)).card : ℝ) := by
       have : ∀ χ : V → Fin t, ((S_of χ).card : ℝ) = ∑ v : V, if χ v = z0 then (1 : ℝ) else 0 := by
-        intro χ; simp [S_of, Finset.sum_boole]
+        intro χ; simp [S_of, sum_boole]
       simp_rw [this]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun v _ => by simp [Finset.sum_boole]
+      rw [sum_comm]
+      refine sum_congr rfl fun v _ => by simp [sum_boole]
     rw [h1]
-    have hterm : ∀ v : V, ((Finset.univ.filter (fun χ : V → Fin t => ∀ x ∈ ({v} : Finset V), χ x = z0)).card : ℝ) =
+    have hterm : ∀ v : V, ((univ.filter (fun χ : V → Fin t => ∀ x ∈ ({v} : Finset V), χ x = z0)).card : ℝ) =
         total / (t : ℝ) := by
       intro v
       have hc := hcount_sub {v}
-      simp only [Finset.card_singleton, pow_one] at hc
+      simp only [card_singleton, pow_one] at hc
       exact (eq_div_iff htp.ne').mpr hc
     simp_rw [hterm]
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [sum_const, card_univ, nsmul_eq_mul]
     ring
   have hsum_E : ∑ χ : V → Fin t, (dirEdges R (S_of χ) : ℝ) =
-      total * ((dirEdges R Finset.univ : ℝ) / (t : ℝ) ^ 2) := by
+      total * ((dirEdges R univ : ℝ) / (t : ℝ) ^ 2) := by
     have hrew' : ∀ χ : V → Fin t, (dirEdges R (S_of χ) : ℝ) =
         ∑ u : V, ∑ v : V, if R.Adj u v then
           (if ∀ x ∈ ({u, v} : Finset V), χ x = z0 then (1 : ℝ) else 0) else 0 := by
@@ -1166,57 +1145,57 @@ private lemma exists_good_sample {V : Type} [Fintype V] [DecidableEq V]
       push_cast
       have h1 : ∑ u ∈ S_of χ, ((R.neighborFinset u ∩ S_of χ).card : ℝ) =
           ∑ u : V, if u ∈ S_of χ then ((R.neighborFinset u ∩ S_of χ).card : ℝ) else 0 := by
-        rw [Finset.sum_ite_mem, Finset.univ_inter]
+        rw [sum_ite_mem, univ_inter]
       rw [h1]
-      refine Finset.sum_congr rfl fun u _ => ?_
+      refine sum_congr rfl fun u _ => ?_
       by_cases hu : u ∈ S_of χ
       · rw [if_pos hu]
-        have hu0 : χ u = z0 := (Finset.mem_filter.mp hu).2
+        have hu0 : χ u = z0 := (mem_filter.mp hu).2
         have h2 : ((R.neighborFinset u ∩ S_of χ).card : ℝ) =
             ∑ v : V, if R.Adj u v ∧ v ∈ S_of χ then (1 : ℝ) else 0 := by
-          rw [Finset.sum_boole]
+          rw [sum_boole]
           congr 2; ext v; simp [SimpleGraph.mem_neighborFinset]
         rw [h2]
-        refine Finset.sum_congr rfl fun v _ => ?_
+        refine sum_congr rfl fun v _ => ?_
         by_cases huv : R.Adj u v
         · simp [huv, hu0, S_of]
         · simp [huv]
       · rw [if_neg hu]
-        have hu0 : χ u ≠ z0 := fun h => hu (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
+        have hu0 : χ u ≠ z0 := fun h => hu (mem_filter.mpr ⟨mem_univ u, h⟩)
         symm
-        refine Finset.sum_eq_zero fun v _ => ?_
+        refine sum_eq_zero fun v _ => ?_
         by_cases huv : R.Adj u v
         · simp [huv, hu0]
         · simp [huv]
     simp_rw [hrew']
-    rw [Finset.sum_comm]
+    rw [sum_comm]
     have hswap : ∑ u : V, ∑ χ : V → Fin t, ∑ v : V,
         (if R.Adj u v then (if ∀ x ∈ ({u, v} : Finset V), χ x = z0 then (1 : ℝ) else 0) else 0) =
         ∑ u : V, ∑ v : V, if R.Adj u v then total / (t : ℝ) ^ 2 else 0 := by
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun v _ => ?_
+      refine sum_congr rfl fun u _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun v _ => ?_
       by_cases huv : R.Adj u v
-      · simp only [if_pos huv, Finset.sum_boole]
+      · simp only [if_pos huv, sum_boole]
         have hc := hcount_sub {u, v}
-        rw [Finset.card_pair huv.ne] at hc
+        rw [card_pair huv.ne] at hc
         exact (eq_div_iff (pow_ne_zero 2 htp.ne')).mpr hc
       · simp [huv]
     rw [hswap]
-    have hE_cnt : ∑ u : V, ∑ v : V, (if R.Adj u v then (1 : ℝ) else 0) = (dirEdges R Finset.univ : ℝ) := by
+    have hE_cnt : ∑ u : V, ∑ v : V, (if R.Adj u v then (1 : ℝ) else 0) = (dirEdges R univ : ℝ) := by
       unfold dirEdges degIn
       push_cast
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [Finset.sum_boole]
+      refine sum_congr rfl fun u _ => ?_
+      rw [sum_boole]
       congr 2; ext v; simp [SimpleGraph.mem_neighborFinset]
     have hfact : ∑ u : V, ∑ v : V, (if R.Adj u v then total / (t : ℝ) ^ 2 else 0) =
         (total / (t : ℝ) ^ 2) * ∑ u : V, ∑ v : V, (if R.Adj u v then (1 : ℝ) else 0) := by
-      simp_rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by split <;> ring
+      simp_rw [mul_sum]
+      refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => by split <;> ring
     rw [hfact, hE_cnt]
     ring
   have hsum_T : ∑ χ : V → Fin t, (ordTriangles R (S_of χ) : ℝ) =
-      total * ((ordTriangles R Finset.univ : ℝ) / (t : ℝ) ^ 3) := by
+      total * ((ordTriangles R univ : ℝ) / (t : ℝ) ^ 3) := by
     have hrew' : ∀ χ : V → Fin t, (ordTriangles R (S_of χ) : ℝ) =
         ∑ u : V, ∑ v : V, ∑ w : V,
           if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then
@@ -1228,29 +1207,29 @@ private lemma exists_good_sample {V : Type} [Fintype V] [DecidableEq V]
             ((R.neighborFinset v ∩ (R.neighborFinset u ∩ S_of χ)).card : ℝ) =
           ∑ u : V, if u ∈ S_of χ then ∑ v ∈ R.neighborFinset u ∩ S_of χ,
             ((R.neighborFinset v ∩ (R.neighborFinset u ∩ S_of χ)).card : ℝ) else 0 := by
-        rw [Finset.sum_ite_mem, Finset.univ_inter]
+        rw [sum_ite_mem, univ_inter]
       rw [h1]
-      refine Finset.sum_congr rfl fun u _ => ?_
+      refine sum_congr rfl fun u _ => ?_
       by_cases hu : u ∈ S_of χ
       · rw [if_pos hu]
-        have hu0 : χ u = z0 := (Finset.mem_filter.mp hu).2
+        have hu0 : χ u = z0 := (mem_filter.mp hu).2
         have h2 : ∑ v ∈ R.neighborFinset u ∩ S_of χ,
               ((R.neighborFinset v ∩ (R.neighborFinset u ∩ S_of χ)).card : ℝ) =
             ∑ v : V, if R.Adj u v ∧ v ∈ S_of χ then
               ((R.neighborFinset v ∩ (R.neighborFinset u ∩ S_of χ)).card : ℝ) else 0 := by
-          rw [← Finset.sum_filter]
+          rw [← sum_filter]
           congr 1; ext v; simp [SimpleGraph.mem_neighborFinset]
         rw [h2]
-        refine Finset.sum_congr rfl fun v _ => ?_
+        refine sum_congr rfl fun v _ => ?_
         by_cases hv : R.Adj u v ∧ v ∈ S_of χ
         · rw [if_pos hv]
-          have hv0 : χ v = z0 := (Finset.mem_filter.mp hv.2).2
+          have hv0 : χ v = z0 := (mem_filter.mp hv.2).2
           have h3 : ((R.neighborFinset v ∩ (R.neighborFinset u ∩ S_of χ)).card : ℝ) =
               ∑ w : V, if R.Adj v w ∧ R.Adj u w ∧ w ∈ S_of χ then (1 : ℝ) else 0 := by
-            rw [Finset.sum_boole]
+            rw [sum_boole]
             congr 2; ext w; simp [SimpleGraph.mem_neighborFinset]
           rw [h3]
-          refine Finset.sum_congr rfl fun w _ => ?_
+          refine sum_congr rfl fun w _ => ?_
           by_cases hw : R.Adj u w ∧ R.Adj v w
           · simp [hv.1, hw.1, hw.2, hu0, hv0, S_of]
           · have hnot1 : ¬ (R.Adj u v ∧ R.Adj u w ∧ R.Adj v w) := fun h => hw ⟨h.2.1, h.2.2⟩
@@ -1258,85 +1237,85 @@ private lemma exists_good_sample {V : Type} [Fintype V] [DecidableEq V]
             rw [if_neg hnot2, if_neg hnot1]
         · rw [if_neg hv]
           symm
-          refine Finset.sum_eq_zero fun w _ => ?_
+          refine sum_eq_zero fun w _ => ?_
           by_cases huv : R.Adj u v
-          · have hv0 : χ v ≠ z0 := fun h => hv ⟨huv, Finset.mem_filter.mpr ⟨Finset.mem_univ v, h⟩⟩
+          · have hv0 : χ v ≠ z0 := fun h => hv ⟨huv, mem_filter.mpr ⟨mem_univ v, h⟩⟩
             by_cases hrest : R.Adj u w ∧ R.Adj v w
             · simp [huv, hrest.1, hrest.2, hv0]
             · simp [huv, hrest]
           · simp [huv]
       · rw [if_neg hu]
-        have hu0 : χ u ≠ z0 := fun h => hu (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
+        have hu0 : χ u ≠ z0 := fun h => hu (mem_filter.mpr ⟨mem_univ u, h⟩)
         symm
-        refine Finset.sum_eq_zero fun v _ => Finset.sum_eq_zero fun w _ => ?_
+        refine sum_eq_zero fun v _ => sum_eq_zero fun w _ => ?_
         by_cases htri : R.Adj u v ∧ R.Adj u w ∧ R.Adj v w
         · simp [htri.1, htri.2.1, htri.2.2, hu0]
         · simp [htri]
     simp_rw [hrew']
-    rw [Finset.sum_comm]
+    rw [sum_comm]
     have hswap : ∑ u : V, ∑ χ : V → Fin t, ∑ v : V, ∑ w : V,
         (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then
           (if ∀ x ∈ ({u, v, w} : Finset V), χ x = z0 then (1 : ℝ) else 0) else 0) =
         ∑ u : V, ∑ v : V, ∑ w : V, if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then total / (t : ℝ) ^ 3 else 0 := by
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun w _ => ?_
+      refine sum_congr rfl fun u _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun v _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun w _ => ?_
       by_cases htri : R.Adj u v ∧ R.Adj u w ∧ R.Adj v w
-      · simp only [if_pos htri, Finset.sum_boole]
+      · simp only [if_pos htri, sum_boole]
         have hc := hcount_sub {u, v, w}
         have h3 : ({u, v, w} : Finset V).card = 3 := by
-          rw [Finset.card_insert_of_notMem, Finset.card_pair htri.2.2.ne]
+          rw [card_insert_of_notMem, card_pair htri.2.2.ne]
           simp [htri.1.ne, htri.2.1.ne]
         rw [h3] at hc
         exact (eq_div_iff (pow_ne_zero 3 htp.ne')).mpr hc
       · simp [htri]
     rw [hswap]
     have hT_cnt : ∑ u : V, ∑ v : V, ∑ w : V,
-        (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then (1 : ℝ) else 0) = (ordTriangles R Finset.univ : ℝ) := by
+        (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then (1 : ℝ) else 0) = (ordTriangles R univ : ℝ) := by
       unfold ordTriangles
       push_cast
-      refine Finset.sum_congr rfl fun u _ => ?_
-      have h1 : ∑ v ∈ R.neighborFinset u ∩ Finset.univ,
-            ((R.neighborFinset v ∩ (R.neighborFinset u ∩ Finset.univ)).card : ℝ) =
-          ∑ v : V, if R.Adj u v then ((R.neighborFinset v ∩ (R.neighborFinset u ∩ Finset.univ)).card : ℝ) else 0 := by
-        rw [← Finset.sum_filter]
+      refine sum_congr rfl fun u _ => ?_
+      have h1 : ∑ v ∈ R.neighborFinset u ∩ univ,
+            ((R.neighborFinset v ∩ (R.neighborFinset u ∩ univ)).card : ℝ) =
+          ∑ v : V, if R.Adj u v then ((R.neighborFinset v ∩ (R.neighborFinset u ∩ univ)).card : ℝ) else 0 := by
+        rw [← sum_filter]
         congr 1; ext v; simp [SimpleGraph.mem_neighborFinset]
       rw [h1]
-      refine Finset.sum_congr rfl fun v _ => ?_
+      refine sum_congr rfl fun v _ => ?_
       by_cases huv : R.Adj u v
       · rw [if_pos huv]
         have h2 : ∑ w : V, (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then (1 : ℝ) else 0) =
-            ((Finset.univ.filter (fun w : V => R.Adj u w ∧ R.Adj v w)).card : ℝ) := by
-          rw [Finset.sum_boole]; congr 2; ext w; simp [huv]
+            ((univ.filter (fun w : V => R.Adj u w ∧ R.Adj v w)).card : ℝ) := by
+          rw [sum_boole]; congr 2; ext w; simp [huv]
         rw [h2]
         congr 2; ext w; simp [SimpleGraph.mem_neighborFinset]; tauto
       · rw [if_neg huv]
-        exact Finset.sum_eq_zero fun w _ => by simp [huv]
+        exact sum_eq_zero fun w _ => by simp [huv]
     have hfact : ∑ u : V, ∑ v : V, ∑ w : V,
         (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then total / (t : ℝ) ^ 3 else 0) =
         (total / (t : ℝ) ^ 3) * ∑ u : V, ∑ v : V, ∑ w : V,
           (if R.Adj u v ∧ R.Adj u w ∧ R.Adj v w then (1 : ℝ) else 0) := by
-      simp_rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ =>
-        Finset.sum_congr rfl fun w _ => by split <;> ring
+      simp_rw [mul_sum]
+      refine sum_congr rfl fun u _ => sum_congr rfl fun v _ =>
+        sum_congr rfl fun w _ => by split <;> ring
     rw [hfact, hT_cnt]
     ring
   let F : (V → Fin t) → ℝ := fun χ =>
     ((S_of χ).card : ℝ) - ((ordTriangles R (S_of χ) : ℝ) / 6) - c * (dirEdges R (S_of χ) : ℝ)
   let avg : ℝ := ((Fintype.card V : ℝ) / (t : ℝ)) -
-    ((ordTriangles R Finset.univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
-    c * ((dirEdges R Finset.univ : ℝ) / (t : ℝ) ^ 2)
+    ((ordTriangles R univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
+    c * ((dirEdges R univ : ℝ) / (t : ℝ) ^ 2)
   have hsumF : ∑ χ : V → Fin t, F χ = total * avg := by
-    simp only [F, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.mul_sum,
+    simp only [F, sum_sub_distrib, ← sum_div, ← mul_sum,
       hsum_V, hsum_T, hsum_E]
     dsimp [avg]
     ring
   by_contra hlt
   push Not at hlt
   have hstrict : ∑ χ : V → Fin t, F χ < ∑ _χ : V → Fin t, avg :=
-    Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun χ _ => hlt (S_of χ)
+    sum_lt_sum_of_nonempty univ_nonempty fun χ _ => hlt (S_of χ)
   have hrhs : ∑ _χ : V → Fin t, avg = total * avg := by
     simp [total]
   linarith
@@ -1467,11 +1446,11 @@ private lemma shearer_alteration_indep {V : Type} [Fintype V] [DecidableEq V]
     (hM : Real.exp (200 * (C1 : ℝ) + 100) < (M : ℝ))
     (hN_pos : 0 < Fintype.card V)
     (hn2_le : n ^ 2 ≤ Ak ^ 2 * Fintype.card V)
-    (hd_le : (dirEdges R Finset.univ : ℝ) / (Fintype.card V : ℝ) ≤ ((k - 2 : ℕ) : ℝ) * (n : ℝ))
-    (hd_ge_M : (M : ℝ) ≤ (dirEdges R Finset.univ : ℝ) / (Fintype.card V : ℝ)) :
+    (hd_le : (dirEdges R univ : ℝ) / (Fintype.card V : ℝ) ≤ ((k - 2 : ℕ) : ℝ) * (n : ℝ))
+    (hd_ge_M : (M : ℝ) ≤ (dirEdges R univ : ℝ) / (Fintype.card V : ℝ)) :
     ∃ I : Finset V, (∀ x ∈ I, ∀ y ∈ I, ¬ R.Adj x y) ∧ n ≤ I.card := by
   let N : ℕ := Fintype.card V
-  let E : ℕ := dirEdges R Finset.univ
+  let E : ℕ := dirEdges R univ
   let d : ℝ := (E : ℝ) / (N : ℝ)
   have hNR_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
   have hkm_pos : 0 < k - 2 := by omega
@@ -1509,19 +1488,19 @@ private lemma shearer_alteration_indep {V : Type} [Fintype V] [DecidableEq V]
   let c : ℝ := 2 * ((k - 2 : ℕ) : ℝ) / (t : ℝ)
   have hc_pos : 0 < c := by dsimp [c]; positivity
   obtain ⟨S, hS_good⟩ := exists_good_sample R t ht_ge_1 c
-  have hT_le : (ordTriangles R Finset.univ : ℝ) ≤ 2 * ((k - 2 : ℕ) : ℝ) * (E : ℝ) := by
+  have hT_le : (ordTriangles R univ : ℝ) ≤ 2 * ((k - 2 : ℕ) : ℝ) * (E : ℝ) := by
     have hnat := ordTriangles_le_of_no_cycle R hk hRfree
-    have h1 : ordTriangles R Finset.univ ≤ 2 * (k - 2) * E := by
+    have h1 : ordTriangles R univ ≤ 2 * (k - 2) * E := by
       have : k - 3 ≤ k - 2 := by omega
-      calc ordTriangles R Finset.univ ≤ 2 * (k - 3) * E := hnat
+      calc ordTriangles R univ ≤ 2 * (k - 3) * E := hnat
         _ ≤ 2 * (k - 2) * E := Nat.mul_le_mul_right E (Nat.mul_le_mul_left 2 this)
     exact_mod_cast h1
   have hE_eq : (E : ℝ) = (N : ℝ) * d := by dsimp [d]; field_simp [hNR_pos.ne']
   have ht_pos : (0 : ℝ) < (t : ℝ) := by linarith
   have hNt3 : (N : ℝ) / (t : ℝ) * (t : ℝ) ^ 3 = (N : ℝ) * (t : ℝ) ^ 2 := by
     field_simp [ht_pos.ne']
-  have hT_term : (ordTriangles R Finset.univ : ℝ) / (6 * (t : ℝ) ^ 3) ≤ (1 / 12 : ℝ) * ((N : ℝ) / (t : ℝ)) := by
-    have h1 : (ordTriangles R Finset.univ : ℝ) ≤ 2 * ((k - 2 : ℕ) : ℝ) * ((N : ℝ) * d) := by
+  have hT_term : (ordTriangles R univ : ℝ) / (6 * (t : ℝ) ^ 3) ≤ (1 / 12 : ℝ) * ((N : ℝ) / (t : ℝ)) := by
+    have h1 : (ordTriangles R univ : ℝ) ≤ 2 * ((k - 2 : ℕ) : ℝ) * ((N : ℝ) * d) := by
       rw [← hE_eq]; exact hT_le
     have h2 : 2 * ((k - 2 : ℕ) : ℝ) * ((N : ℝ) * d) ≤ (1 / 2 : ℝ) * (N : ℝ) * (t : ℝ) ^ 2 := by nlinarith
     rw [div_le_iff₀ (by positivity)]
@@ -1541,7 +1520,7 @@ private lemma shearer_alteration_indep {V : Type} [Fintype V] [DecidableEq V]
   have hS_lower : (5 / 12 : ℝ) * ((N : ℝ) / (t : ℝ)) ≤
       (S.card : ℝ) - ((ordTriangles R S : ℝ) / 6) - c * (dirEdges R S : ℝ) := by
     have : (5 / 12 : ℝ) * ((N : ℝ) / (t : ℝ)) ≤
-        ((N : ℝ) / (t : ℝ)) - ((ordTriangles R Finset.univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
+        ((N : ℝ) / (t : ℝ)) - ((ordTriangles R univ : ℝ) / (6 * (t : ℝ) ^ 3)) -
           c * ((E : ℝ) / (t : ℝ) ^ 2) := by linarith
     exact this.trans hS_good
   obtain ⟨S', hS'sub, hS'tf, hS'card_nat⟩ := remove_triangles R S
@@ -1554,9 +1533,9 @@ private lemma shearer_alteration_indep {V : Type} [Fintype V] [DecidableEq V]
       unfold dirEdges degIn
       calc ∑ u ∈ S', (R.neighborFinset u ∩ S').card
           ≤ ∑ u ∈ S', (R.neighborFinset u ∩ S).card :=
-            Finset.sum_le_sum fun u _ => Finset.card_le_card (Finset.inter_subset_inter_left hS'sub)
+            sum_le_sum fun u _ => card_le_card (inter_subset_inter_left hS'sub)
         _ ≤ ∑ u ∈ S, (R.neighborFinset u ∩ S).card :=
-            Finset.sum_le_sum_of_subset hS'sub
+            sum_le_sum_of_subset hS'sub
     exact_mod_cast hnat
   have hS'_pos_lb : (5 / 12 : ℝ) * ((N : ℝ) / (t : ℝ)) ≤ (S'.card : ℝ) := by
     have hnn : 0 ≤ c * (dirEdges R S : ℝ) := mul_nonneg hc_pos.le (Nat.cast_nonneg _)
@@ -1601,7 +1580,7 @@ theorem main : OMA.R_Erdos570_erdos_570_R1_H1_R1.H2 := by
   have hB_ge_1000 : 1000 ≤ B := le_max_right _ _
   have hN_ge_B : B ≤ N := hV_ge
   have hN_pos : 0 < N := by omega
-  have hV_ne : (Finset.univ : Finset V).Nonempty := Finset.card_pos.mp (by simpa [N] using hN_pos)
+  have hV_ne : (univ : Finset V).Nonempty := card_pos.mp (by simpa [N] using hN_pos)
   have hn2_le : n ^ 2 ≤ Ak ^ 2 * N := by
     have h1 : n ≤ Ak * Nat.sqrt (2 * H.edgeSet.ncard) := by
       dsimp [n, Ak]; rw [mul_assoc]; exact hW_lt.le
@@ -1624,14 +1603,14 @@ theorem main : OMA.R_Erdos570_erdos_570_R1_H1_R1.H2 := by
     have hkm : 0 < k - 2 := by omega
     nlinarith
   push Not at hbig_deg
-  let E : ℕ := dirEdges R Finset.univ
+  let E : ℕ := dirEdges R univ
   have hE_ub : E ≤ N * ((k - 2) * n) := by
     unfold E dirEdges degIn
-    calc ∑ v : V, (R.neighborFinset v ∩ Finset.univ).card
-        ≤ ∑ _v : V, (k - 2) * n := Finset.sum_le_sum fun v _ => by simpa using (hbig_deg v).le
+    calc ∑ v : V, (R.neighborFinset v ∩ univ).card
+        ≤ ∑ _v : V, (k - 2) * n := sum_le_sum fun v _ => by simpa using (hbig_deg v).le
       _ = N * ((k - 2) * n) := by simp [N]
   by_cases hsmall_E : n * (E + N) ≤ N ^ 2
-  · obtain ⟨I, _, hind, hIbound⟩ := greedy_indep_bound R Finset.univ hV_ne
+  · obtain ⟨I, _, hind, hIbound⟩ := greedy_indep_bound R univ hV_ne
     refine ⟨I, hind, ?_⟩
     have hEN_pos : (0 : ℝ) < (E : ℝ) + (N : ℝ) := by positivity
     have h1 : (n : ℝ) * ((E : ℝ) + (N : ℝ)) ≤ (N : ℝ) ^ 2 := by exact_mod_cast hsmall_E

@@ -11,21 +11,19 @@ instance instLieRingV : LieRing V := LieRing.ofAssociativeRing
 
 instance instLieAlgebraV : LieAlgebra ℝ V := LieAlgebra.ofAssociativeAlgebra
 
-/-- The Heisenberg bracket `[x, y] = z` (x, y, z the standard basis vectors 0, 1, 2). -/
-def mu : V →ₗ[ℝ] V →ₗ[ℝ] V :=
-  LinearMap.mk₂ ℝ (fun a b => fun i => if i = 2 then a 0 * b 1 - a 1 * b 0 else 0)
+/-- The bracket family whose only nonzero structure constant is on the `c`-th coordinate. -/
+def bkt (c : Fin 3) : V →ₗ[ℝ] V →ₗ[ℝ] V :=
+  LinearMap.mk₂ ℝ (fun a b i => if i = c then a 0 * b 1 - a 1 * b 0 else 0)
     (by intros; funext i; simp only [Pi.add_apply]; split_ifs <;> ring)
     (by intros; funext i; simp only [Pi.smul_apply, smul_eq_mul]; split_ifs <;> ring)
     (by intros; funext i; simp only [Pi.add_apply]; split_ifs <;> ring)
     (by intros; funext i; simp only [Pi.smul_apply, smul_eq_mul]; split_ifs <;> ring)
 
+/-- The Heisenberg bracket `[x, y] = z` (x, y, z the standard basis vectors 0, 1, 2). -/
+def mu : V →ₗ[ℝ] V →ₗ[ℝ] V := bkt 2
+
 /-- The bracket `[x, y] = x`. -/
-def nu : V →ₗ[ℝ] V →ₗ[ℝ] V :=
-  LinearMap.mk₂ ℝ (fun a b => fun i => if i = 0 then a 0 * b 1 - a 1 * b 0 else 0)
-    (by intros; funext i; simp only [Pi.add_apply]; split_ifs <;> ring)
-    (by intros; funext i; simp only [Pi.smul_apply, smul_eq_mul]; split_ifs <;> ring)
-    (by intros; funext i; simp only [Pi.add_apply]; split_ifs <;> ring)
-    (by intros; funext i; simp only [Pi.smul_apply, smul_eq_mul]; split_ifs <;> ring)
+def nu : V →ₗ[ℝ] V →ₗ[ℝ] V := bkt 0
 
 lemma mu_apply (a b : V) (i : Fin 3) :
     mu a b i = if i = 2 then a 0 * b 1 - a 1 * b 0 else 0 := rfl

@@ -113,9 +113,26 @@ fi
 # An infrastructure proposal (title "[infra] ...", any case) is never a submission, whatever files it touches: no
 # verdict, comment, label, close or merge from here, ever. Maintainers review and merge those by hand.
 # A batch ("[batch] ...", many files) is taken by its own job (tools/batch_pr.sh), never from here either.
-if jq -e '(.title // "") | test("^\\s*\\[(infra|batch)\\]"; "i")' pr.json >/dev/null; then
+# "[site] ..." is the subject of the site batch job's own landings on main (tools/site_batch.sh): a pull request titled
+# so is never merged from here, so no commit of this merger can be taken for one of them. Its author is told so, once
+# (the marker sitetitle.<pr>, as the waiting comment's), with what to do: rename it and push again; while the comment
+# gate is closed the pull request is held (not given a verdict), so the comment is tried again at a later pass.
+if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' pr.json >/dev/null; then
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+  fi
+  if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[site\\]"; "i")' pr.json >/dev/null; then
+    if source "$(dirname "${BASH_SOURCE[0]}")/site_receipt.sh"; then
+      site_receipt_comment_once "$PR" "Not checked: a title starting with \`[site]\` is kept for the site's batch job (its own commits on main), so the merger never merges this pull request. Rename it (for instance after the problem it is for) and push a new commit to have it checked. This is said once." sitetitle
+      if MARKS=$(site_yield_marks) && [[ ! -e $MARKS/sitetitle.$PR ]]; then
+        # (the comment gate was closed: held, no verdict, so a later pass tries the comment again)
+        touch order_hold.flag
+        echo "held: title starts with [site], its comment deferred (gate): tried again at a later pass"
+        exit 0
+      fi
+    fi
+    echo "skip: title starts with [site] (kept for the site batch job's landings): never merged from here; its author is told once"
+    exit 0
   fi
   echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job"
   exit 0
@@ -405,13 +422,17 @@ case "$VERDICT" in
     # Site submissions, step 3 (tools/site_receipt.sh; switch .github/merger-site-yield on main, off by default): an
     # earlier receipt of the site on the same path, from another author, goes first while the site's live switch is on.
     # Held, not rejected: the run is not marked done (order_hold.flag) and the merger asks again later, with a growing
-    # wait (merger_loop.sh, sitehold/); one waiting comment per pull request. A failed read holds only while live.
+    # wait (merger_loop.sh, sitehold/); one waiting comment per pull request. A failed read always holds (as "busy"
+    # while the live switch is not known); only the switch off on main lets everything go.
     if source "$(dirname "${BASH_SOURCE[0]}")/site_receipt.sh" &&
        site_yield_on "${GITHUB_WORKSPACE:-.}/base/.github/merger-site-yield"; then
       tick siteyield
-      SITE_HOLD="" SITE_RECEIPT=""
-      if ! SITE_RECEIPT=$(site_receipt_check "$FPATH" "$(jq -r '.user.login // empty' pr.json)" \
-                          "$(jq -r '.created_at // empty' pr.json)"); then
+      SITE_HOLD="" SITE_RECEIPT="" SITE_RC=0
+      SITE_RECEIPT=$(site_receipt_check "$FPATH" "$(jq -r '.user.login // empty' pr.json)" \
+                     "$(jq -r '.created_at // empty' pr.json)") || SITE_RC=$?
+      if (( SITE_RC == 2 )); then   # the site's rate limit (429) or busy: unknown, asked again soon (merger_loop.sh)
+        SITE_HOLD="held: site receipt check busy for $FPATH (the site answered 429 or is busy, or gave no answer while its live switch is not known), asked again soon"
+      elif (( SITE_RC != 0 )); then
         SITE_HOLD="held: site receipt check failed for $FPATH (live switch on), asked again later"
       elif [[ $SITE_RECEIPT == earlier\ * ]]; then
         read -r _ SITE_SEQ SITE_AT <<< "$SITE_RECEIPT"

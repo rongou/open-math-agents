@@ -1,14 +1,5 @@
 import OMAStatements.S_mo_410663
-import Mathlib.Combinatorics.SimpleGraph.Copy
-import Mathlib.Combinatorics.SimpleGraph.Matching
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-
+import Mathlib
 namespace MatchingCount
 open Finset SimpleGraph
 variable {V : Type*} (G : SimpleGraph V)
@@ -17,8 +8,8 @@ abbrev K33 := completeBipartiteGraph (Fin 3) (Fin 3)
 theorem contains_of_triples (A B : Finset V) (ha : A.card = 3) (hb : B.card = 3)
     (edges : ∀ a ∈ A, ∀ b ∈ B, G.Adj a b) : SimpleGraph.IsContained K33 G := by
   classical
-  let l := (Finset.equivFinOfCardEq ha).symm
-  let r := (Finset.equivFinOfCardEq hb).symm
+  let l := (equivFinOfCardEq ha).symm
+  let r := (equivFinOfCardEq hb).symm
   let f : Fin 3 ⊕ Fin 3 → V := Sum.elim (fun i => (l i).val) (fun i => (r i).val)
   have cross (i j : Fin 3) : G.Adj (l i).val (r j).val :=
     edges _ (l i).property _ (r j).property
@@ -52,21 +43,21 @@ theorem small_degree (hG : ¬ SimpleGraph.IsContained K33 G) (S : Finset V) (hS 
   let R := fun (x : V) (T : Finset V) => T ⊆ neighbors G S x
   have lo (x) (hx : x ∈ S) : d.choose 3 ≤ ((S.powersetCard 3).bipartiteAbove R x).card := by
     apply (Nat.choose_le_choose 3 (hmin x hx)).trans
-    rw [← Finset.card_powersetCard]
-    apply Finset.card_le_card
+    rw [← card_powersetCard]
+    apply card_le_card
     intro T hT
-    obtain ⟨hsub,hcard⟩ := Finset.mem_powersetCard.mp hT
-    exact Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr
-      ⟨fun x hx => (Finset.mem_filter.mp (hsub hx)).1,hcard⟩, hsub⟩
+    obtain ⟨hsub,hcard⟩ := mem_powersetCard.mp hT
+    exact mem_filter.mpr ⟨mem_powersetCard.mpr
+      ⟨fun x hx => (mem_filter.mp (hsub hx)).1,hcard⟩, hsub⟩
   have hi (T) (hT : T ∈ S.powersetCard 3) : (S.bipartiteBelow R T).card ≤ 2 := by
     by_contra! h
-    obtain ⟨B,hB,hcard⟩ := Finset.exists_subset_card_eq (show 3 ≤ _ from h)
+    obtain ⟨B,hB,hcard⟩ := exists_subset_card_eq (show 3 ≤ _ from h)
     apply hG
-    apply contains_of_triples G B T hcard (Finset.mem_powersetCard.mp hT).2
+    apply contains_of_triples G B T hcard (mem_powersetCard.mp hT).2
     intro b hb a ha
-    exact (Finset.mem_filter.mp ((Finset.mem_filter.mp (hB hb)).2 ha)).2
-  have count := Finset.card_nsmul_le_card_nsmul R lo hi
-  rw [Finset.card_powersetCard, nsmul_eq_mul, nsmul_eq_mul] at count
+    exact (mem_filter.mp ((mem_filter.mp (hB hb)).2 ha)).2
+  have count := card_nsmul_le_card_nsmul R lo hi
+  rw [card_powersetCard, nsmul_eq_mul, nsmul_eq_mul] at count
   have upper : 6 * S.card.choose 3 ≤ S.card^3 := by
     change (Nat.factorial 3) * S.card.choose 3 ≤ _
     rw [← Nat.descFactorial_eq_factorial_mul_choose]
@@ -120,35 +111,35 @@ theorem family_bound (hG : ¬ SimpleGraph.IsContained K33 G) (n : ℕ)
   classical
   induction n generalizing S F with
   | zero =>
-    have he : S = ∅ := Finset.card_eq_zero.mp (by simpa using hs)
-    have h1 : F.card ≤ 1 := Finset.card_le_one.mpr (fun M hm N hn =>
+    have he : S = ∅ := card_eq_zero.mp (by simpa using hs)
+    have h1 : F.card ≤ 1 := card_le_one.mpr (fun M hm N hn =>
       mate_ext G M N (fun x => agree M hm N hn x (by simp [he])))
     simpa using Nat.pow_le_pow_left h1 3
   | succ n ih =>
     by_cases hF : F.Nonempty
-    · obtain ⟨v,hv,hd⟩ := small_degree G hG S (Finset.card_pos.mp (by omega))
+    · obtain ⟨v,hv,hd⟩ := small_degree G hG S (card_pos.mp (by omega))
       let D := neighbors G S v
       let fiber := fun w => F.filter (fun M => mate G M v = w)
       have lands (M) (hm : M ∈ F) : mate G M v ∈ D :=
-        Finset.mem_filter.mpr ⟨closed M hm v hv, M.val.adj_sub (mate_adj G M v)⟩
+        mem_filter.mpr ⟨closed M hm v hv, M.val.adj_sub (mate_adj G M v)⟩
       obtain ⟨M₀,h₀⟩ := hF
       obtain ⟨w,hw,hmax⟩ := D.exists_max_image (fun y => (fiber y).card) ⟨_,lands M₀ h₀⟩
-      have hcard := Finset.card_le_mul_card_image_of_maps_to lands _ hmax
-      have hwS : w ∈ S := (Finset.mem_filter.mp hw).1
-      have hvw : v ≠ w := (show G.Adj v w from (Finset.mem_filter.mp hw).2).ne
+      have hcard := card_le_mul_card_image_of_maps_to lands _ hmax
+      have hwS : w ∈ S := (mem_filter.mp hw).1
+      have hvw : v ≠ w := (show G.Adj v w from (mem_filter.mp hw).2).ne
       let S' := (S.erase v).erase w
       have hs' : S'.card = 2*n := by
         dsimp [S']
-        rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hvw.symm,hwS⟩),Finset.card_erase_of_mem hv]
+        rw [card_erase_of_mem (mem_erase.mpr ⟨hvw.symm,hwS⟩),card_erase_of_mem hv]
         omega
       have at_w (M) (hm : M ∈ fiber w) : mate G M w = v := by
-        rw [← (Finset.mem_filter.mp hm).2, mate_inv]
+        rw [← (mem_filter.mp hm).2, mate_inv]
       have cl (M) (hm : M ∈ fiber w) (x) (hx : x ∈ S') : mate G M x ∈ S' := by
         obtain ⟨hxw,hxv,hxs⟩ := (show x ≠ w ∧ x ≠ v ∧ x ∈ S by simpa [S'] using hx)
         have back : mate G M (mate G M x) = x := mate_inv G M x
-        have atv := (Finset.mem_filter.mp hm).2
-        simp only [S', Finset.mem_erase]
-        refine ⟨fun h => hxv ?_, fun h => hxw ?_, closed M (Finset.mem_filter.mp hm).1 x hxs⟩
+        have atv := (mem_filter.mp hm).2
+        simp only [S', mem_erase]
+        refine ⟨fun h => hxv ?_, fun h => hxw ?_, closed M (mem_filter.mp hm).1 x hxs⟩
         · rw [h, at_w M hm] at back
           exact back.symm
         · rw [h, atv] at back
@@ -157,12 +148,12 @@ theorem family_bound (hG : ¬ SimpleGraph.IsContained K33 G) (n : ℕ)
           mate G M x = mate G N x := by
         by_cases hxv : x = v
         · subst x
-          exact (Finset.mem_filter.mp hm).2.trans (Finset.mem_filter.mp hn).2.symm
+          exact (mem_filter.mp hm).2.trans (mem_filter.mp hn).2.symm
         by_cases hxw : x = w
         · subst x
           rw [at_w M hm, at_w N hn]
-        · exact agree M (Finset.mem_filter.mp hm).1 N (Finset.mem_filter.mp hn).1 x
-            (fun h => hx (Finset.mem_erase.mpr ⟨hxw,Finset.mem_erase.mpr ⟨hxv,h⟩⟩))
+        · exact agree M (mem_filter.mp hm).1 N (mem_filter.mp hn).1 x
+            (fun h => hx (mem_erase.mpr ⟨hxw,mem_erase.mpr ⟨hxv,h⟩⟩))
       have tail := ih S' (fiber w) hs' cl ag
       have degree : D.card^3 ≤ 64*(n+1)^2 := by
         rw [hs] at hd
@@ -174,7 +165,7 @@ theorem family_bound (hG : ¬ SimpleGraph.IsContained K33 G) (n : ℕ)
         _ = (fiber w).card^3 * D.card^3 := mul_pow _ _ _
         _ ≤ (64*(n+1)^2)^n * (64*(n+1)^2) := Nat.mul_le_mul (tail.trans grow) degree
         _ = _ := (pow_succ _ _).symm
-    · simp [Finset.not_nonempty_iff_eq_empty.mp hF]
+    · simp [not_nonempty_iff_eq_empty.mp hF]
 
 theorem uniform_upper : ∃ C : ℕ, 0 < C ∧ ∀ (n : ℕ) (G : SimpleGraph (Fin (2 * n))),
     ¬ SimpleGraph.IsContained (completeBipartiteGraph (Fin 3) (Fin 3)) G →
@@ -183,10 +174,10 @@ theorem uniform_upper : ∃ C : ℕ, 0 < C ∧ ∀ (n : ℕ) (G : SimpleGraph (F
   refine ⟨64, by decide, ?_⟩
   intro n G hG
   let : Fintype (Perfect G) := Fintype.ofFinite _
-  have h := family_bound G hG n Finset.univ Finset.univ
+  have h := family_bound G hG n univ univ
     (by simp) (by simp) (by simp)
   change (Nat.card (Perfect G))^3 ≤ _
-  simpa only [Finset.card_univ, Nat.card_eq_fintype_card] using h
+  simpa only [card_univ, Nat.card_eq_fintype_card] using h
 end MatchingCount
 
 theorem OMA.solution : type_of% @OMA.S_mo_410663.main := by

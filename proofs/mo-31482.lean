@@ -262,10 +262,6 @@ def blockSensitivityAt {I : Type} [Fintype I]
         (∀ B ∈ blocks, B.Nonempty ∧ f (flip x B) ≠ f x)
     then blocks.card else 0
 
-/-- Maximum block sensitivity over all Boolean inputs. -/
-def blockSensitivity {I : Type} [Fintype I] (f : (I → Bool) → Bool) : ℕ :=
-  Finset.univ.sup (blockSensitivityAt f)
-
 end Paper320
 
 end
@@ -407,27 +403,6 @@ theorem ballPredicate_no_joint_one [Fintype C] (centers : C → I → Bool)
   have ht := (ballPredicate_eq_true centers S (flip x {i})).2 ⟨c, by omega⟩
   simp_all
 
-/-- Minimum distance to the finite nonempty family of centers. -/
-def nearestDistance [Fintype C] [Nonempty C] (centers : C → I → Bool)
-    (x : I → Bool) : ℕ :=
-  Finset.univ.inf' Finset.univ_nonempty (fun c => hammingDist x (centers c))
-
-theorem ballPredicate_eq_nearestDistance [Fintype C] [Nonempty C]
-    (centers : C → I → Bool) (R : ℕ) (x : I → Bool) :
-    ballPredicate centers R x = decide (nearestDistance centers x ≤ R) := by
-  simp [ballPredicate, nearestDistance, Finset.inf'_le_iff]
-
-theorem nearestDistance_le_flip_add_one [Fintype C] [Nonempty C]
-    (centers : C → I → Bool) (x : I → Bool) (i : I) :
-    nearestDistance centers x ≤ nearestDistance centers (flip x {i}) + 1 := by
-  obtain ⟨c, _, hc⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-    (fun c => hammingDist (flip x {i}) (centers c))
-  apply (Finset.inf'_le _ (Finset.mem_univ c)).trans
-  change hammingDist x (centers c) ≤
-    (Finset.univ.inf' Finset.univ_nonempty fun c => hammingDist (flip x {i}) (centers c)) + 1
-  rw [hc]
-  exact hammingDist_le_flip_add_one x (centers c) i
-
 end Paper320
 
 end
@@ -523,25 +498,6 @@ theorem jointSensitivity_le {h : ℕ} {I : Type} [Fintype I]
   · exact hB q q' x hx.1 hx.2.1 hx.2.2
   · exact Nat.zero_le _
 
-theorem jointSensitivityAt_le_left {I : Type} [Fintype I]
-    (f g : (I → Bool) → Bool) (x : I → Bool) :
-    jointSensitivityAt f g x ≤ sensitivityAt f x := by
-  apply Finset.card_le_card
-  intro i hi
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.1⟩
-
-theorem jointSensitivityAt_comm {I : Type} [Fintype I]
-    (f g : (I → Bool) → Bool) (x : I → Bool) :
-    jointSensitivityAt f g x = jointSensitivityAt g f x := by
-  simp only [jointSensitivityAt, and_comm]
-
-theorem jointSensitivity_one {I : Type} [Fintype I]
-    (F : Fin 1 → (I → Bool) → Bool) (b : Bool) : jointSensitivity F b = 0 := by
-  apply Nat.eq_zero_of_le_zero
-  apply jointSensitivity_le
-  intro q q' x hqq _ _
-  exact False.elim (by omega)
-
 end Paper320
 
 end
@@ -580,14 +536,6 @@ theorem flip_singleton_other (x : I → Bool) {i j : I} (h : j ≠ i) :
   funext i
   by_cases h : i ∈ B <;> simp [flip, h]
 
-theorem flip_insert (x : I → Bool) (i : I) (B : Finset I) (hi : i ∉ B) :
-    flip x (insert i B) = flip (flip x B) {i} := by
-  funext j
-  by_cases hji : j = i
-  · subst j
-    simp [flip, hi]
-  · simp [flip, hji]
-
 theorem flip_prod_same (x : J × I → Bool) (j : J) (i : I) :
     (fun a => flip x {(j, i)} (j, a)) = flip (fun a => x (j, a)) {i} := by
   funext a
@@ -606,11 +554,6 @@ section Finite
 
 variable [Fintype I]
 
-theorem flip_differences (x y : I → Bool) :
-    flip x (Finset.univ.filter fun i => x i ≠ y i) = y := by
-  funext i
-  cases hx : x i <;> cases hy : y i <;> simp [flip, hx, hy]
-
 theorem sensitivityAt_le_card (f : (I → Bool) → Bool) (x : I → Bool) :
     sensitivityAt f x ≤ Fintype.card I :=
   Finset.card_le_card (Finset.filter_subset _ _)
@@ -621,28 +564,6 @@ theorem sensitivityAt_le_sensitivity (f : (I → Bool) → Bool) (x : I → Bool
 
 theorem sensitivity_le (f : (I → Bool) → Bool) {n : ℕ}
     (h : ∀ x, sensitivityAt f x ≤ n) : sensitivity f ≤ n :=
-  Finset.sup_le fun x _ => h x
-
-theorem sensitivityAt_eq_zero_iff (f : (I → Bool) → Bool) (x : I → Bool) :
-    sensitivityAt f x = 0 ↔ ∀ i, f (flip x {i}) = f x := by
-  simp [sensitivityAt, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-
-theorem sensitivityAt_pos (f : (I → Bool) → Bool) (x : I → Bool) (i : I)
-    (hi : f (flip x {i}) ≠ f x) : 0 < sensitivityAt f x :=
-  Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
-
-theorem exists_sensitivityAt_eq (f : (I → Bool) → Bool) :
-    ∃ x, sensitivityAt f x = sensitivity f := by
-  obtain ⟨x, _, hx⟩ := Finset.exists_mem_eq_sup
-    (Finset.univ : Finset (I → Bool)) (by simp) (sensitivityAt f)
-  exact ⟨x, hx.symm⟩
-
-theorem blockSensitivityAt_le_blockSensitivity (f : (I → Bool) → Bool) (x : I → Bool) :
-    blockSensitivityAt f x ≤ blockSensitivity f :=
-  Finset.le_sup (Finset.mem_univ x)
-
-theorem blockSensitivity_le (f : (I → Bool) → Bool) {n : ℕ}
-    (h : ∀ x, blockSensitivityAt f x ≤ n) : blockSensitivity f ≤ n :=
   Finset.sup_le fun x _ => h x
 
 theorem le_blockSensitivityAt (f : (I → Bool) → Bool) (x : I → Bool)
@@ -709,24 +630,6 @@ theorem le_blockSensitivityAt_of_family [Fintype K]
       obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hB
       exact ⟨hne k, hb k⟩)
   simpa only [Finset.card_image_of_injective _ hinj, Finset.card_univ] using hcard
-
-theorem eq_of_singleton_invariant (f : (I → Bool) → Bool)
-    (h : ∀ x i, f (flip x {i}) = f x) (x y : I → Bool) : f x = f y := by
-  have hflip (B : Finset I) : f (flip x B) = f x := by
-    induction B using Finset.induction with
-    | empty => simp
-    | @insert i B hi ih => rw [flip_insert x i B hi, h, ih]
-  rw [← flip_differences x y, hflip]
-
-theorem sensitivity_pos_of_nonconstant (f : (I → Bool) → Bool)
-    (h : ∃ x y, f x ≠ f y) : 0 < sensitivity f := by
-  by_contra hn
-  have hz : sensitivity f = 0 := Nat.eq_zero_of_not_pos hn
-  have hi (x : I → Bool) (i : I) : f (flip x {i}) = f x := by
-    apply (sensitivityAt_eq_zero_iff f x).mp _ i
-    exact Nat.eq_zero_of_le_zero ((sensitivityAt_le_sensitivity f x).trans_eq hz)
-  obtain ⟨x, y, hxy⟩ := h
-  exact hxy (eq_of_singleton_invariant f hi x y)
 
 end Finite
 end Paper320
@@ -872,10 +775,6 @@ theorem initialFamily_joint (d M : ℕ) (b : Bool) :
         exact ballPredicate_no_joint_one blockCenter hrad x i hx' hflip
   rw [he]
   simp
-
-theorem nearestDistance_blockCenter_zero (M L : ℕ) [NeZero M] :
-    nearestDistance (blockCenter (M := M) (L := L)) (fun _ => false) = L := by
-  simp [nearestDistance, hammingDist_zero_blockCenter]
 
 end Paper320
 
@@ -1047,10 +946,6 @@ theorem recursiveFamily_zero {k r h : ℕ} {I : Type} (T : Tournament k)
     change F (Fin.last h) (fun _ => false) = true at ht
     simp [hz] at ht
 
-theorem recursive_coordinates_card {k r : ℕ} {I : Type} [Fintype I] :
-    Fintype.card ((Fin k × Fin r) × I) = k * r * Fintype.card I := by
-  simp
-
 end Paper320
 
 end
@@ -1090,10 +985,6 @@ def rowLift {k r : ℕ} {I : Type} (i : Fin k) (B : Finset I) :
     exact ⟨rfl, (Finset.mem_product.mp hb).2⟩
   · rintro ⟨rfl, ha⟩
     exact ⟨(c, a), Finset.mem_product.mpr ⟨Finset.mem_univ _, ha⟩, rfl⟩
-
-theorem rowLift_card {k r : ℕ} {I : Type} (i : Fin k) (B : Finset I) :
-    (rowLift (r := r) i B).card = r * B.card := by
-  simp [rowLift]
 
 theorem rowLift_nonempty {k r : ℕ} {I : Type} (i : Fin k) (B : Finset I)
     (hr : 0 < r) (hB : B.Nonempty) : (rowLift (r := r) i B).Nonempty := by
@@ -2230,18 +2121,6 @@ theorem tower_block_index_card {k : ℕ} {K : Type} [Fintype K] (n : ℕ) :
     simp only [Fintype.card_prod, Fintype.card_fin, ih, pow_succ]
     ring
 
-theorem towerBlocks_card {k r : ℕ} {I K : Type} (blocks : K → Finset I)
-    (L : ℕ) (hL : ∀ b, (blocks b).card = L) (n : ℕ) (b : TowerBlockIndex k K n) :
-    (towerBlocks (r := r) blocks n b).card = r ^ n * L := by
-  induction n with
-  | zero =>
-    change (blocks b).card = r ^ 0 * L
-    simpa only [pow_zero, one_mul] using hL b
-  | succ n ih =>
-    change (rowLift b.1 (towerBlocks blocks n b.2)).card = _
-    rw [rowLift_card, ih]
-    ring
-
 theorem towerBlocks_nonempty {k r : ℕ} {I K : Type} (blocks : K → Finset I)
     (hr : 0 < r) (hne : ∀ b, (blocks b).Nonempty) (n : ℕ) (b : TowerBlockIndex k K n) :
     (towerBlocks (r := r) blocks n b).Nonempty := by
@@ -2330,36 +2209,6 @@ open scoped Classical
 
 namespace Paper320
 
-def rowChildren {k r : ℕ} (T : Tournament k) (label : Fin k → Fin k → Fin r)
-    (i : Fin k) : Finset (Fin k × Fin r) :=
-  Finset.univ.image (fun c => (i, c)) ∪
-    (Finset.univ.filter (T.Adj i)).image (fun j => (j, label i j))
-
-theorem rowChildren_disjoint {k r : ℕ} (T : Tournament k)
-    (label : Fin k → Fin k → Fin r) (i : Fin k) :
-    Disjoint (Finset.univ.image fun c => (i, c))
-      ((Finset.univ.filter (T.Adj i)).image fun j => (j, label i j)) := by
-  apply Finset.disjoint_left.mpr
-  intro p hp hq
-  obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hp
-  obtain ⟨j, hj, he⟩ := Finset.mem_image.mp hq
-  have hji : j = i := congrArg Prod.fst he
-  exact T.loopless i (hji ▸ (Finset.mem_filter.mp hj).2)
-
-theorem rowChildren_card {k r : ℕ} (T : Tournament k)
-    (label : Fin k → Fin k → Fin r) (i : Fin k) :
-    (rowChildren T label i).card = r + (Finset.univ.filter (T.Adj i)).card := by
-  rw [rowChildren, Finset.card_union_of_disjoint (rowChildren_disjoint T label i)]
-  rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.snd h)]
-  rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.fst h)]
-  simp
-
-theorem regular_rowChildren_card {M r : ℕ} (T : RegularTournament M)
-    (label : Fin (2 * M ^ 2 + 1) → Fin (2 * M ^ 2 + 1) → Fin r)
-    (i : Fin (2 * M ^ 2 + 1)) :
-    (rowChildren T.toTournament label i).card = r + M ^ 2 := by
-  rw [rowChildren_card, T.outdegree]
-
 end Paper320
 
 end
@@ -2431,17 +2280,6 @@ theorem tower_four_recurrences {M r : ℕ} {I : Type} [Fintype I]
   have hcount : D - (n + 1) + 1 = D - n := by omega
   rw [hcount] at H
   exact H
-
-theorem towerBlocks_family_card {k r : ℕ} {I K : Type} [Fintype K]
-    (blocks : K → Finset I) (hr : 0 < r) (hne : ∀ b, (blocks b).Nonempty)
-    (hd : Pairwise fun a b => Disjoint (blocks a) (blocks b)) (n : ℕ) :
-    (Finset.univ.image (towerBlocks (k := k) (r := r) blocks n)).card = k ^ n * Fintype.card K := by
-  have hinj : Function.Injective (towerBlocks (k := k) (r := r) blocks n) := by
-    intro a b hab
-    by_contra hneab
-    obtain ⟨i, hi⟩ := towerBlocks_nonempty blocks hr hne n a
-    exact Finset.disjoint_left.mp (towerBlocks_pairwise blocks hd n hneab) hi (by simpa [← hab] using hi)
-  rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, tower_block_index_card]
 
 end Paper320
 
@@ -2758,21 +2596,6 @@ theorem sensitivityAt_compose (f : (I → Bool) → Bool) (g : (J → Bool) → 
   · simp [hi]
   · simp [hi]
 
-theorem sensitivity_compose_le (f : (I → Bool) → Bool) (g : (J → Bool) → Bool) :
-    sensitivity (compose f g) ≤ sensitivity f * sensitivity g := by
-  apply sensitivity_le
-  intro x
-  rw [sensitivityAt_compose]
-  calc
-    _ ≤ ∑ i ∈ Finset.univ.filter (fun i =>
-        f (flip (fun k => g (fun a => x (k, a))) {i}) ≠
-          f (fun k => g (fun a => x (k, a)))), sensitivity g :=
-      Finset.sum_le_sum fun i _ => sensitivityAt_le_sensitivity g _
-    _ = sensitivityAt f (fun k => g (fun a => x (k, a))) * sensitivity g := by
-      simp [sensitivityAt]
-    _ ≤ sensitivity f * sensitivity g :=
-      Nat.mul_le_mul_right _ (sensitivityAt_le_sensitivity f _)
-
 theorem blockSensitivityAt_compose_zero_le (f : (I → Bool) → Bool)
     (g : (J → Bool) → Bool) (hg : g (fun _ => false) = false) :
     blockSensitivityAt f (fun _ => false) * blockSensitivityAt g (fun _ => false) ≤
@@ -3002,19 +2825,6 @@ theorem blockSensitivityAt_reindex (e : I ≃ J) (f : (I → Bool) → Bool)
   · have h := blockSensitivityAt_le_reindex e.symm (reindex e f) (fun i => x (e i))
     simpa only [Equiv.apply_symm_apply, reindex_symm] using h
   · exact blockSensitivityAt_le_reindex e f x
-
-theorem blockSensitivity_reindex (e : I ≃ J) (f : (I → Bool) → Bool) :
-    blockSensitivity (reindex e f) = blockSensitivity f := by
-  apply Nat.le_antisymm
-  · apply blockSensitivity_le
-    intro x
-    rw [blockSensitivityAt_reindex]
-    exact blockSensitivityAt_le_blockSensitivity f _
-  · apply blockSensitivity_le
-    intro x
-    have h := blockSensitivityAt_le_blockSensitivity (reindex e f) (fun j => x (e.symm j))
-    rw [blockSensitivityAt_reindex] at h
-    simpa only [Equiv.symm_apply_apply] using h
 
 end Finite
 end Paper320
@@ -3440,37 +3250,6 @@ theorem labeling_power_bound {M r : ℕ} (hM : 3 ≤ M) (hMr : M ≤ r^2) :
       (pow_pos hr 104)
     _ = r^104*M^20 := Nat.mul_comm _ _
 
-theorem labeling_union_bound_real {M r : ℕ} (hM : 3 ≤ M) (hMr : M ≤ r^2) :
-    (((2*M^2+1)^16 : ℕ) : ℝ) / (r : ℝ)^104 ≤ 3^16 / (M : ℝ)^20 ∧
-      3^16 / (M : ℝ)^20 < 1 := by
-  have hMp : (0 : ℝ) < M := by exact_mod_cast (show 0 < M by omega)
-  have hrp : (0 : ℝ) < r := by
-    have hr : 0 < r := (Nat.pow_pos_iff.mp
-      (lt_of_lt_of_le (show 0 < M by omega) hMr)).resolve_right (by omega)
-    exact_mod_cast hr
-  constructor
-  · apply (div_le_div_iff₀ (pow_pos hrp 104) (pow_pos hMp 20)).mpr
-    exact_mod_cast labeling_union_bound_numerator hM hMr
-  · apply (div_lt_one (pow_pos hMp 20)).mpr
-    exact_mod_cast labeling_union_bound_constant hM
-
-theorem labeling_sqrt_expression {M : ℕ} (hM : 0 < M) :
-    (3*(M : ℝ)^2)^16 / (Real.sqrt M)^104 = 3^16 / (M : ℝ)^20 := by
-  have hp : (0 : ℝ) < M := by exact_mod_cast hM
-  have hd : (Real.sqrt M)^104 = (M : ℝ)^52 := by
-    rw [show 104 = 2*52 from rfl, pow_mul, Real.sq_sqrt hp.le]
-  rw [hd, div_eq_div_iff (pow_ne_zero _ hp.ne') (pow_ne_zero _ hp.ne'),
-    mul_pow, ← pow_mul, mul_assoc, ← pow_add]
-
-theorem labeling_source_estimate {M : ℕ} (hM : 3 ≤ M) :
-    (((2*M^2+1)^16 : ℕ) : ℝ) / (Nat.ceil (Real.sqrt M) : ℝ)^104 ≤
-        (3*(M : ℝ)^2)^16 / (Real.sqrt M)^104 ∧
-      (3*(M : ℝ)^2)^16 / (Real.sqrt M)^104 = 3^16 / (M : ℝ)^20 ∧
-      3^16 / (M : ℝ)^20 < 1 := by
-  have h := labeling_union_bound_real hM (le_ceil_sqrt_sq M)
-  have he := labeling_sqrt_expression (show 0 < M by omega)
-  exact ⟨he.symm ▸ h.1, he, h.2⟩
-
 end Paper320
 
 end OAI
@@ -3590,16 +3369,6 @@ theorem regular_goodLabeling_exists {M : ℕ} (hM : 3 ≤ M) :
 
 namespace GoodLabeling
 
-theorem good_on_subset {k r : ℕ} {T : Tournament k} (A : GoodLabeling T r)
-    (I : Finset (Fin k)) (hI : I.card = 16) (m : I → Fin r) :
-    ∃ i ∈ I, ∃ j, ∃ hj : j ∈ I,
-      T.Adj i j ∧ A.label i j ≠ m ⟨j,hj⟩ := by
-  obtain ⟨j,hj⟩ := Finset.card_pos.mp (show 0 < I.card by omega)
-  let m' : Fin k → Fin r := fun i => if hi : i ∈ I then m ⟨i,hi⟩ else m ⟨j,hj⟩
-  obtain ⟨a,ha,b,hb,hab,hne⟩ := A.good I hI m'
-  refine ⟨a,ha,b,hb,hab,?_⟩
-  simpa only [m', dif_pos hb] using hne
-
 end GoodLabeling
 end Paper320
 
@@ -3656,26 +3425,6 @@ theorem parameter_epsilon_budget {d M : ℕ} (hd : 1 ≤ d) (hM : 9 ^ (d + 1) �
       field_simp
       nlinarith [Real.sq_sqrt hpos.le]
 
-theorem parameter_epsilon_le {d M : ℕ} (hd : 1 ≤ d) (hM : 9 ^ (d + 1) ≤ M) :
-    ((max (Nat.ceil (Real.sqrt (M : ℝ))) 16 : ℕ) : ℝ) / M ≤ 2 / 3 ^ (d + 1) := by
-  exact (le_div_iff₀ (by positivity)).2 (parameter_epsilon_budget hd hM)
-
-theorem parameter_epsilon_sqrt {d M : ℕ} (hd : 1 ≤ d) (hM : 9 ^ (d + 1) ≤ M) :
-    ((max (Nat.ceil (Real.sqrt (M : ℝ))) 16 : ℕ) : ℝ) / M ≤
-      2 / Real.sqrt (M : ℝ) ∧
-      2 / Real.sqrt (M : ℝ) ≤ 2 / (3 : ℝ) ^ (d + 1) := by
-  have h81 := parameter_ge_eighty_one hd hM
-  have hpos : (0 : ℝ) < M := by exact_mod_cast (show 0 < M by omega)
-  have hspos := Real.sqrt_pos.mpr hpos
-  constructor
-  · calc
-      _ ≤ (2 * Real.sqrt (M : ℝ)) / M :=
-        div_le_div_of_nonneg_right (ceil_sqrt_max_le_two_sqrt h81) hpos.le
-      _ = 2 / Real.sqrt (M : ℝ) := by
-        field_simp
-        nlinarith [Real.sq_sqrt hpos.le]
-  · exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (parameter_sqrt_lower hM)
-
 end Paper320
 
 end OAI
@@ -3710,88 +3459,7 @@ def iterateCompose {I : Type} (f : (I → Bool) → Bool) :
   | 0 => fun x => x ()
   | m + 1 => compose f (iterateCompose f m)
 
-theorem iterateCompose_one {I : Type} (f : (I → Bool) → Bool)
-    (x : IterateCoord I 1 → Bool) :
-    iterateCompose f 1 x = f (fun i => x (i, ())) := rfl
-
-theorem iterateCompose_zero {I : Type} (f : (I → Bool) → Bool)
-    (hf : f (fun _ => false) = false) (m : ℕ) :
-    iterateCompose f m (fun _ => false) = false := by
-  induction m with
-  | zero => rfl
-  | succ m ih => exact (compose_zero f (iterateCompose f m) ih).trans hf
-
 variable {I : Type} [Fintype I]
-
-theorem iterateCoord_card (m : ℕ) :
-    Fintype.card (IterateCoord I m) = Fintype.card I ^ m := by
-  induction m with
-  | zero => exact Fintype.card_unique
-  | succ m ih =>
-    change Fintype.card (I × IterateCoord I m) = _
-    rw [Fintype.card_prod, ih, pow_succ, Nat.mul_comm]
-
-theorem sensitivity_iterateCompose_le (f : (I → Bool) → Bool) (m : ℕ) :
-    sensitivity (iterateCompose f m) ≤ sensitivity f ^ m := by
-  induction m with
-  | zero =>
-    apply sensitivity_le
-    intro x
-    exact (sensitivityAt_le_card (iterateCompose f 0) x).trans_eq (iterateCoord_card 0)
-  | succ m ih =>
-    change sensitivity (compose f (iterateCompose f m)) ≤ _
-    calc
-      _ ≤ sensitivity f * sensitivity (iterateCompose f m) := sensitivity_compose_le _ _
-      _ ≤ sensitivity f * sensitivity f ^ m := Nat.mul_le_mul_left _ ih
-      _ = sensitivity f ^ (m + 1) := by rw [pow_succ, Nat.mul_comm]
-
-theorem blockSensitivityAt_iterateCompose_zero (f : (I → Bool) → Bool)
-    (hf : f (fun _ => false) = false) (m : ℕ) :
-    blockSensitivityAt f (fun _ => false) ^ m ≤
-      blockSensitivityAt (iterateCompose f m) (fun _ => false) := by
-  induction m with
-  | zero =>
-    have h := le_blockSensitivityAt (iterateCompose f 0) (fun _ => false)
-      ({{()}} : Finset (Finset Unit))
-      (by
-        intro A hA B hB hne
-        exact (hne ((Finset.mem_singleton.mp hA).trans (Finset.mem_singleton.mp hB).symm)).elim)
-      (by
-        intro B hB
-        have hB' : B = {()} := Finset.mem_singleton.mp hB
-        subst B
-        exact ⟨Finset.singleton_nonempty _, by simp [iterateCompose, flip]⟩)
-    simpa only [Finset.card_singleton, pow_zero] using h
-  | succ m ih =>
-    change _ ≤ blockSensitivityAt (compose f (iterateCompose f m)) (fun _ => false)
-    calc
-      _ = blockSensitivityAt f (fun _ => false) *
-          blockSensitivityAt f (fun _ => false) ^ m := by rw [pow_succ, Nat.mul_comm]
-      _ ≤ blockSensitivityAt f (fun _ => false) *
-          blockSensitivityAt (iterateCompose f m) (fun _ => false) := Nat.mul_le_mul_left _ ih
-      _ ≤ _ := blockSensitivityAt_compose_zero_le f (iterateCompose f m)
-        (iterateCompose_zero f hf m)
-
-def iterateFin (f : (I → Bool) → Bool) (m : ℕ) :
-    (Fin (Fintype.card I ^ m) → Bool) → Bool :=
-  reindex (Fintype.equivFinOfCardEq (iterateCoord_card (I := I) m)) (iterateCompose f m)
-
-theorem iterateFin_zero (f : (I → Bool) → Bool)
-    (hf : f (fun _ => false) = false) (m : ℕ) :
-    iterateFin f m (fun _ => false) = false :=
-  iterateCompose_zero f hf m
-
-theorem sensitivity_iterateFin_le (f : (I → Bool) → Bool) (m : ℕ) :
-    sensitivity (iterateFin f m) ≤ sensitivity f ^ m := by
-  rw [iterateFin, sensitivity_reindex]
-  exact sensitivity_iterateCompose_le f m
-
-theorem blockSensitivityAt_iterateFin_zero (f : (I → Bool) → Bool)
-    (hf : f (fun _ => false) = false) (m : ℕ) :
-    blockSensitivityAt f (fun _ => false) ^ m ≤
-      blockSensitivityAt (iterateFin f m) (fun _ => false) := by
-  rw [iterateFin, blockSensitivityAt_reindex]
-  exact blockSensitivityAt_iterateCompose_zero f hf m
 
 theorem nonconstant_of_blockSensitivityAt_pos (f : (I → Bool) → Bool) (x : I → Bool)
     (h : 0 < blockSensitivityAt f x) : ∃ y z, f y ≠ f z := by
@@ -3799,13 +3467,6 @@ theorem nonconstant_of_blockSensitivityAt_pos (f : (I → Bool) → Bool) (x : I
   have hn : blocks.Nonempty := Finset.card_pos.mp (hc.symm ▸ h)
   obtain ⟨B, hB⟩ := hn
   exact ⟨flip x B, x, (hb B hB).2⟩
-
-theorem iterateFin_nonconstant (f : (I → Bool) → Bool)
-    (hf : f (fun _ => false) = false)
-    (h : 0 < blockSensitivityAt f (fun _ => false)) (m : ℕ) :
-    ∃ x y, iterateFin f m x ≠ iterateFin f m y := by
-  exact nonconstant_of_blockSensitivityAt_pos _ _
-    ((pow_pos h m).trans_le (blockSensitivityAt_iterateFin_zero f hf m))
 
 end Paper320
 
@@ -3894,62 +3555,6 @@ theorem seed_ratio_lower (d : ℕ) {M : ℝ} (hM : 0 < M) :
     apply (le_div_iff₀ (pow_pos hM 2)).mpr
     linarith
   exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (by norm_num) hk d) (by positivity)
-
-theorem ratio_of_bounds {I : Type} [Fintype I] (f : (I → Bool) → Bool)
-    (s b : ℝ) (hpos : 0 < (sensitivity f : ℝ))
-    (hs : (sensitivity f : ℝ) ≤ s) (hb : b ≤ (blockSensitivityAt f (fun _ => false) : ℝ))
-    (hb0 : 0 ≤ b) :
-    b / s ^ 2 ≤ (blockSensitivity f : ℝ) / (sensitivity f : ℝ) ^ 2 := by
-  have hsp : 0 < s := lt_of_lt_of_le hpos hs
-  apply (le_div_iff₀ (pow_pos hpos 2)).mpr
-  calc
-    _ ≤ (b / s ^ 2) * s ^ 2 :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hpos.le hs 2) (div_nonneg hb0 (sq_nonneg s))
-    _ = b := div_mul_cancel₀ _ (ne_of_gt (pow_pos hsp 2))
-    _ ≤ (blockSensitivityAt f (fun _ => false) : ℝ) := hb
-    _ ≤ (blockSensitivity f : ℝ) := by
-      exact_mod_cast blockSensitivityAt_le_blockSensitivity f (fun _ => false)
-
-theorem quantitative_ratio_of_bounds {I : Type} [Fintype I]
-    (f : (I → Bool) → Bool) (d M : ℕ) (hM : 0 < M)
-    (hnc : ∃ x y, f x ≠ f y)
-    (hs : sensitivity f ≤ 2 * (d + 2) * M ^ (d + 1))
-    (hb : M ^ 2 * (2 * M ^ 2 + 1) ^ d ≤ blockSensitivityAt f (fun _ => false)) :
-    (2 : ℝ) ^ d / (4 * ((d : ℝ) + 2) ^ 2) ≤
-      (blockSensitivity f : ℝ) / (sensitivity f : ℝ) ^ 2 := by
-  have hMr : 0 < (M : ℝ) := by exact_mod_cast hM
-  apply (seed_ratio_lower d hMr).trans
-  apply ratio_of_bounds
-  · exact_mod_cast sensitivity_pos_of_nonconstant f hnc
-  · exact_mod_cast hs
-  · exact_mod_cast hb
-  · positivity
-
-theorem depth_nine_ratio :
-    (2 : ℝ) ^ 9 / (4 * ((9 : ℝ) + 2) ^ 2) = 128 / 121 := by norm_num
-
-theorem depth_nine_ratio_gt_one : (1 : ℝ) < 128 / 121 := by norm_num
-
-theorem depth_nine_seed_ratio {M : ℝ} (hM : 0 < M) :
-    (128 : ℝ) / 121 ≤ M ^ 2 * (2 * M ^ 2 + 1) ^ 9 / (22 * M ^ 10) ^ 2 := by
-  have h := seed_ratio_lower 9 hM
-  norm_num at h ⊢
-  exact h
-
-theorem depth_nine_seed_gap (M : ℕ) (hM : 0 < M) :
-    1 < 22 * M ^ 10 ∧ (22 * M ^ 10) ^ 2 < M ^ 2 * (2 * M ^ 2 + 1) ^ 9 := by
-  constructor
-  · have hp := pow_pos hM 10
-    omega
-  · have hp := pow_pos hM 20
-    have hmono : M ^ 2 * (2 * M ^ 2) ^ 9 ≤ M ^ 2 * (2 * M ^ 2 + 1) ^ 9 := by
-      gcongr
-      omega
-    calc
-      _ = 484 * M ^ 20 := by ring
-      _ < 512 * M ^ 20 := by omega
-      _ = M ^ 2 * (2 * M ^ 2) ^ 9 := by ring
-      _ ≤ _ := hmono
 
 theorem quantitative_ratio_tendsto :
     Tendsto (fun d : ℕ => (2 : ℝ) ^ d / (4 * ((d : ℝ) + 2) ^ 2)) atTop atTop := by

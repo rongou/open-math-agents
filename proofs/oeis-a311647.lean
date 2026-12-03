@@ -358,78 +358,17 @@ def rulesOK (t : Fin 10) : Bool :=
 /-- The side certificates and the edge tables. The kernel decisions are definitions, which the
 elaborator checks one after another, and the large ones come in pieces (one per potential or class):
 as theorems they run in parallel and their memory adds up. -/
-def tables_ok_dec : PLift (sidesOK = true ∧ dlOK = true) := ⟨by
-  decide +kernel⟩
+theorem tables_ok : sidesOK = true ∧ dlOK = true := (by decide +kernel : sidesOK = true ∧ dlOK = true)
 
-theorem tables_ok : sidesOK = true ∧ dlOK = true := tables_ok_dec.down
+def farsOK_dec (k : Fin 10) : PLift (farsOK k = true) := ⟨by
+  fin_cases k <;> decide +kernel⟩
 
-def farsOK0_dec : PLift (farsOK 0 = true) := ⟨by
-  decide +kernel⟩
+theorem farsOK_all (k : Fin 10) : farsOK k = true := (farsOK_dec k).down
 
-def farsOK1_dec : PLift (farsOK 1 = true) := ⟨by
-  decide +kernel⟩
+def rulesOK_dec (k : Fin 10) : PLift (rulesOK k = true) := ⟨by
+  fin_cases k <;> decide +kernel⟩
 
-def farsOK2_dec : PLift (farsOK 2 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK3_dec : PLift (farsOK 3 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK4_dec : PLift (farsOK 4 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK5_dec : PLift (farsOK 5 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK6_dec : PLift (farsOK 6 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK7_dec : PLift (farsOK 7 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK8_dec : PLift (farsOK 8 = true) := ⟨by
-  decide +kernel⟩
-
-def farsOK9_dec : PLift (farsOK 9 = true) := ⟨by
-  decide +kernel⟩
-
-theorem farsOK_all (k : Fin 10) : farsOK k = true := by
-  fin_cases k
-  exacts [farsOK0_dec.down, farsOK1_dec.down, farsOK2_dec.down, farsOK3_dec.down, farsOK4_dec.down, farsOK5_dec.down, farsOK6_dec.down, farsOK7_dec.down, farsOK8_dec.down, farsOK9_dec.down]
-
-def rulesOK0_dec : PLift (rulesOK 0 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK1_dec : PLift (rulesOK 1 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK2_dec : PLift (rulesOK 2 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK3_dec : PLift (rulesOK 3 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK4_dec : PLift (rulesOK 4 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK5_dec : PLift (rulesOK 5 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK6_dec : PLift (rulesOK 6 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK7_dec : PLift (rulesOK 7 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK8_dec : PLift (rulesOK 8 = true) := ⟨by
-  decide +kernel⟩
-
-def rulesOK9_dec : PLift (rulesOK 9 = true) := ⟨by
-  decide +kernel⟩
-
-theorem rulesOK_all (k : Fin 10) : rulesOK k = true := by
-  fin_cases k
-  exacts [rulesOK0_dec.down, rulesOK1_dec.down, rulesOK2_dec.down, rulesOK3_dec.down, rulesOK4_dec.down, rulesOK5_dec.down, rulesOK6_dec.down, rulesOK7_dec.down, rulesOK8_dec.down, rulesOK9_dec.down]
+theorem rulesOK_all (k : Fin 10) : rulesOK k = true := (rulesOK_dec k).down
 
 theorem far_ok (s : Fin 12) (t j : Fin 10) (hrep : repB s t = true) (hjt : j ≠ t) (hjn : ∀ k, j ≠ nb t k) :
     farXY t j = true ∧ farC s t j = true := by
@@ -686,15 +625,7 @@ theorem far_step (s : Fin 12) (t : Fin 10) (x y : ℤ) (h : F (x, y, s) = pot (x
     simp only [pot] at e1
     exact (dvd_contra x y _ _ _ _ ha hb hcc (by simp only [dA, dB, dC]; linear_combination e1)).elim
 
-theorem far_step' (v : V) (t : Fin 10) (h : F v = pot v t) (hF : R0c v.2.2 < F v) (hrep : repB v.2.2 t = true) :
-    ∃ w, G.Adj v w ∧ F w + 1 = F v := by
-  obtain ⟨x, y, s⟩ := v
-  exact far_step s t x y h hF hrep
-
-def rep_all_dec : PLift ((∀ s t, repB s t = true) ∧ ∀ s, repC s = true) := ⟨by
-  decide +kernel⟩
-
-theorem rep_all : (∀ s t, repB s t = true) ∧ ∀ s, repC s = true := rep_all_dec.down
+theorem rep_all : (∀ s t, repB s t = true) ∧ ∀ s, repC s = true := (by decide +kernel : (∀ s t, repB s t = true) ∧ ∀ s, repC s = true)
 
 theorem far_desc (v : V) (hF : R0c v.2.2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
   obtain ⟨x, y, s⟩ := v
@@ -817,15 +748,10 @@ def OokB (o : V × ℤ) : Bool :=
 /-- The check of entry k of O, one definition per entry. -/
 def Ook (k : ℕ) : Bool := OokB (O.getD k ((0, 0, 0), 0))
 
-def Ook0_dec : PLift (Ook 0 = true) := ⟨by
-  decide +kernel⟩
+def Ook_dec (k : Fin 2) : PLift (Ook k = true) := ⟨by
+  fin_cases k <;> decide +kernel⟩
 
-def Ook1_dec : PLift (Ook 1 = true) := ⟨by
-  decide +kernel⟩
-
-theorem Ook_all (k : Fin 2) : Ook k = true := by
-  fin_cases k
-  exacts [Ook0_dec.down, Ook1_dec.down]
+theorem Ook_all (k : Fin 2) : Ook k = true := (Ook_dec k).down
 
 theorem O_len : O.length = 2 := by
   decide +kernel
@@ -891,10 +817,7 @@ theorem fv_nonneg (v : V) : 0 ≤ fv v := by
   rw [fv_of v hv]
   exact F_nonneg v
 
-def R0c_ge_dec : PLift (∀ s, 3 ≤ R0c s) := ⟨by
-  decide +kernel⟩
-
-theorem R0c_ge : ∀ s, 3 ≤ R0c s := R0c_ge_dec.down
+theorem R0c_ge : ∀ s, 3 ≤ R0c s := (by decide +kernel : ∀ s, 3 ≤ R0c s)
 
 /-- The near check computes the potentials as differences of natural numbers: at the cell (a, b) of
 the near box of class s, pot = potP - potQ. -/
@@ -914,10 +837,7 @@ def pqOK : Bool :=
   (List.finRange 10).all fun i => decide ((apN i : ℤ) - amN i = Ac i ∧ (bpN i : ℤ) - bmN i = Bc i) &&
     (List.finRange 12).all fun s => decide ((kpN s i : ℤ) - kmN s i = Cc s i - Ac i * BXn s - Bc i * BYn s)
 
-def pq_ok_dec : PLift (pqOK = true) := ⟨by
-  decide +kernel⟩
-
-theorem pq_ok : pqOK = true := pq_ok_dec.down
+theorem pq_ok : pqOK = true := (by decide +kernel : pqOK = true)
 
 def potP (s : Fin 12) (a b : ℕ) (i : Fin 10) : ℕ :=
   Nat.add (Nat.add (Nat.mul (apN i) a) (Nat.mul (bpN i) b)) (kpN s i)
@@ -1033,45 +953,10 @@ def nearOK (s : Fin 12) : Bool :=
       (Nat.blt (nearE s a b) 50 && Nat.beq (srcv (nearE s a b)) s.val &&
         decide (fvNn s a b (nearE s a b) + 1 = fvN s a b))
 
-def nearOK0_dec : PLift (nearOK 0 = true) := ⟨by
-  decide +kernel⟩
+def nearOK_dec (k : Fin 12) : PLift (nearOK k = true) := ⟨by
+  fin_cases k <;> decide +kernel⟩
 
-def nearOK1_dec : PLift (nearOK 1 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK2_dec : PLift (nearOK 2 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK3_dec : PLift (nearOK 3 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK4_dec : PLift (nearOK 4 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK5_dec : PLift (nearOK 5 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK6_dec : PLift (nearOK 6 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK7_dec : PLift (nearOK 7 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK8_dec : PLift (nearOK 8 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK9_dec : PLift (nearOK 9 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK10_dec : PLift (nearOK 10 = true) := ⟨by
-  decide +kernel⟩
-
-def nearOK11_dec : PLift (nearOK 11 = true) := ⟨by
-  decide +kernel⟩
-
-theorem nearOK_all (k : Fin 12) : nearOK k = true := by
-  fin_cases k
-  exacts [nearOK0_dec.down, nearOK1_dec.down, nearOK2_dec.down, nearOK3_dec.down, nearOK4_dec.down, nearOK5_dec.down, nearOK6_dec.down, nearOK7_dec.down, nearOK8_dec.down, nearOK9_dec.down, nearOK10_dec.down, nearOK11_dec.down]
+theorem nearOK_all (k : Fin 12) : nearOK k = true := (nearOK_dec k).down
 
 /-- Every vertex of a checked class s with F at most R0c s, other than v0, has a neighbor where fv is
 one less. -/
@@ -1184,10 +1069,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (fv v).toNat := by
     show (fv w).toNat + 1 = (fv v).toNat
     omega
 
-/-- Off the list O the graph distance from v0 is the largest potential. -/
-theorem dist_eq_F (v : V) (hv : ∀ o ∈ O, o.1 ≠ v) : G.dist v0 v = (F v).toNat := by
-  rw [dist_eq v, fv_of v hv]
-
 /-- From n = 3 on, the coordination sequence counts the level set F = n. -/
 theorem a_eq_F (n : ℕ) (hn : 3 ≤ n) : a n = Set.ncard {v : V | (F v).toNat = n} := by
   unfold a
@@ -1263,45 +1144,10 @@ def smallT (s : Fin 12) (n : ℕ) : ℕ := tgetN 1199331116638795858177 2 (Nat.a
 def smallOK (s : Fin 12) : Bool :=
   (List.range 3).all fun n => decide (((boxS s).filter fun v => (fv v).toNat = n).card = smallT s n)
 
-def smallOK0_dec : PLift (smallOK 0 = true) := ⟨by
-  decide +kernel⟩
+def smallOK_dec (k : Fin 12) : PLift (smallOK k = true) := ⟨by
+  fin_cases k <;> decide +kernel⟩
 
-def smallOK1_dec : PLift (smallOK 1 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK2_dec : PLift (smallOK 2 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK3_dec : PLift (smallOK 3 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK4_dec : PLift (smallOK 4 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK5_dec : PLift (smallOK 5 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK6_dec : PLift (smallOK 6 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK7_dec : PLift (smallOK 7 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK8_dec : PLift (smallOK 8 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK9_dec : PLift (smallOK 9 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK10_dec : PLift (smallOK 10 = true) := ⟨by
-  decide +kernel⟩
-
-def smallOK11_dec : PLift (smallOK 11 = true) := ⟨by
-  decide +kernel⟩
-
-theorem smallOK_all (k : Fin 12) : smallOK k = true := by
-  fin_cases k
-  exacts [smallOK0_dec.down, smallOK1_dec.down, smallOK2_dec.down, smallOK3_dec.down, smallOK4_dec.down, smallOK5_dec.down, smallOK6_dec.down, smallOK7_dec.down, smallOK8_dec.down, smallOK9_dec.down, smallOK10_dec.down, smallOK11_dec.down]
+theorem smallOK_all (k : Fin 12) : smallOK k = true := (smallOK_dec k).down
 
 /-- The coordination sequence below n = 3. -/
 theorem small_vals : (List.range 3).map a = [1, 4, 8] := by
@@ -1449,20 +1295,14 @@ def beN (k : ℕ) : ℤ := (beV k : ℤ) - 1
 
 def be (i : Fin 10) : ℤ := beN i.val
 
-def primK : PLift (∀ i : Fin 10, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1) :=
-  ⟨by decide +kernel⟩
-
-theorem prim : ∀ i : Fin 10, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := primK.down
+theorem prim : ∀ i : Fin 10, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := (by decide +kernel : ∀ i : Fin 10, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1)
 
 /-- Potential j changes by Dm i j along the line of facet i, per lattice step. -/
 def Dm (i j : Fin 10) : ℤ := Ac j * Bp i - Bc j * Ap i
 
 def ka (i j : Fin 10) : ℤ := Ac j * al i + Bc j * be i
 
-def orientK : PLift (∀ i : Fin 10, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0) :=
-  ⟨by decide +kernel⟩
-
-theorem orient : ∀ i : Fin 10, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := orientK.down
+theorem orient : ∀ i : Fin 10, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := (by decide +kernel : ∀ i : Fin 10, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0)
 
 /-- The point with parameter u on the line Ap i x + Bp i y = c, in class s. -/
 def par (s : Fin 12) (i : Fin 10) (c u : ℤ) : V :=
@@ -1561,15 +1401,9 @@ def ehV (k : ℕ) : ℕ := ctabN 1022 1 k
 
 def ekV (k : ℕ) : ℕ := ctabN 512 1 k
 
-def fin_prevK : PLift (∀ i : Fin 10, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ)) :=
-  ⟨by decide +kernel⟩
+theorem fin_prev : ∀ i : Fin 10, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := (by decide +kernel : ∀ i : Fin 10, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ))
 
-theorem fin_prev : ∀ i : Fin 10, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := fin_prevK.down
-
-def fin_nextK : PLift (∀ i : Fin 10, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ)) :=
-  ⟨by decide +kernel⟩
-
-theorem fin_next : ∀ i : Fin 10, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := fin_nextK.down
+theorem fin_next : ∀ i : Fin 10, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := (by decide +kernel : ∀ i : Fin 10, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ))
 
 /-! The Farkas multipliers (cf1, cf2, cf3, cf0) of the facet pair (i, j): cf1 times
 (pot_(i-1) ≤ pot_i - [i-1 < i]) plus cf2 times (pot_(i+1) ≤ pot_i - [i+1 < i]) plus cf3 times
@@ -1623,19 +1457,13 @@ def certCN (s i j : ℕ) : Bool :=
   Nat.blt (Nat.add (Nat.mul (Nat.add (Nat.add (cf1V (Nat.add j (Nat.mul 10 i))) (cf2V (Nat.add j (Nat.mul 10 i)))) (cf0V (Nat.add j (Nat.mul 10 i)))) (CW s i)) (Nat.mul (cf3V (Nat.add j (Nat.mul 10 i))) (CW s j)))
     (Nat.add (Nat.add (Nat.add (Nat.mul (cf1V (Nat.add j (Nat.mul 10 i))) (Nat.add (CW s (prevF i)) (ehV i))) (Nat.mul (cf2V (Nat.add j (Nat.mul 10 i))) (Nat.add (CW s (nextF i)) (ekV i)))) (Nat.mul (cf3V (Nat.add j (Nat.mul 10 i))) (CW s i))) (Nat.mul (cf0V (Nat.add j (Nat.mul 10 i))) 14))
 
-def certGK : PLift ((allR 10 fun i => allR 10 fun j => nearB i j || certGN i j) = true) :=
-  ⟨by decide +kernel⟩
-
 /-- The constant parts of the certificates for class s. -/
 noncomputable def certS (s : ℕ) : Bool := allR 10 fun i => allR 10 fun j => nearB i j || certCN s i j
 
 /-! The constant parts, checked by the kernel in pieces of consecutive classes. -/
 
-def certCK0 : PLift (allI 0 12 certS = true) :=
-  ⟨by decide +kernel⟩
-
 theorem cert_ok (s : ℕ) (hs : s < 12) : certS s = true := by
-  exact allI_get _ _ _ certCK0.down s (by omega) (by omega)
+  exact allI_get _ _ _ (by decide +kernel : allI 0 12 certS = true) s (by omega) (by omega)
 
 theorem beq_ff (x y : ℕ) (h : x ≠ y) : Nat.beq x y = false := by
   cases hb : Nat.beq x y
@@ -1657,7 +1485,7 @@ across. -/
 theorem certG_ok (i j : Fin 10) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) : certG i j := by
   obtain ⟨a1, -⟩ := fin_prev i
   obtain ⟨b1, -⟩ := fin_next i
-  have hk := (allR_iff _ _).1 ((allR_iff _ _).1 certGK.down i.val i.isLt) j.val j.isLt
+  have hk := (allR_iff _ _).1 ((allR_iff _ _).1 (by decide +kernel : (allR 10 fun i => allR 10 fun j => nearB i j || certGN i j) = true) i.val i.isLt) j.val j.isLt
   rw [near_false i j e1 e2 e3, Bool.false_or] at hk
   simp only [certGN, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq] at hk
   obtain ⟨hA, hB⟩ := hk
@@ -1774,11 +1602,8 @@ theorem par_piece (s : Fin 12) (i : Fin 10) (n u : ℤ) (hn : 6 ≤ n)
     (by rw [hi']; exact hh) (by rw [hi']; exact hk) f3 (by rw [hi']; exact hn)
 
 /-- The class constants lie in [-6, 6]: a natural-number check. -/
-def cbK : PLift ((allR 12 fun s => allR 10 fun i => Nat.ble (CW s i) 14 && Nat.ble 8 (Nat.add (CW s i) 6)) = true) :=
-  ⟨by decide +kernel⟩
-
 theorem Cbound (s : Fin 12) (j : Fin 10) : -6 ≤ Cc s j ∧ Cc s j ≤ 6 := by
-  have h := (allR_iff _ _).1 ((allR_iff _ _).1 cbK.down s.val s.isLt) j.val j.isLt
+  have h := (allR_iff _ _).1 ((allR_iff _ _).1 (by decide +kernel : (allR 12 fun s => allR 10 fun i => Nat.ble (CW s i) 14 && Nat.ble 8 (Nat.add (CW s i) 6)) = true) s.val s.isLt) j.val j.isLt
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.add_eq] at h
   rw [C_W]
   omega
@@ -1790,16 +1615,13 @@ noncomputable def Bx (n : ℤ) : Finset V :=
 
 /-! Weighted pairs of facets whose gradients add up to a multiple of an axis direction. -/
 
-def box_pairsK : PLift (2 * Ac 4 + 1 * Ac 5 = 12 ∧ 2 * Bc 4 + 1 * Bc 5 = 0 ∧
-    1 * Ac 0 + 2 * Ac 9 = (-12) ∧ 1 * Bc 0 + 2 * Bc 9 = 0 ∧
-    1 * Ac 7 + 2 * Ac 8 = 0 ∧ 1 * Bc 7 + 2 * Bc 8 = 12 ∧
-    1 * Ac 2 + 2 * Ac 3 = 0 ∧ 1 * Bc 2 + 2 * Bc 3 = (-12)) :=
-  ⟨by decide +kernel⟩
-
 theorem box_pairs : 2 * Ac 4 + 1 * Ac 5 = 12 ∧ 2 * Bc 4 + 1 * Bc 5 = 0 ∧
     1 * Ac 0 + 2 * Ac 9 = (-12) ∧ 1 * Bc 0 + 2 * Bc 9 = 0 ∧
     1 * Ac 7 + 2 * Ac 8 = 0 ∧ 1 * Bc 7 + 2 * Bc 8 = 12 ∧
-    1 * Ac 2 + 2 * Ac 3 = 0 ∧ 1 * Bc 2 + 2 * Bc 3 = (-12) := box_pairsK.down
+    1 * Ac 2 + 2 * Ac 3 = 0 ∧ 1 * Bc 2 + 2 * Bc 3 = (-12) := (by decide +kernel : 2 * Ac 4 + 1 * Ac 5 = 12 ∧ 2 * Bc 4 + 1 * Bc 5 = 0 ∧
+    1 * Ac 0 + 2 * Ac 9 = (-12) ∧ 1 * Bc 0 + 2 * Bc 9 = 0 ∧
+    1 * Ac 7 + 2 * Ac 8 = 0 ∧ 1 * Bc 7 + 2 * Bc 8 = 12 ∧
+    1 * Ac 2 + 2 * Ac 3 = 0 ∧ 1 * Bc 2 + 2 * Bc 3 = (-12))
 
 /-- Each weighted pair of facets bounds one coordinate by F. -/
 theorem coord_le (x y : ℤ) (s : Fin 12) :
@@ -1938,10 +1760,7 @@ def mkN (k : ℕ) : ℤ := (mkV k : ℤ) - 12
 
 def mk (i : Fin 10) : ℤ := mkN i.val
 
-def shift_okK : PLift (∀ i : Fin 10, (60 : ℤ) = gc i * Lq i ∧ 60 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 60 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i) :=
-  ⟨by decide +kernel⟩
-
-theorem shift_ok : ∀ i : Fin 10, (60 : ℤ) = gc i * Lq i ∧ 60 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 60 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := shift_okK.down
+theorem shift_ok : ∀ i : Fin 10, (60 : ℤ) = gc i * Lq i ∧ 60 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 60 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := (by decide +kernel : ∀ i : Fin 10, (60 : ℤ) = gc i * Lq i ∧ 60 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 60 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i)
 
 theorem inner_shift (s : Fin 12) (i : Fin 10) (n : ℤ) :
     inner s i (n + 60) = inner s i n + (if (n - Cc s i) % gc i = 0 then mh i + mk i else 0) := by
@@ -2007,10 +1826,7 @@ def dh (i : Fin 10) : ℤ := dhV i.val
 
 def dk (i : Fin 10) : ℤ := dkV i.val
 
-def tab_facetK : PLift (∀ i : Fin 10, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i) :=
-  ⟨by decide +kernel⟩
-
-theorem tab_facet : ∀ i : Fin 10, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := tab_facetK.down
+theorem tab_facet : ∀ i : Fin 10, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := (by decide +kernel : ∀ i : Fin 10, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i)
 
 def PP (s i : ℕ) : ℕ := ctabN 27647458249407013467582837228655277591759938596083613541573112469921800 2 (Nat.add i (Nat.mul 10 s))
 
@@ -2034,10 +1850,7 @@ noncomputable def pieceOK : Bool :=
     Nat.beq (Nat.add (Nat.add (Nat.add (Nat.add (AK s i) (Nat.mul (ukMV i) (QQ s i))) (CW s (nextF i))) (ekV i)) (Nat.mul (ukMV i) (LqV i)))
       (Nat.add (Nat.add (Nat.mul (ukPV i) (QQ s i)) (CW s i)) (Nat.mul (dkV i) (WK s i)))
 
-def pieceOK_eqK : PLift (pieceOK = true) :=
-  ⟨by decide +kernel⟩
-
-theorem pieceOK_eq : pieceOK = true := pieceOK_eqK.down
+theorem pieceOK_eq : pieceOK = true := (by decide +kernel : pieceOK = true)
 
 theorem piece_facts (s : Fin 12) (i : Fin 10) :
     PP s.val i.val < gcV i.val ∧
@@ -2203,32 +2016,17 @@ noncomputable def periodR (r : ℕ) : Bool :=
 
 /-! The window n = 6, ..., 65, checked by the kernel in pieces of consecutive levels. -/
 
-def periodK0 : PLift (allI 0 12 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK1 : PLift (allI 12 12 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK2 : PLift (allI 24 12 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK3 : PLift (allI 36 12 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK4 : PLift (allI 48 12 periodR = true) :=
-  ⟨by decide +kernel⟩
-
 theorem period_facts (r : ℕ) (hr : r < 60) :
     (∀ s, s < 12 → ∀ i, i < 10 → divN s i r = true → wN s i ≤ lenN s i r) ∧
     (sumR 12 fun s => sumR 10 fun i => cond (divN s i r) (lenN s i r - wN s i) 0) = b (6 + r) ∧
     (sumR 12 fun s => sumR 10 fun i => cond (divN s i r) (mhkV i) 0) = 4 * dv (3 + r) := by
   have h : periodR r = true := by
     rcases (show r < 12 ∨ (12 ≤ r ∧ r < 24) ∨ (24 ≤ r ∧ r < 36) ∨ (36 ≤ r ∧ r < 48) ∨ 48 ≤ r by omega) with h | h | h | h | h
-    · exact allI_get _ _ _ periodK0.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK1.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK2.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK3.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK4.down r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 0 12 periodR = true) r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 12 12 periodR = true) r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 24 12 periodR = true) r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 36 12 periodR = true) r (by omega) (by omega)
+    · exact allI_get _ _ _ (by decide +kernel : allI 48 12 periodR = true) r (by omega) (by omega)
   simp only [periodR, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨fun s hs i hi hd => ?_, h2, h3⟩
@@ -2375,12 +2173,9 @@ noncomputable def smallR (f : ℕ) : Bool := Nat.beq (cntB f) (b f)
 
 /-! The small spheres 3 .. 5, checked by the kernel in pieces of consecutive levels. -/
 
-def smallK0 : PLift (allI 3 3 smallR = true) :=
-  ⟨by decide +kernel⟩
-
 theorem small_eq (n : ℕ) (h1 : 3 ≤ n) (h2 : n < 6) : cntB n = b n := by
   have h : smallR n = true := by
-    exact allI_get _ _ _ smallK0.down n (by omega) (by omega)
+    exact allI_get _ _ _ (by decide +kernel : allI 3 3 smallR = true) n (by omega) (by omega)
   simpa only [smallR, Nat.beq_eq] using h
 
 /-- The box points by natural-number coordinates. -/
@@ -2446,13 +2241,10 @@ theorem a_eq_S (n : ℕ) (hn : 6 ≤ n) : (a n : ℤ) = S n := by
   rw [a_eq_cnt n (by omega)]
   exact cnt_eq_S n (by exact_mod_cast hn)
 
-def smallR0K : PLift ((List.range 3).map b = [1, 4, 8]) :=
-  ⟨by decide +kernel⟩
-
 theorem a_lt_R0 (n : ℕ) (hn : n < 3) : a n = b n := by
   have h : (List.range 3).map a = (List.range 3).map b := by
     rw [small_vals]
-    exact smallR0K.down.symm
+    exact (by decide +kernel : (List.range 3).map b = [1, 4, 8]).symm
   exact List.map_inj_left.1 h n (List.mem_range.2 hn)
 
 /-- The coordination sequence in closed form. -/
@@ -2465,10 +2257,7 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 15 → dtabV r = 66) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 15 → dtabV r = 66 := dconst_baseK.down
+theorem dconst_base : ∀ r : ℕ, r < 15 → dtabV r = 66 := (by decide +kernel : ∀ r : ℕ, r < 15 → dtabV r = 66)
 
 theorem dv_const : ∀ t : ℕ, dv t = 66 := by
   intro t
@@ -2482,53 +2271,6 @@ theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 15) = a n + 66 := by
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
 
-def closedK0 : PLift (dv 0 = 66 ∧ tblV 0 = 12 ∧ dv 1 = 66 ∧ tblV 1 = 19 ∧ dv 2 = 66 ∧ tblV 2 = 22 ∧ dv 3 = 66 ∧ tblV 3 = 25 ∧ dv 4 = 66 ∧ tblV 4 = 32 ∧ dv 5 = 66 ∧ tblV 5 = 35 ∧ dv 6 = 66 ∧ tblV 6 = 39 ∧ dv 7 = 66 ∧ tblV 7 = 45) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 66 ∧ tblV 8 = 48 ∧ dv 9 = 66 ∧ tblV 9 = 52 ∧ dv 10 = 66 ∧ tblV 10 = 58 ∧ dv 11 = 66 ∧ tblV 11 = 62 ∧ dv 12 = 66 ∧ tblV 12 = 65 ∧ dv 13 = 66 ∧ tblV 13 = 71 ∧ dv 14 = 66 ∧ tblV 14 = 75) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (15 * k + 3) = 66 * k + 12 ∧
-    a (15 * k + 4) = 66 * k + 19 ∧
-    a (15 * k + 5) = 66 * k + 22 ∧
-    a (15 * k + 6) = 66 * k + 25 ∧
-    a (15 * k + 7) = 66 * k + 32 ∧
-    a (15 * k + 8) = 66 * k + 35 ∧
-    a (15 * k + 9) = 66 * k + 39 ∧
-    a (15 * k + 10) = 66 * k + 45 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 15 * k + 3 = 15 * k + (3 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 15 * k + 4 = 15 * k + (3 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 15 * k + 5 = 15 * k + (3 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 15 * k + 6 = 15 * k + (3 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 15 * k + 7 = 15 * k + (3 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 15 * k + 8 = 15 * k + (3 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 15 * k + 9 = 15 * k + (3 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 15 * k + 10 = 15 * k + (3 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (15 * k + 11) = 66 * k + 48 ∧
-    a (15 * k + 12) = 66 * k + 52 ∧
-    a (15 * k + 13) = 66 * k + 58 ∧
-    a (15 * k + 14) = 66 * k + 62 ∧
-    a (15 * k + 15) = 66 * k + 65 ∧
-    a (15 * k + 16) = 66 * k + 71 ∧
-    a (15 * k + 17) = 66 * k + 75 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 15 * k + 11 = 15 * k + (3 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 15 * k + 12 = 15 * k + (3 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 15 * k + 13 = 15 * k + (3 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 15 * k + 14 = 15 * k + (3 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 15 * k + 15 = 15 * k + (3 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 15 * k + 16 = 15 * k + (3 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 15 * k + 17 = 15 * k + (3 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-
-/-- The closed form per residue of n mod 15, for n ≥ 3. -/
 theorem a_closed (k : ℕ) :
     a (15 * k + 3) = 66 * k + 12 ∧
     a (15 * k + 4) = 66 * k + 19 ∧
@@ -2544,26 +2286,37 @@ theorem a_closed (k : ℕ) :
     a (15 * k + 14) = 66 * k + 62 ∧
     a (15 * k + 15) = 66 * k + 65 ∧
     a (15 * k + 16) = 66 * k + 71 ∧
-    a (15 * k + 17) = 66 * k + 75 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14⟩
+    a (15 * k + 17) = 66 * k + 75  := by
+  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := (by decide +kernel : dv 0 = 66 ∧ tblV 0 = 12 ∧ dv 1 = 66 ∧ tblV 1 = 19 ∧ dv 2 = 66 ∧ tblV 2 = 22 ∧ dv 3 = 66 ∧ tblV 3 = 25 ∧ dv 4 = 66 ∧ tblV 4 = 32 ∧ dv 5 = 66 ∧ tblV 5 = 35 ∧ dv 6 = 66 ∧ tblV 6 = 39 ∧ dv 7 = 66 ∧ tblV 7 = 45)
+  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29⟩ := (by decide +kernel : dv 8 = 66 ∧ tblV 8 = 48 ∧ dv 9 = 66 ∧ tblV 9 = 52 ∧ dv 10 = 66 ∧ tblV 10 = 58 ∧ dv 11 = 66 ∧ tblV 11 = 62 ∧ dv 12 = 66 ∧ tblV 12 = 65 ∧ dv 13 = 66 ∧ tblV 13 = 71 ∧ dv 14 = 66 ∧ tblV 14 = 75)
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 15 * k + 3 = 15 * k + (3 + 0) from rfl, b_res k 0 (by decide), c0, c1]
+  · rw [show 15 * k + 4 = 15 * k + (3 + 1) from rfl, b_res k 1 (by decide), c2, c3]
+  · rw [show 15 * k + 5 = 15 * k + (3 + 2) from rfl, b_res k 2 (by decide), c4, c5]
+  · rw [show 15 * k + 6 = 15 * k + (3 + 3) from rfl, b_res k 3 (by decide), c6, c7]
+  · rw [show 15 * k + 7 = 15 * k + (3 + 4) from rfl, b_res k 4 (by decide), c8, c9]
+  · rw [show 15 * k + 8 = 15 * k + (3 + 5) from rfl, b_res k 5 (by decide), c10, c11]
+  · rw [show 15 * k + 9 = 15 * k + (3 + 6) from rfl, b_res k 6 (by decide), c12, c13]
+  · rw [show 15 * k + 10 = 15 * k + (3 + 7) from rfl, b_res k 7 (by decide), c14, c15]
+  · rw [show 15 * k + 11 = 15 * k + (3 + 8) from rfl, b_res k 8 (by decide), c16, c17]
+  · rw [show 15 * k + 12 = 15 * k + (3 + 9) from rfl, b_res k 9 (by decide), c18, c19]
+  · rw [show 15 * k + 13 = 15 * k + (3 + 10) from rfl, b_res k 10 (by decide), c20, c21]
+  · rw [show 15 * k + 14 = 15 * k + (3 + 11) from rfl, b_res k 11 (by decide), c22, c23]
+  · rw [show 15 * k + 15 = 15 * k + (3 + 12) from rfl, b_res k 12 (by decide), c24, c25]
+  · rw [show 15 * k + 16 = 15 * k + (3 + 13) from rfl, b_res k 13 (by decide), c26, c27]
+  · rw [show 15 * k + 17 = 15 * k + (3 + 14) from rfl, b_res k 14 (by decide), c28, c29]
 
-def controlsK : PLift ((List.range 50).map b = [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217]) :=
-  ⟨by decide +kernel⟩
 
 /-- Controls: the entry's data a(0..49). -/
 theorem controls : (List.range 50).map a =
     [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217] := by
   rw [show a = b from funext a_eq_b]
-  exact controlsK.down
+  exact (by decide +kernel : (List.range 50).map b = [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217])
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
-def drec_baseK : PLift (∀ t : ℕ, t < 15 → dv (t + 8) + dv (t + 0) = dv (t + 5) + dv (t + 3)) :=
-  ⟨by decide +kernel⟩
-
-theorem drec_base : ∀ t : ℕ, t < 15 → dv (t + 8) + dv (t + 0) = dv (t + 5) + dv (t + 3) := drec_baseK.down
+theorem drec_base : ∀ t : ℕ, t < 15 → dv (t + 8) + dv (t + 0) = dv (t + 5) + dv (t + 3) := (by decide +kernel : ∀ t : ℕ, t < 15 → dv (t + 8) + dv (t + 0) = dv (t + 5) + dv (t + 3))
 
 theorem drec (t : ℕ) : (dv (t + 8) : ℤ) = (dv (t + 5) : ℤ) + (dv (t + 3) : ℤ) - (dv (t + 0) : ℤ) := by
   have e : ∀ o : ℕ, dv (t + o) = dv (t % 15 + o) := fun o => by
@@ -2575,10 +2328,7 @@ theorem drec (t : ℕ) : (dv (t + 8) : ℤ) = (dv (t + 5) : ℤ) + (dv (t + 3) :
 
 /-! The recurrence on its first 15 terms, by the kernel (negative terms moved across). -/
 
-def recur_baseK : PLift (∀ q : ℕ, q < 15 → b (q + 11) + b (q + 3) = b (q + 8) + b (q + 6)) :=
-  ⟨by decide +kernel⟩
-
-theorem recur_base : ∀ q : ℕ, q < 15 → b (q + 11) + b (q + 3) = b (q + 8) + b (q + 6) := recur_baseK.down
+theorem recur_base : ∀ q : ℕ, q < 15 → b (q + 11) + b (q + 3) = b (q + 8) + b (q + 6) := (by decide +kernel : ∀ q : ℕ, q < 15 → b (q + 11) + b (q + 3) = b (q + 8) + b (q + 6))
 
 theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = b (q + 8) + b (q + 6) - b (q + 3) := by
   induction q using Nat.strong_induction_on with
@@ -2651,14 +2401,11 @@ def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (b n) (bk n 8)) (ind n 9)) 
 
 def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (bk n 3) (bk n 5)) (ind n 0)) (Nat.mul 4 (ind n 1))) (Nat.mul 8 (ind n 2))) (Nat.mul 11 (ind n 3))) (Nat.mul 15 (ind n 4))) (Nat.mul 13 (ind n 5))) (Nat.mul 9 (ind n 6))) (Nat.mul 5 (ind n 7))) (Nat.mul 2 (ind n 8))
 
-def gfK : PLift ((allR 11 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
 /-- The coefficient identity of the g.f. below 11, from the kernel check. -/
 theorem gf_low (n : ℕ) (hn : n < 11) :
     1 * (b (n) : ℚ) - 1 * (if 3 ≤ n then (b (n - 3) : ℚ) else 0) - 1 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 1 * (if 8 ≤ n then (b (n - 8) : ℚ) else 0) =
       (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 2 then (1 : ℚ) else 0) * 8 + (if n = 3 then (1 : ℚ) else 0) * 11 + (if n = 4 then (1 : ℚ) else 0) * 15 + (if n = 5 then (1 : ℚ) else 0) * 13 + (if n = 6 then (1 : ℚ) else 0) * 9 + (if n = 7 then (1 : ℚ) else 0) * 5 + (if n = 8 then (1 : ℚ) else 0) * 2 - (if n = 9 then (1 : ℚ) else 0) * 1 - (if n = 10 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
+  have h := (allR_iff _ _).1 (by decide +kernel : (allR 11 fun n => Nat.beq (gfL n) (gfR n)) = true) n hn
   rw [Nat.beq_eq] at h
   have hq := congrArg (Nat.cast : ℕ → ℚ) h
   simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,

@@ -83,42 +83,6 @@ private theorem edge {K t : ℕ} (ht : t < K) {s x y x' y' : ℤ}
     exact_mod_cast (hs'.mul hL).pos
   exact hpos.ne' hdist.symm
 
-private def direction (K : ℕ) (i : ℕ × Bool) : ℤ × ℤ :=
-  if i.2 then (vx K i.1, vy K i.1) else -(vx K i.1, vy K i.1)
-
-private theorem directions (K : ℕ) :
-    ∃ D : Finset (ℤ × ℤ), D = (range K ×ˢ (univ : Finset Bool)).image (direction K) ∧
-      #D = 2 * K ∧ 0 ∉ D ∧ ∀ u, -u ∈ D ↔ u ∈ D := by
-  have hn (t : ℕ) : vy K t < 0 := by
-    unfold vy
-    linarith [show (0 : ℤ) < 2 ^ t by positivity, show (0 : ℤ) ≤ 2 * 2 ^ K by positivity]
-  have hm : StrictAnti (vy K) := by
-    intro i j hij
-    have h : (2 : ℤ) ^ i < 2 ^ j := pow_lt_pow_right₀ (by norm_num) hij
-    unfold vy
-    linarith
-  have hinj : Function.Injective (direction K) := by
-    rintro ⟨i, s⟩ ⟨j, t⟩ h
-    have h' := congrArg Prod.snd h
-    cases s <;> cases t <;> simp [direction] at h' ⊢
-    · exact hm.injective h'
-    · linarith [hn i, hn j]
-    · linarith [hn i, hn j]
-    · exact hm.injective h'
-  let A := range K ×ˢ (univ : Finset Bool)
-  refine ⟨A.image (direction K), rfl, ?_, ?_, ?_⟩
-  · rw [card_image_of_injective _ hinj]
-    simp [A, Nat.mul_comm]
-  · intro h
-    obtain ⟨⟨t, s⟩, _, h⟩ := mem_image.mp h
-    have h' := congrArg Prod.snd h
-    cases s <;> simp [direction] at h' <;> linarith [hn t]
-  · have hneg (u : ℤ × ℤ) (hu : u ∈ A.image (direction K)) : -u ∈ A.image (direction K) := by
-      obtain ⟨⟨t, s⟩, ht, rfl⟩ := mem_image.mp hu
-      refine mem_image.mpr ⟨(t, !s), by simpa [A] using ht, ?_⟩
-      cases s <;> simp [direction]
-    exact fun u => ⟨fun h => by simpa using hneg (-u) h, hneg u⟩
-
 private def badPhase (x : ℝ) : Prop := ∃ z : ℤ, Odd z ∧ 2 * x = z
 
 private theorem no_three {K a b c : ℕ} {p : ℝ × ℝ}

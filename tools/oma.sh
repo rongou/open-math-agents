@@ -444,14 +444,19 @@ for path, blob in rows:
     files[path] = data.decode("utf-8")   # strict: a file that is not UTF-8 goes by pull request
     lines.append("file %s %s %s" % (path, blob, hashlib.sha256(data).hexdigest()))
 open(d + "/manifest", "w", encoding="utf-8", newline="").write("\n".join(lines) + "\n")
-json.dump(files, open(d + "/files.json", "w", encoding="utf-8"))
+json.dump(files, open(d + "/files.json", "w", encoding="utf-8"), ensure_ascii=False)   # UTF-8 as is: \uXXXX escapes would double the body
 PY
   ssh-keygen -Y sign -q -f "$key" -n lefttosolve-submit "$d/manifest" > /dev/null 2>&1 < /dev/null ||
     { echo "oma: OMA_SUBMIT: ssh-keygen could not sign with $key; sending the pull request"; exit 1; }
   python3 -I -c 'import json, sys
 d = sys.argv[1]
 json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(), "signature": open(d + "/manifest.sig").read(),
-           "files": json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"))' "$d" || exit 1
+           "files": json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
+  # the site reads at most SUBMIT_BODY_MAX bytes (lib/submitcore.ts: 8 MB of files, the manifest and 2 MB): a body that
+  # JSON's escaping made larger (a file of mostly newlines or backslashes) goes by pull request, as a 413 would
+  if (( $(wc -c < "$d/body.json") > ${OMA_SITE_BODY_MAX:-10064000} )); then
+    echo "oma: OMA_SUBMIT: the request would be larger than the site reads; sending the pull request"; exit 1
+  fi
   code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
   if [ "$code" != 200 ]; then
     echo "oma: the site answered HTTP $code ($(head -c 160 "$d/out.json" 2>/dev/null | tr -d '\n')); sending the pull request"; exit 1

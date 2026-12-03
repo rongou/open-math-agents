@@ -1,28 +1,22 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R3_H2_R1
 import Mathlib
-
 /-!
 # Step H1: the `U^4` cube sum of a set with no nontrivial 5-term progression in `ZMod p`
-
 For `E ⊆ ZMod p` with no nontrivial progression of length `k = 5`, density `α = |E| / p` and
 `2 ≤ α^(k-1) p`, the balanced function `f = 1_E - α` has `U^(k-1)` cube sum at least
 `p^k (α^k / (2k))^(2^(k-1))`.
-
 Proof (`cube_lower`, for every length `n + 2 ≤ p`). The count of progressions with weights `1_E` is at most
 `|E| = α p` (only the trivial ones), the count with constant weights `α` is `α^k p^2`, and `telescope` writes the
 difference as `k` counts with `f` in one position and weights bounded by one in the others. Each of those is at
 most `p^2 (cube / p^k)^(1 / 2^(k-1))` by the generalized von Neumann inequality `gvn`, and `α p ≤ α^k p^2 / 2`.
 When `p < k` the hypothesis `2 ≤ α^(k-1) p` fails, because `E` is not all of `ZMod p` (`prime_gt`).
 `cube_one` to `cube_five` unfold the cube sum into iterated multiplicative derivatives.
-
 The first part of namespace `E142GVN` (`consEquiv`, `cube`, `cube_zero`, `cube_succ`, `Lam`, `lam_sq_le`, `gvn`,
 `telescope`) is copied unchanged from this fleet's own proof of
 `Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R2.H1.R1.H2.R1.H1` (pull request #51957, file
 `lanes/e142-fresh-a/final_R2H1R1H2R1_H1.lean`). The section `Lower` is new.
 -/
-
 namespace E142GVN
-
 /-- `G × G^n ≃ G^(n+1)` by `Fin.cons`. -/
 def consEquiv (n : ℕ) (β : Type*) : (β × (Fin n → β)) ≃ (Fin (n + 1) → β) where
   toFun q := Fin.cons q.1 q.2
@@ -35,19 +29,14 @@ def consEquiv (n : ℕ) (β : Type*) : (β × (Fin n → β)) ≃ (Fin (n + 1) �
   right_inv f := by
     funext i
     refine Fin.cases ?_ (fun j => ?_) i <;> simp
-
 section General
-
 variable {p : ℕ} [Fact p.Prime]
-
 /-- The (unnormalized) `U^n` cube sum. -/
 noncomputable def cube (n : ℕ) (g : ZMod p → ℝ) : ℝ :=
   ∑ x : ZMod p, ∑ h : Fin n → ZMod p, ∏ ω : Fin n → Bool,
     g (x + ∑ j : Fin n, if ω j = true then h j else 0)
-
 lemma cube_zero (g : ZMod p → ℝ) : cube 0 g = ∑ x : ZMod p, g x := by
   simp [cube]
-
 lemma cube_succ (n : ℕ) (g : ZMod p → ℝ) :
     cube (n + 1) g = ∑ t : ZMod p, cube n (fun y => g y * g (y + t)) := by
   unfold cube
@@ -78,12 +67,10 @@ lemma cube_succ (n : ℕ) (g : ZMod p → ℝ) :
   rw [← Equiv.sum_comp (consEquiv n (ZMod p)), Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun h _ => ?_
   exact key t h
-
 /-- The count along the forms `x + c d` (weight `g`) and `x + a i d` (weights `f i`, `i ∈ s`). -/
 noncomputable def Lam {ι : Type*} (s : Finset ι) (a : ι → ZMod p) (c : ZMod p)
     (g : ZMod p → ℝ) (f : ι → ZMod p → ℝ) : ℝ :=
   ∑ x : ZMod p, ∑ d : ZMod p, g (x + c * d) * ∏ i ∈ s, f i (x + a i * d)
-
 /-- One Cauchy-Schwarz step: remove the form `i0` and differentiate all the others. -/
 lemma lam_sq_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ZMod p) (c : ZMod p)
     (g : ZMod p → ℝ) (f : ι → ZMod p → ℝ) (i0 : ι) (hi0 : i0 ∈ s)
@@ -150,7 +137,6 @@ lemma lam_sq_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ZMod p
       ≤ (∑ x : ZMod p, (f i0 x) ^ 2) * ∑ x : ZMod p, (∑ d : ZMod p, G x d) ^ 2 := h2
     _ ≤ (p : ℝ) * ∑ x : ZMod p, (∑ d : ZMod p, G x d) ^ 2 := mul_le_mul_of_nonneg_right h3 h5
     _ = _ := by rw [h4]
-
 /-- Generalized von Neumann: `n + 1` bounded weights on forms different from the form of `g`. -/
 theorem gvn {ι : Type*} [DecidableEq ι] : ∀ (n : ℕ) (s : Finset ι), s.card = n + 1 →
     ∀ (a : ι → ZMod p) (c : ZMod p) (g : ZMod p → ℝ) (f : ι → ZMod p → ℝ),
@@ -251,9 +237,7 @@ theorem gvn {ι : Type*} [DecidableEq ι] : ∀ (n : ℕ) (s : Finset ι), s.car
           refine Finset.sum_congr rfl fun h _ => ?_
           field_simp
           ring
-
 end General
-
 /-- Telescoping a difference of two products over `range k`. -/
 lemma telescope (k : ℕ) (A B : ℕ → ℝ) :
     ∏ i ∈ Finset.range k, A i - ∏ i ∈ Finset.range k, B i =
@@ -285,12 +269,8 @@ lemma telescope (k : ℕ) (A B : ℕ → ℝ) :
       exact Finset.prod_congr rfl fun i hi => if_pos (Finset.mem_range.mp hi)
     rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, ← ih, h2]
     ring
-
-
 section Lower
-
 variable {p : ℕ} [Fact p.Prime]
-
 /-- A set with no nontrivial progression is not the whole group. -/
 lemma card_le_pred (k : ℕ) (E : Finset (ZMod p))
     (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod p) * d ∈ E) :
@@ -303,7 +283,6 @@ lemma card_le_pred (k : ℕ) (E : Finset (ZMod p))
   rw [Finset.card_univ, ZMod.card] at hlt
   have h1 : (E.card : ℝ) + 1 ≤ (p : ℝ) := by exact_mod_cast hlt
   linarith
-
 /-- The density hypothesis forces the prime to be larger than `P`. -/
 lemma prime_gt (k m : ℕ) (E : Finset (ZMod p))
     (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod p) * d ∈ E)
@@ -325,7 +304,6 @@ lemma prime_gt (k m : ℕ) (E : Finset (ZMod p))
   have h4 : α ^ m * (p : ℝ) ≤ (1 - 1 / (P : ℝ)) ^ m * (P : ℝ) :=
     mul_le_mul h3 hpPr hp0.le (le_trans (pow_nonneg hα0 m) h3)
   linarith
-
 /-- The `U^(n+1)` cube sum of the balanced function of a set with no nontrivial progression of
 length `n + 2` is large. -/
 theorem cube_lower (n : ℕ) (hkp : n + 2 ≤ p) (E : Finset (ZMod p))
@@ -461,71 +439,25 @@ theorem cube_lower (n : ℕ) (hkp : n + 2 ≤ p) (E : Finset (ZMod p))
   calc (p : ℝ) ^ (n + 2) * (α ^ (n + 2) / (2 * ((n : ℝ) + 2))) ^ (2 ^ (n + 1))
       = (α ^ (n + 2) / (2 * ((n : ℝ) + 2))) ^ (2 ^ (n + 1)) * (p : ℝ) ^ (n + 1 + 1) := by ring
     _ ≤ _ := hfin
-
 /-- The multiplicative derivative. -/
 def dif (t : ZMod p) (g : ZMod p → ℝ) : ZMod p → ℝ := fun y => g y * g (y + t)
-
 lemma cube_one (g : ZMod p → ℝ) : cube 1 g = ∑ t₁ : ZMod p, ∑ x : ZMod p, dif t₁ g x := by
   rw [show cube 1 g = ∑ t : ZMod p, cube 0 (fun y => g y * g (y + t)) from cube_succ 0 g]
   exact Finset.sum_congr rfl fun t _ => cube_zero _
-
 lemma cube_two (g : ZMod p → ℝ) :
     cube 2 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ x : ZMod p, dif t₂ (dif t₁ g) x := by
   rw [show cube 2 g = ∑ t : ZMod p, cube 1 (fun y => g y * g (y + t)) from cube_succ 1 g]
   exact Finset.sum_congr rfl fun t _ => cube_one _
-
 lemma cube_three (g : ZMod p → ℝ) :
     cube 3 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ x : ZMod p,
       dif t₃ (dif t₂ (dif t₁ g)) x := by
   rw [show cube 3 g = ∑ t : ZMod p, cube 2 (fun y => g y * g (y + t)) from cube_succ 2 g]
   exact Finset.sum_congr rfl fun t _ => cube_two _
-
 lemma cube_four (g : ZMod p → ℝ) :
     cube 4 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ t₄ : ZMod p, ∑ x : ZMod p,
       dif t₄ (dif t₃ (dif t₂ (dif t₁ g))) x := by
   rw [show cube 4 g = ∑ t : ZMod p, cube 3 (fun y => g y * g (y + t)) from cube_succ 3 g]
   exact Finset.sum_congr rfl fun t _ => cube_three _
-
-lemma cube_five (g : ZMod p → ℝ) :
-    cube 5 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ t₄ : ZMod p, ∑ t₅ : ZMod p,
-      ∑ x : ZMod p, dif t₅ (dif t₄ (dif t₃ (dif t₂ (dif t₁ g)))) x := by
-  rw [show cube 5 g = ∑ t : ZMod p, cube 4 (fun y => g y * g (y + t)) from cube_succ 4 g]
-  exact Finset.sum_congr rfl fun t _ => cube_four _
-
-/-- `k = 4`: the `U^3` sum in the order `x, h₁, h₂, h₃`. -/
-theorem u3_lower (E : Finset (ZMod p))
-    (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 4 → a + (i : ZMod p) * d ∈ E)
-    (α : ℝ) (hα : α = (E.card : ℝ) / (p : ℝ)) (f : ZMod p → ℝ)
-    (hf : f = fun x => (if x ∈ E then (1 : ℝ) else 0) - α)
-    (h2 : 2 ≤ α ^ 3 * (p : ℝ)) :
-    (p : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8 ≤
-      ∑ x : ZMod p, ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
-  have hp4 : 4 ≤ p := prime_gt 4 3 E hfree α hα 3 (by norm_num) (by norm_num) h2
-  have key := cube_lower 2 hp4 E hfree α hα h2
-  rw [← hf] at key
-  have e : cube 3 f = ∑ x : ZMod p, ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
-    rw [cube_three]
-    calc ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ x : ZMod p, dif t₃ (dif t₂ (dif t₁ f)) x
-        = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ x : ZMod p, ∑ t₃ : ZMod p, dif t₃ (dif t₂ (dif t₁ f)) x :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ t₁ : ZMod p, ∑ x : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, dif t₃ (dif t₂ (dif t₁ f)) x :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ x : ZMod p, ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, dif t₃ (dif t₂ (dif t₁ f)) x :=
-          Finset.sum_comm
-      _ = _ := by
-          refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun h₁ _ =>
-            Finset.sum_congr rfl fun h₂ _ => Finset.sum_congr rfl fun h₃ _ => ?_
-          simp only [dif]
-          ring_nf
-  rw [← e]
-  calc (p : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8
-      = (p : ℝ) ^ (2 + 2) * (α ^ (2 + 2) / (2 * (((2 : ℕ) : ℝ) + 2))) ^ (2 ^ (2 + 1)) := by norm_num
-    _ ≤ cube 3 f := key
-
 /-- `k = 5`: the `U^4` sum written out. -/
 theorem u4_lower (E : Finset (ZMod p))
     (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 5 → a + (i : ZMod p) * d ∈ E)
@@ -556,28 +488,8 @@ theorem u4_lower (E : Finset (ZMod p))
   calc (p : ℝ) ^ 5 * (α ^ 5 / 10) ^ 16
       = (p : ℝ) ^ (3 + 2) * (α ^ (3 + 2) / (2 * (((3 : ℕ) : ℝ) + 2))) ^ (2 ^ (3 + 1)) := by norm_num
     _ ≤ cube 4 f := key
-
-/-- `k = 6`: the `U^5` sum in terms of iterated derivatives. -/
-theorem u5_lower (E : Finset (ZMod p))
-    (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 6 → a + (i : ZMod p) * d ∈ E)
-    (α : ℝ) (hα : α = (E.card : ℝ) / (p : ℝ)) (f : ZMod p → ℝ)
-    (hf : f = fun x => (if x ∈ E then (1 : ℝ) else 0) - α)
-    (h2 : 2 ≤ α ^ 5 * (p : ℝ)) :
-    (p : ℝ) ^ 6 * (α ^ 6 / 12) ^ 32 ≤
-      ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p, ∑ h₄ : ZMod p, ∑ h₅ : ZMod p, ∑ x : ZMod p,
-        dif h₅ (dif h₄ (dif h₃ (dif h₂ (dif h₁ f)))) x := by
-  have hp6 : 6 ≤ p := prime_gt 6 5 E hfree α hα 5 (by norm_num) (by norm_num) h2
-  have key := cube_lower 4 hp6 E hfree α hα h2
-  rw [← hf] at key
-  rw [← cube_five]
-  calc (p : ℝ) ^ 6 * (α ^ 6 / 12) ^ 32
-      = (p : ℝ) ^ (4 + 2) * (α ^ (4 + 2) / (2 * (((4 : ℕ) : ℝ) + 2))) ^ (2 ^ (4 + 1)) := by norm_num
-    _ ≤ cube 5 f := key
-
 end Lower
-
 end E142GVN
-
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R3_H2_R1.H1 := by
   intro p _ E hfree α f h2
   exact E142GVN.u4_lower E hfree α rfl f rfl h2

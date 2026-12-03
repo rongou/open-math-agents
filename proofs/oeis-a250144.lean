@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a250144
 
+/-!
+# oeis-a250144
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 namespace OMA.S_oeis_a250144
 
 open PowerSeries
@@ -138,12 +144,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
 
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
 end Head
 
 lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
@@ -213,55 +213,6 @@ lemma hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin 7 → Fin m),
     ← e₂.monotone.map_min, OrderEmbedding.le_iff_le]
 
 section DPCount
-
-/-- The windows (a, b, c), (b, c, d), ... of a list of numbers all pass WN. -/
-def wins3 (WN : ℕ → ℕ → ℕ → Bool) : List ℕ → Bool
-  | a :: b :: c :: t => WN a b c && wins3 WN (b :: c :: t)
-  | _ => true
-
-/-- The windows (a, b, h 0), (b, h 0, h 1), ... of a sequence h continuing a, b all pass WN. -/
-def chain3 {N : ℕ} (WN : ℕ → ℕ → ℕ → Bool) : (L : ℕ) → ℕ → ℕ → (Fin L → Fin N) → Bool
-  | 0, _, _, _ => true
-  | L + 1, a, b, h => WN a b (h 0) && chain3 WN L b (h 0) (Fin.tail h)
-
-lemma chain3_wins {N : ℕ} (WN : ℕ → ℕ → ℕ → Bool) : ∀ (L : ℕ) (a b : ℕ) (h : Fin L → Fin N),
-    chain3 WN L a b h = wins3 WN (a :: b :: List.ofFn (fun i => (h i : ℕ)))
-  | 0, a, b, h => by simp [chain3, wins3]
-  | L + 1, a, b, h => by
-    rw [chain3, chain3_wins WN L, List.ofFn_succ, wins3]
-    rfl
-
-/-- The number of sequences h : Fin L → Fin N continuing a, b whose windows pass WN. The kernel
-evaluates each value dp3 WN N L a b once, so the work is about N^3 L. -/
-def dp3 (WN : ℕ → ℕ → ℕ → Bool) (N : ℕ) : (L : ℕ) → Fin N → Fin N → ℕ
-  | 0, _, _ => 1
-  | L + 1, a, b => ∑ v : Fin N, if WN a b v = true then dp3 WN N L b v else 0
-
-theorem dp3_eq (WN : ℕ → ℕ → ℕ → Bool) (N : ℕ) : ∀ (L : ℕ) (a b : Fin N),
-    dp3 WN N L a b = (Finset.univ.filter (fun h : Fin L → Fin N => chain3 WN L a b h = true)).card
-  | 0, a, b => by
-    rw [dp3]
-    have hu : (Finset.univ : Finset (Fin 0 → Fin N)) = {Fin.elim0} := by
-      ext g
-      simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-      funext i
-      exact i.elim0
-    rw [hu, Finset.filter_singleton]
-    simp [chain3]
-  | L + 1, a, b => by
-    rw [dp3, card_by_head]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    split_ifs with hW
-    · rw [dp3_eq WN N L b v]
-      congr 1
-      ext h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, chain3, Fin.cons_zero, Fin.tail_cons,
-        hW, Bool.true_and]
-    · symm
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      rintro h - hc
-      simp only [chain3, Fin.cons_zero, Bool.and_eq_true] at hc
-      exact hW hc.1
 
 /-- Windows of four. -/
 def wins4 (WN : ℕ → ℕ → ℕ → ℕ → Bool) : List ℕ → Bool
@@ -460,11 +411,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (10 / 63) * n ^ 7 + (163 / 90) * n ^ 6 + (1421 / 180) * n ^ 5 + (625 / 36) * n ^ 4 + (751 / 36) * n ^ 3 + (2489 / 180) * n ^ 2 + (178 / 35) * n + 1 := by
-  rw [a_eq]
-  ring
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

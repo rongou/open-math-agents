@@ -39,8 +39,7 @@ theorem OMA.solution : type_of% @Erdos1100.erdos_1100.variants.eq_omega := by
   intro k
   obtain ⟨n, hn, hsq, hc, hQ⟩ := OMA.ex k
   have hω : ArithmeticFunction.cardDistinctFactors n = n.primeFactors.card := by
-    rw [ArithmeticFunction.cardDistinctFactors_apply, ← List.card_toFinset]
-    rfl
+    exact (List.card_toFinset _).symm
   have h1 := Erdos1100.erdos_1100.variants.omega_le n hn
   have hf : (Set.ofPred (· ∣ n)).Finite :=
     (Set.finite_Iic n).subset fun d hd => Nat.le_of_dvd hn hd
@@ -60,10 +59,8 @@ theorem OMA.solution : type_of% @Erdos1100.erdos_1100.variants.eq_omega := by
         (Nat.nth_lt_nth_of_lt_card hf (Nat.lt_succ_self _) hi1) (by simpa using hi) hnp
       have := Nat.le_nth_of_lt_nth_succ (p := (· ∣ n)) h2 he
       omega
-    · have hi0 := i.isLt
-      have hj0 := j.isLt
-      have h := Nat.nth_injOn hf
-        (show (i : ℕ) + 1 ∈ Set.Iio hf.toFinset.card by rw [Set.mem_Iio, hcard]; omega)
-        (show (j : ℕ) + 1 ∈ Set.Iio hf.toFinset.card by rw [Set.mem_Iio, hcard]; omega) hij
-      exact Fin.ext (by omega)
+    · apply Fin.ext
+      exact Nat.add_right_cancel (Nat.nth_injOn hf
+        (by rw [Set.mem_Iio, hcard]; omega)
+        (by rw [Set.mem_Iio, hcard]; omega) hij)
   exact ⟨n, hsq, hω.trans hc, by omega⟩

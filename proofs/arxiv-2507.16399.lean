@@ -5,11 +5,6 @@ section
 open OMA.S_arxiv_2507_16399
 namespace Port
 
-theorem zeroDim (a : Fin 0 → Fin 0 → Fin 2 → Fin 2 → ℝ) :
-    ∃ c : Fin (0+1) → Fin 0 → Fin 2 → ℝ,
-      ∀ x y, biq a x y = ∑ t, (bil (c t) x y)^2 := by
-  exact ⟨0, by simp [biq, bil]⟩
-
 def raw {m : ℕ} (a : Fin m → Fin m → Fin 2 → Fin 2 → ℝ)
     (y : Fin 2 → ℝ) (i j : Fin m) := ∑ k, ∑ l, a i j k l * y k * y l
 
@@ -373,47 +368,11 @@ theorem gen_ne_zero (v : ℝ × ℝ) (hv : 0<v.2) : gen v ≠ 0 := by
   have := congrArg (eval v.1) h
   simpa [pq,hv.ne'] using this
 
-def RFNonneg (a : F) := ∀ x : ℝ, 0 ≤ (a.num*a.denom).eval x
-
-theorem rfFactors (a : F) (ha : RFNonneg a) : ∃ t : F, ∃ l : List (ℝ × ℝ),
-    (∀ v ∈ l, 0<v.2) ∧ a=t^2*(l.map gen).prod := by
-  obtain ⟨s,l,hl,h⟩ := polyPosFactors _ ha
-  refine ⟨P s/P a.denom,l,hl,?_⟩
-  have hm := congrArg P h
-  simp only [map_mul,map_pow,map_list_prod,List.map_map,Function.comp_def,map_pq] at hm
-  have hd : P a.denom ≠ 0 := RatFunc.algebraMap_ne_zero a.denom_ne_zero
-  conv_lhs => rw [←a.num_div_denom]
-  field_simp
-  linear_combination hm
-
-theorem rfNorm {a b : F} (ha : RFNonneg a) (hb : RFNonneg b) (hne : a ≠ 0) : IsNorm a b := by
-  obtain ⟨t,l,hl,ht⟩ := rfFactors a ha
-  obtain ⟨u,r,hr,hu⟩ := rfFactors b hb
-  have ht0 : t ≠ 0 := by rintro rfl; simp [ht] at hne
-  rw [ht,hu]; exact factoredNorm _ l r t u ht0 (fun p h => ⟨hl p h,gen_ne_zero p (hl p h)⟩) (fun p h => ⟨hr p h,gen_ne_zero p (hr p h)⟩)
 end Port
 end
 
 section
 namespace Port
-theorem nonnegTwoSquares {a : F} (ha : RFNonneg a) : IsNorm (-1:F) a := by
-  obtain ⟨t,l,hl,ht⟩ := rfFactors a ha
-  rw [ht]; apply normMul (squareNorm _ _)
-  apply normProd
-  intro b hb
-  obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hb
-  exact ⟨RatFunc.X-R p.1,R p.2,by unfold gen quad; ring⟩
-
-theorem binaryRepOne {a b : F} (ha : RFNonneg a) (hb : RFNonneg b) (ha0 : a ≠ 0) (hb0 : b ≠ 0) :
-    ∃ x y : F, a*x^2+b*y^2=1 := by
-  have h1 := normSwap ha0 (nonnegTwoSquares ha)
-  have h2 := rfNorm ha hb ha0
-  have h3 : IsNorm a (-a) := ⟨0,1,by ring⟩
-  have h4 : IsNorm a (-(a*b)) := by simpa using normMul h3 h2
-  obtain ⟨x,y,h⟩ := normSwap (neg_ne_zero.mpr (mul_ne_zero ha0 hb0)) h4
-  refine ⟨x/a,y,?_⟩
-  field_simp
-  linear_combination -h
 end Port
 end
 

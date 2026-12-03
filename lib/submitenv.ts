@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "cloudflare:workers";
-import { githubKeyLookup, LIMITS, restoreGuardReader, type GuardKV, type KeyKV, type RestoreGuard } from "@/lib/submitcore";
+import { githubKeyLookup, kvSeqMark, LIMITS, restoreGuardReader, type GuardKV, type KeyKV, type RestoreGuard, type SeqMark, type SeqMarkKV } from "@/lib/submitcore";
 import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
 
 /**
@@ -11,7 +11,9 @@ let store: D1SubmitStore | null | undefined;
 export function submitStore(): D1SubmitStore | null {
   if (store !== undefined) return store;
   const db = (env as unknown as { SUBMISSIONS?: D1Like }).SUBMISSIONS;
-  store = db ? new D1SubmitStore(db) : null;
+  const e = env as unknown as { SUBMIT_KEEP_LONE_HOURS?: string; SUBMIT_KEEP_MAX_HOURS?: string };
+  const hours = (v?: string) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : undefined; };
+  store = db ? new D1SubmitStore(db, { keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS) }) : null;   // 72, 96
   return store;
 }
 
@@ -67,3 +69,17 @@ export function submitDbMaxBytes(): number {
   const v = Number(String((env as unknown as { SUBMIT_DB_MAX_BYTES?: unknown }).SUBMIT_DB_MAX_BYTES ?? "").trim() || NaN);
   return Number.isSafeInteger(v) && v > 0 ? v : LIMITS.dbMaxBytes;
 }
+/**
+ * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that
+ * receipted files (SUBMIT_SEQ_MARK_EVERY, 1: or at most once per that many receipts; a variable kept, like the ones
+ * above, in cloudflare.config.ts); while D1's last receipt number is below it, no receipt is issued (a restored
+ * database). After a restore whose lost receipts are deliberately not put back, delete the key submit:seqmark:v1 and
+ * redeploy the Worker (each running isolate also keeps the highest number it has seen, in memory).
+ */
+const markEvery = () => {
+  const v = Number((env as unknown as { SUBMIT_SEQ_MARK_EVERY?: string }).SUBMIT_SEQ_MARK_EVERY ?? 1);
+  return Number.isSafeInteger(v) && v >= 1 && v <= 100_000 ? v : 1;
+};
+let seqMark: SeqMark | null = null;
+const theMark = () => (seqMark ??= kvSeqMark(() => (env as unknown as { DESK_KV?: SeqMarkKV }).DESK_KV ?? null, markEvery()));
+export const submitSeqMark: SeqMark = { floor: () => theMark().floor(), seen: (seq) => theMark().seen(seq) };

@@ -36,13 +36,8 @@ theorem key (m k d : ℕ) :
     rw [Nat.factorial_succ]; push_cast; ring
   have f3 : d + (k + 1) = k + d + 1 := by ring
   rw [f1, f2, f3]
-  have g1 : (m.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have g2 : (d.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have g3 : ((k + 1).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have g4 : ((m + (d + 1)).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have g5 : ((k + d + 1).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
   have g6 : ((d : ℚ) + 1) ≠ 0 := by positivity
-  field_simp
+  field_simp (disch := positivity)
 
 theorem term (m k d : ℕ) :
     (Nat.choose (m + k + d + 1 + 1 - (k + 1)) m : ℚ) * N m (m + k + d + 1) (k + 1)
@@ -59,7 +54,6 @@ theorem term (m k d : ℕ) :
   rw [a4, Nat.choose_symm_add (a := k) (b := d)]
   rw [← a5] at hk
   have g6 : ((d : ℚ) + 1) ≠ 0 := by positivity
-  have g7 : ((m : ℚ) + k + d + 2) ≠ 0 := by positivity
   have g8 : (((m + (k + d + 1) : ℕ) : ℚ) + 1) = (m : ℚ) + k + d + 2 := by push_cast; ring
   have g9 : (((d + 1 : ℕ)) : ℚ) = (d : ℚ) + 1 := by push_cast; ring
   rw [g8, g9]
@@ -73,7 +67,7 @@ theorem term (m k d : ℕ) :
   have r1 : A * (((m : ℚ) + 1) / ((m : ℚ) + k + d + 2) * B * E)
       = ((m : ℚ) + 1) / ((m : ℚ) + k + d + 2) * E * (A * B) := by ring
   rw [r1, hk']
-  field_simp
+  field_simp (disch := positivity)
 
 theorem main : ∀ m n : ℕ, m < n →
     ∑ k ∈ Finset.Icc 1 (n - m),
@@ -82,7 +76,6 @@ theorem main : ∀ m n : ℕ, m < n →
   intro m n h
   obtain ⟨p, rfl⟩ : ∃ p, n = m + p + 1 := ⟨n - m - 1, by omega⟩
   have e0 : m + p + 1 - m = p + 1 := by omega
-  have e1 : m + p + 1 - m - 1 = p := by omega
   rw [e0]
   simp only [Nat.add_sub_cancel]
   have s1 : ∑ k ∈ Finset.Icc 1 (p + 1),

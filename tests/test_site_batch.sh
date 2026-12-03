@@ -55,15 +55,16 @@ ago() { date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S.000Z; }
 eh() { printf 'receipt %s %s %s %s' "$@" | sha256sum | cut -d' ' -f1; }   # <seq> <handle> <path> <content>: a receipt's entry hash
 claim() {   # "<seq>[/<submission>] <path> <handle> <content>" lines on stdin -> claim.json (received an hour ago; each
   local seq p h c out="" b s sub lines=()   # receipt its own submission "s<seq>" unless one is named; its group: every
-  mapfile -t lines   # receipt of that submission named in any claim since setup)
+  mapfile -t lines   # receipt of that submission named in any claim since setup; $PAST: the claims that held each
+                     # receipt before, as the site lists them)
   for l in "${lines[@]}"; do read -r seq _ <<< "$l"; sub=s${seq%%/*}; [[ $seq == */* ]] && sub=${seq#*/}; echo "$sub ${seq%%/*}" >> "$fx/groups"; done
   for l in "${lines[@]}"; do
     read -r seq p h c <<< "$l"
     sub=s${seq%%/*}; [[ $seq == */* ]] && sub=${seq#*/}; seq=${seq%%/*}
     b=$(printf '%s' "$c" | git hash-object --stdin); s=$(printf '%s' "$c" | sha256sum | cut -d' ' -f1)
     out+=$(jq -nc --argjson q "$seq" --arg p "$p" --arg h "$h" --arg c "$c" --arg b "$b" --arg s "$s" --arg at "${AT:-$(ago 3600)}" \
-      --arg sub "$sub" --argjson g "$(awk -v s="$sub" '$1 == s { print $2 }' "$fx/groups" | sort -nu | jq -sc '.')" --arg e "$(eh "$seq" "$h" "$p" "$c")" \
-      '{seq: $q, path: $p, gitBlob: $b, sha256: $s, content: $c, handle: $h, receivedAt: $at, submission: $sub, group: $g, agent: "test-agent", model: "test-model", entryHash: $e}')
+      --arg sub "$sub" --argjson g "$(awk -v s="$sub" '$1 == s { print $2 }' "$fx/groups" | sort -nu | jq -sc '.')" --arg e "$(eh "$seq" "$h" "$p" "$c")" --arg past "${PAST:-}" \
+      '{seq: $q, path: $p, gitBlob: $b, sha256: $s, content: $c, handle: $h, receivedAt: $at, submission: $sub, group: $g, agent: "test-agent", model: "test-model", entryHash: $e, claims: ($past | split(" ") | map(select(length > 0)))}')
     out+=$'\n'
   done
   jq -sc '.' <<< "$out" > "$MOCK_SITE/claim.json"
@@ -129,7 +130,27 @@ run || fail "filing order: $(tail -5 "$fx/err")"
 jq -e 'select(.seq == 11 and (.retryAt | length > 0))' "$MOCK_SITE/reports.log" > /dev/null || fail "a deferral without its time"
 [[ $(reported 13) == landed* ]] || fail "a later pull request held a receipt back: $(reported 13)"
 
-# 3d. Open batches the map does not cover (tools/batch_lib.sh: <map>.missing, a head not read in time; <map>.nohead, no
+# 3a. A tie (a pull request or batch opened in the second the file was received): the pull request or batch goes first,
+# as the merger (tools/site_receipt.sh: "a tie goes to the pull request") and tools/batch_pr.sh decide it; else both
+# would go ahead, each thinking it was first (review of the queue, B3).
+setup
+tie=$(date -u -d "@$(( $(date +%s) - 3600 ))" +%Y-%m-%dT%H:%M:%S)
+mkdir -p "$fx/b61"; git clone -q "file://$fx/origin.git" "$fx/b61/c"
+echo "batch statement" > "$fx/b61/c/statements/t9.lean"
+git -C "$fx/b61/c" add -A && git -C "$fx/b61/c" commit -qm b61 && git -C "$fx/b61/c" push -q origin "HEAD:refs/pull/61/head"
+jq -n --arg at "${tie}Z" \
+  '{total_count: 1, incomplete_results: false, items: [{number: 61, title: "[batch] t9", user: {login: "frank"}, created_at: $at}]}' > "$fx/search.json"
+jq -n --arg t "${tie}Z" '{asOf: "2099-01-01T00:00:00Z", earliest: {"statements/t8.lean": {pr: 51, by: "eve", since: $t}}}' > "$MOCK_SITE/earliest.json"
+AT="${tie}.400Z" claim <<'EOF'
+21 statements/t8.lean gina t8
+22 statements/t9.lean gina t9
+EOF
+run || fail "tie: $(tail -5 "$fx/err")"
+[[ $(reported 21) == "defer an earlier open pull request from another author (#51)"* ]] || fail "tie with a pull request: $(reported 21)"
+[[ $(reported 22) == "defer an earlier open batch from another author (#61)"* ]] || fail "tie with a batch: $(reported 22)"
+rm -rf "$fx/b61"
+
+# 3e. Open batches the map does not cover (tools/batch_lib.sh: <map>.missing, a head not read in time; <map>.nohead, no
 # head on GitHub). A receipt received after (or in the same second as) such a batch's opening by another author: behind
 # a .missing batch it waits, its place kept (SITE_MISSING_HOLD=0: logged only); behind a .nohead one (it cannot land)
 # it goes ahead, logged ("would hold"). The batch's own author, and a batch opened after the receipt, hold nothing back.
@@ -195,9 +216,16 @@ AT=$(ago 600) claim <<'EOF'
 EOF
 MISSING_BATCHES="62" run || fail "missing batch, unreadable time: $(tail -5 "$fx/err")"
 [[ $(reported 29) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "an unread batch with an unreadable opening time did not hold: $(reported 29)"
+# a .missing list from an earlier run is not read again (removed before the map is built; this branch's map writes none)
+echo "31 statements/x9.lean gina x9" | claim
+SITE_MISSING_HOLD_HOURS=6 run || fail "stale missing list: $(tail -5 "$fx/err")"
+[[ $(reported 31) == landed* ]] || fail "a stale open-paths.missing held a receipt: $(reported 31)"
 rm -rf "$fx/b62" "$fx/b64" "$fx/b66"
-# a batch whose head shares no history with main (an orphan commit force-pushed to it) can never land: the real map
-# lists it as one that cannot land, and it holds nothing back (logged)
+
+# 3f. The real map (tools/batch_lib.sh build_open_paths): a batch whose head shares no history with main (an orphan
+# commit force-pushed to it) can never land, so it is listed as one that cannot land and holds nothing back (logged);
+# merge-base failing otherwise (another exit status), or exiting 1 in a shallow clone (the shared history may be cut
+# off), is "not read": the receipt waits.
 setup
 o=$(mktemp -d); git init -q -b x "$o/c"; echo "orphan" > "$o/c/m68.lean"; git -C "$o/c" add -A && git -C "$o/c" commit -qm orphan
 git -C "$o/c" push -q "file://$fx/origin.git" "HEAD:refs/pull/68/head"; rm -rf "$o"
@@ -207,6 +235,29 @@ echo "30 statements/x8.lean gina x8" | claim
 run || fail "orphan batch: $(tail -5 "$fx/err")"
 [[ $(reported 30) == landed* ]] || fail "a batch sharing no history with main held a receipt: $(reported 30)"
 grep -qx '[0-9:]* would hold: 30 statements/x8.lean behind batch #68 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "orphan batch: not logged as one that cannot land: $(grep -i 'hold\|cannot land' "$fx/err")"
+realgit=$(command -v git); mkdir -p "$fx/mbwrap"
+cat > "$fx/mbwrap/git" <<EOF
+#!/usr/bin/env bash
+# (test: merge-base against main fails with \$FAKE_MB_RC; rev-parse --is-shallow-repository answers \$FAKE_SHALLOW)
+if [[ " \$* " == *" merge-base refs/batch/main "* && -n \${FAKE_MB_RC:-} ]]; then exit "\$FAKE_MB_RC"; fi
+if [[ " \$* " == *" rev-parse --is-shallow-repository "* && -n \${FAKE_SHALLOW:-} ]]; then echo "\$FAKE_SHALLOW"; exit 0; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/mbwrap/git"
+setup
+o=$(mktemp -d); git clone -q "file://$fx/origin.git" "$o/c"; echo "b70" > "$o/c/statements/m70.lean"; git -C "$o/c" add -A && git -C "$o/c" commit -qm b70
+git -C "$o/c" push -q origin "HEAD:refs/pull/70/head"; rm -rf "$o"
+jq -n --arg early "$(date -u -d "@$(( $(date +%s) - 7200 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 1, incomplete_results: false, items: [{number: 70, title: "[batch] b70", user: {login: "mallory"}, created_at: $early}]}' > "$fx/search.json"
+echo "32 statements/y1.lean gina y1" | claim
+PATH="$fx/mbwrap:$PATH" FAKE_MB_RC=128 run || fail "merge-base error: $(tail -5 "$fx/err")"
+[[ $(reported 32) == "defer an open batch from another author opened before this file was received (#70) could not be read yet"* ]] || fail "a merge-base error (not 1) was taken for a batch that cannot land: $(reported 32)"
+echo "33 statements/y2.lean gina y2" | claim
+PATH="$fx/mbwrap:$PATH" FAKE_MB_RC=1 FAKE_SHALLOW=true run || fail "merge-base 1, shallow: $(tail -5 "$fx/err")"
+[[ $(reported 33) == "defer an open batch from another author opened before this file was received (#70) could not be read yet"* ]] || fail "merge-base 1 in a shallow clone was taken for a batch that cannot land: $(reported 33)"
+echo "34 statements/y3.lean gina y3" | claim
+PATH="$fx/mbwrap:$PATH" FAKE_MB_RC=1 FAKE_SHALLOW=false run || fail "merge-base 1, full clone: $(tail -5 "$fx/err")"
+[[ $(reported 34) == landed* ]] || fail "merge-base 1 in a full clone (unrelated histories) held a receipt: $(reported 34)"
 
 # 3b. Filed early (the pull requests' rule): a proof received before its statement reached main is rejected, whether
 # the statement landed since (late) or comes in this claim from another submission (n7); a proof of a statement long on
@@ -271,9 +322,19 @@ setup
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "r7" > "$d/c/statements/r7.lean"
 git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c1)\n\nReceipt: 7 statements/r7.lean alice')" && git -C "$d/c" push -q origin main
 earlier=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
-echo "7 statements/r7.lean alice r7" | claim
+echo "7 statements/r7.lean alice r7" | PAST="c0 c1" claim
 run || fail "recovery: $(tail -5 "$fx/err")"
 [[ $(reported 7) == "landed $earlier" && $(git --git-dir="$fx/origin.git" rev-parse main) == "$earlier" ]] || fail "recovery: $(reported 7)"
+# the same commit, but the site lists no claim of it for the receipt (c1 never held receipt 7): not landed earlier
+setup
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "r7" > "$d/c/statements/r7.lean"
+git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c1)\n\nReceipt: 7 statements/r7.lean alice')" && git -C "$d/c" push -q origin main
+rm -rf "$d"
+echo "7 statements/r7.lean alice r7" | PAST="c11 c10" claim
+run || fail "recovery from another claim: $(tail -5 "$fx/err")"
+[[ $(reported 7) == "rejected already on main" ]] || fail "a landing from a claim that never held the receipt was believed: $(reported 7)"
+! jq -e 'select(.receipt == 7)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 || fail "a landing from a claim that never held the receipt was credited"
+grep -q "receipt 7: a commit on main names it, but not from a claim that held it" "$fx/err" || fail "recovery from another claim: not logged"
 
 # 5b. Landed earlier as a shorter proof (its report lost), and main changed since: still recognised, credited as a
 # replacement ("modified"), not as a new solve.
@@ -284,7 +345,7 @@ printf '%s' "short" > "$d/c/proofs/s2.lean"
 git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c2)\n\nReceipt: 8 proofs/s2.lean alice')" && git -C "$d/c" push -q origin main
 shorter=$(git -C "$d/c" rev-parse HEAD)
 printf '%s' "even shorter" > "$d/c/proofs/s2.lean"; git -C "$d/c" commit -qam "replaced again" && git -C "$d/c" push -q origin main; rm -rf "$d"
-echo "8 proofs/s2.lean alice short" | claim
+echo "8 proofs/s2.lean alice short" | PAST=c2 claim
 run || fail "recovery of a replacement: $(tail -5 "$fx/err")"
 [[ $(reported 8) == "landed $shorter" ]] || fail "recovery of a replacement: $(reported 8)"
 jq -e 'select(.receipt == 8 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "a recovered replacement credited as new: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
@@ -298,13 +359,52 @@ GIT_AUTHOR_NAME=mallory GIT_AUTHOR_EMAIL=m@m git -C "$d/c" commit -qm "$(printf 
 printf '%s' "forged2" > "$d/c/statements/fg2.lean"; git -C "$d/c" add -A
 bot -C "$d/c" commit -qm "$(printf 'fg2 (#123)\n\nReceipt: 10 statements/fg2.lean mallory')"
 git -C "$d/c" push -q origin main; rm -rf "$d"
-claim <<'EOF'
+PAST=c9 claim <<'EOF'
 9 statements/fg1.lean mallory forged
 10 statements/fg2.lean mallory forged2
 EOF
 run || fail "forged receipt lines: $(tail -5 "$fx/err")"
 [[ $(reported 9) == "rejected already on main" && $(reported 10) == "rejected already on main" ]] || fail "a forged Receipt line was believed: $(reported 9) / $(reported 10)"
 ! jq -e 'select(.receipt == 9 or .receipt == 10)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 || fail "a forged Receipt line was credited"
+
+# 5g. A pull request titled like a landing, merged by the merger's fallback (tools/git_merge.sh: GitHub refuses the
+# two-parent push, so the same tree goes in as a single-parent commit by github-actions[bot], the landings' identity and
+# shape, its message the title): the title is one line and never a "[site]" subject, so no Receipt: line or landing
+# subject reaches main, even with the claim it names listed by the site. No landing recognised, nothing credited.
+setup
+cat > "$fx/origin.git/hooks/pre-receive" <<'HOOK'
+#!/usr/bin/env bash
+while read -r old new ref; do
+  if [[ $new != 0000000000000000000000000000000000000000 && $(git rev-list --parents -n1 "$new" | wc -w) -gt 2 ]]; then
+    echo "refusing a commit with two parents (test: the token may not add the head's history)" >&2; exit 1
+  fi
+done
+HOOK
+chmod +x "$fx/origin.git/hooks/pre-receive"
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "forged3" > "$d/c/statements/fg3.lean"
+git -C "$d/c" add -A && git -C "$d/c" commit -qm "fg3" && git -C "$d/c" push -q origin "HEAD:refs/pull/123/head"
+head123=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
+mkdir -p "$fx/gm"; rm -rf "$fx/gm/base"; git clone -q "file://$fx/origin.git" "$fx/gm/base"
+for forged in $'[site] 1 files (claim c900)\n\nReceipt: 15 statements/fg3.lean mallory' \
+              $'fg3\r\n\nReceipt: 15 statements/fg3.lean mallory'; do
+  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$main0"
+  gm=$( cd "$fx/gm" && unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL && OMA_MERGE_ALONE=1 PR=123 HEAD_SHA=$head123 FPATH=statements/fg3.lean MODE=new TITLE="$forged" \
+          bash "$here/tools/git_merge.sh" 2> "$fx/gm/err" ) || fail "forged title: the fallback merge failed: $(tail -3 "$fx/gm/err")"
+  grep -q "two-parent push refused" "$fx/gm/err" || fail "forged title: not the single-parent fallback: $(tail -3 "$fx/gm/err")"
+  [[ $gm =~ ^[0-9a-f]{40}$ && $(git --git-dir="$fx/origin.git" rev-parse main) == "$gm" &&
+     $(git --git-dir="$fx/origin.git" rev-list --parents -n1 "$gm" | wc -w) == 2 &&
+     $(git --git-dir="$fx/origin.git" log -1 --format='%an %cn' "$gm") == "github-actions[bot] github-actions[bot]" ]] ||
+    fail "forged title: no single-parent bot commit on main"
+  body=$(git --git-dir="$fx/origin.git" log -1 --format=%B "$gm")
+  [[ $(grep -c . <<< "$body") == 1 ]] || fail "forged title: the merge message has more than one line: $body"
+  ! grep -qE '^Receipt: |^\[site\]' <<< "$body" || fail "forged title: a landing's subject or Receipt line on main: $body"
+  rm -f "$MOCK_SITE"/reports.log "$MOCK_SITE"/verdicts.log
+  echo "15 statements/fg3.lean mallory forged3" | PAST="c900" claim
+  run || fail "forged title: $(tail -5 "$fx/err")"
+  [[ $(reported 15) == "rejected already on main" ]] || fail "forged title: the merger's commit was taken for a landing: $(reported 15)"
+  ! jq -e 'select(.receipt == 15)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 || fail "forged title: the receipt was credited"
+done
+rm -f "$fx/origin.git/hooks/pre-receive"
 
 # 5f. A receipt number that already landed on main for another file (the site's database restored): the run stops,
 # nothing lands, nothing is reported.
@@ -352,7 +452,7 @@ setup
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "first" > "$d/c/statements/rs1.lean"; git -C "$d/c" add -A
 bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c8)\n\nReceipt: 12 statements/rs1.lean alice %s' "$(eh 12 alice statements/rs1.lean first)")" && git -C "$d/c" push -q origin main
 own=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
-echo "12 statements/rs1.lean alice first" | claim
+echo "12 statements/rs1.lean alice first" | PAST=c8 claim
 run || fail "own landing by entry hash: $(tail -3 "$fx/err")"
 [[ $(reported 12) == "landed $own" ]] && jq -e 'select(.receipt == 12)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 || fail "own landing by entry hash: $(reported 12)"
 
@@ -371,7 +471,7 @@ setup
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "n6" > "$d/c/statements/n6.lean"
 git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c3)\n\nReceipt: 71 statements/n6.lean alice')" && git -C "$d/c" push -q origin main
 earlier=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
-claim <<'EOF'
+PAST=c3 claim <<'EOF'
 71 statements/n6.lean alice n6
 72/s71 proofs/n6.lean alice proof-of-n6
 EOF
@@ -384,33 +484,58 @@ echo "61 statements/l1.lean alice l1" | claim
 run || fail "lapsed: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "a lapsed claim landed"
 
-# 6. GitHub refuses the push: the accepted files go back to the queue, keeping their receipt (a deferral, not a fault:
-# the author did nothing wrong).
-setup
-printf '#!/bin/sh\necho "remote: internal error" >&2; exit 1\n' > "$fx/origin.git/hooks/pre-receive"; chmod +x "$fx/origin.git/hooks/pre-receive"
-echo "31 statements/p1.lean alice p1" | claim
+# 6. GitHub fails the push with a server error (an outage): the accepted files go back to the queue, keeping their
+# receipt (a deferral, not a fault: the author did nothing wrong), with no count and no clock. The push is tried three
+# times; then a probe (a push with no file) fails too, so it is GitHub: the run stops and no file is blamed.
+hook() { printf '#!/bin/sh\n%s\n' "$1" > "$fx/origin.git/hooks/pre-receive"; chmod +x "$fx/origin.git/hooks/pre-receive"; }
 sleep() { :; }; export -f sleep
-run || fail "refused push: $(tail -5 "$fx/err")"
-unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
-[[ $(reported 31) == "defer the push to main failed"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "refused push: $(reported 31)"
-jq -e 'select(.seq == 31 and (.retryAt | length > 0))' "$MOCK_SITE/reports.log" > /dev/null || fail "refused push: no retry time"
-# nothing could be pushed at all: kept by time only (GitHub, not shown to be the file), which the site bounds to a day
-jq -e 'select(.seq == 31 and .keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "refused push: not a kept place: $(cat "$MOCK_SITE/reports.log")"
-
-# every push refused (GitHub down) with several files: none is blamed, the run stops after SITE_REFUSALS_MAX refusals
 setup
-printf '#!/bin/sh\necho "remote: internal error" >&2; exit 1\n' > "$fx/origin.git/hooks/pre-receive"; chmod +x "$fx/origin.git/hooks/pre-receive"
+hook 'echo "remote: internal error" >&2; exit 1'
+echo "31 statements/p1.lean alice p1" | claim
+run || fail "refused push: $(tail -5 "$fx/err")"
+[[ $(reported 31) == "defer the push to main failed ("*"a push with no file too: GitHub, not a file"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "refused push: $(reported 31)"
+jq -e 'select(.seq == 31 and (.retryAt | length > 0) and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "refused push: no retry time, or a keep: $(cat "$MOCK_SITE/reports.log")"
+(( $(grep -cE 'push [0-9]+ refused \(1 files, transient\)' "$fx/err") == 3 )) && grep -q 'push probe: failed' "$fx/err" && grep -q 'an outage; no file is blamed' "$fx/err" || fail "refused push: $(tail -6 "$fx/err")"
+
+# every push failing (GitHub down) with several files: the same, nothing split, no file blamed
+setup
+hook 'echo "remote: Internal Server Error" >&2; exit 1'
 claim <<'EOF'
 38 statements/u1.lean alice u1
 39 statements/u2.lean bob u2
 40 statements/u3.lean carol u3
 41 proofs/s2.lean dave proof-of-s2
 EOF
-sleep() { :; }; export -f sleep
-SITE_REFUSALS_MAX=6 run || fail "all refused: $(tail -5 "$fx/err")"
-unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
-for s in 38 39 40 41; do jq -e --argjson s $s 'select(.seq == $s and .outcome == "defer" and .keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "all refused: receipt $s: $(reported $s)"; done
-(( $(grep -cE 'push [0-9]+ refused' "$fx/err") == 6 )) && grep -q 'every push refused' "$fx/err" || fail "all refused: $(grep -cE 'push [0-9]+ refused' "$fx/err") pushes refused"
+run || fail "all refused: $(tail -5 "$fx/err")"
+for s in 38 39 40 41; do jq -e --argjson s $s 'select(.seq == $s and .outcome == "defer" and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "all refused: receipt $s: $(reported $s) $(cat "$MOCK_SITE/reports.log")"; done
+(( $(grep -cE 'push [0-9]+ refused' "$fx/err") == 3 )) && grep -q 'push probe: failed' "$fx/err" || fail "all refused: $(grep -cE 'push [0-9]+ refused' "$fx/err") pushes refused: $(tail -5 "$fx/err")"
+# without a probe (SITE_PROBE_REF=none): no answer, so the run goes on splitting, down to single files (a group without a
+# failing file would land); nothing lands on main, so each file that failed alone is kept "lone" (not counted; the site
+# rejects it once the first of these is KEEP_LONE_HOURS old)
+setup
+hook 'echo "error: RPC failed; HTTP 502 curl 22 The requested URL returned error: 502" >&2; exit 1'
+claim <<'EOF'
+38 statements/u1.lean alice u1
+39 statements/u2.lean bob u2
+EOF
+SITE_PROBE_REF=none run || fail "all refused (no probe): $(tail -5 "$fx/err")"
+(( $(grep -cE 'push [0-9]+ refused' "$fx/err") == 9 )) && grep -q 'push probe: no answer' "$fx/err" && [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "all refused (no probe): $(grep -cE 'push [0-9]+ refused' "$fx/err") pushes refused"
+for s in 38 39; do jq -e --argjson s $s 'select(.seq == $s and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "all refused (no probe): receipt $s: $(reported $s)"; done
+# main closed to the job for a reason no file controls (a protected branch, a rule that changes come through a pull
+# request; review of series2b: P3, X4), whatever the probe could do: the run stops at the first refusal, no keep
+for msg in 'remote: error: GH006: Protected branch update failed for refs/heads/main.' \
+           'remote: error: GH013: Repository rule violations found for refs/heads/main.\nremote: - Changes must be made through a pull request.'; do
+  setup
+  hook "while read -r old new ref; do [ \"\$ref\" = refs/heads/main ] && { printf '$msg\n' >&2; exit 1; }; done; exit 0"
+  claim <<'EOF'
+2 statements/a1.lean alice a1
+3 statements/a2.lean alice a2
+4 proofs/s2.lean bob proof-of-s2
+EOF
+  run || fail "main closed: $(tail -5 "$fx/err")"
+  (( $(grep -cE 'push [0-9]+ refused \(3 files, closed\)' "$fx/err") == 1 && $(grep -cE 'push [0-9]+ refused' "$fx/err") == 1 )) || fail "main closed ($msg): $(tail -5 "$fx/err")"
+  for s in 2 3 4; do jq -e --argjson s $s 'select(.seq == $s and .outcome == "defer" and (has("keep") | not) and (.reason | test("main refuses every push")))' "$MOCK_SITE/reports.log" > /dev/null || fail "main closed: receipt $s: $(reported $s)"; done
+done
 
 # 6a. One file GitHub refuses (a content rule): the claim is split until that file is alone; every other file lands
 # (a statement with its proof, in order), the refused one keeps its place as a counted deferral (the site rejects it
@@ -445,16 +570,372 @@ jq -e 'select(.seq == 34 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/
 git --git-dir="$fx/origin.git" log --format=%s "$main0..main" | grep -qvE '^\[site\] [0-9]+ files \(claim c[0-9]+\)$' && fail "a landing commit not of the job's form"
 for s in 32 33 35 36; do grep -q "^Receipt: $s " <(git --git-dir="$fx/origin.git" log --format=%B "$main0..main") || fail "no Receipt line for $s"; done
 
-# 6c. A split push: the statement lands in one push, another commit changes it on main, then its proof's push comes.
-# What this run landed is no change under its checks only while main holds the version it checked: changed since, the
-# proof (checked against the old statement) does not land; it goes back in its place to be checked again (no keep).
+# 6c. Another author's refused files never cost a place or time (review of series2: E1, E2, E3). A content rule refuses
+# every file with POISON in it; mallory's refused files come first in the claim (statements are pushed first). The
+# probe shows GitHub takes pushes, the claim is split by author first, breadth first: every innocent file lands, each
+# refused file is pushed alone and counted, and no file gets a clock ("time") or a count it did not earn.
+poison_hook() {
+cat > "$fx/origin.git/hooks/pre-receive" <<'H'
+#!/bin/sh
+while read -r old new ref; do
+  for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do
+    if git show "$new:$f" | grep -q POISON; then echo "remote: error: GH013: Repository rule violations found for $f" >&2; exit 1; fi
+  done
+done
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+}
+anon=0   # 1: the content rule's message names no file
+probe_blocked_hook() {
+cat > "$fx/origin.git/hooks/pre-receive" <<H
+#!/bin/sh
+z=0000000000000000000000000000000000000000
+while read -r old new ref; do
+  [ "\$ref" = refs/heads/main ] || { echo "remote: error: GH013: Repository rule violations found for \$ref: Cannot create, delete or force-push this ref" >&2; exit 1; }
+  for f in \$(git diff --name-only "\$old" "\$new" 2>/dev/null); do
+    if git show "\$new:\$f" | grep -q POISON; then
+      if [ $anon = 1 ]; then echo "remote: error: GH013: Repository rule violations found for refs/heads/main: push contains a forbidden pattern" >&2
+      else echo "remote: error: GH013: Repository rule violations found for \$f" >&2; fi
+      exit 1
+    fi
+  done
+done
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+}
+innocents_ok() {  # $1 label, $2 the poison receipts (space separated): every other receipt landed, every poison one counted
+  local s
+  for s in $(jq -r '.seq' "$MOCK_SITE/reports.log" | sort -nu); do
+    if [[ " $2 " == *" $s "* ]]; then
+      jq -e --argjson s "$s" 'select(.seq == $s and .outcome == "defer" and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "$1: refused receipt $s: $(reported "$s")"
+      ! git --git-dir="$fx/origin.git" cat-file -e "main:$(jq -r --argjson s "$s" '.[] | select(.seq == $s) | .path' "$MOCK_SITE/claim.served")" 2>/dev/null || fail "$1: refused receipt $s landed"
+    else
+      [[ $(reported "$s") == landed* ]] || fail "$1: innocent receipt $s did not land: $(reported "$s")"
+    fi
+  done
+  ! jq -e 'select(.keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "$1: a file was kept by time: $(jq -c 'select(.keep == "time") | .seq' "$MOCK_SITE/reports.log" | tr '\n' ' ')"
+  ! grep -q 'push probe' "$fx/err" || fail "$1: a probe for a decline (declines are never taken for an outage)"
+}
+sleep() { :; }; export -f sleep
+# E1: four refused statements from mallory first, six files from four other authors after them
+setup; poison_hook
+claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2 statements/m2.lean mallory POISON-2
+3 statements/m3.lean mallory POISON-3
+4 statements/m4.lean mallory POISON-4
+5 statements/a1.lean alice a1
+6 statements/a2.lean alice a2
+7 proofs/s2.lean bob proof-of-s2
+8 statements/c1.lean carol c1
+9 statements/c2.lean carol c2
+10 statements/d1.lean dave d1
+EOF
+run || fail "E1: $(tail -5 "$fx/err")"
+(( $(jq -s 'length' "$MOCK_SITE/reports.log") == 10 )) || fail "E1: not every receipt reported"
+innocents_ok E1 "1 2 3 4"
+# E2: a claim of 60, two refused statements first
+setup; poison_hook
+{ echo "1 statements/m1.lean mallory POISON-1"; echo "2 statements/m2.lean mallory POISON-2"
+  for i in $(seq 3 60); do echo "$i statements/x$i.lean u$i x$i"; done; } | claim
+run || fail "E2: $(tail -5 "$fx/err")"
+(( $(jq -s 'length' "$MOCK_SITE/reports.log") == 60 )) || fail "E2: not every receipt reported"
+innocents_ok E2 "1 2"
+# E3: seven refused files spread over 60 (every 8th): the push budget is not used up before every innocent file is tried
+setup; poison_hook
+{ for i in $(seq 1 60); do if (( i % 8 == 0 )); then echo "$i statements/m$i.lean mallory POISON-$i"; else echo "$i statements/x$i.lean u$i x$i"; fi; done; } | claim
+run || fail "E3: $(tail -5 "$fx/err")"
+innocents_ok E3 "8 16 24 32 40 48 56"
+# E3 with seven refusing authors (one file each): whatever the budget leaves untried keeps its place with no count and
+# no clock ("mark" at most: its submission is claimed after clean ones)
+# (a rule naming no file: the split is by author, which takes more pushes)
+setup; anon=1; probe_blocked_hook; anon=0
+{ for i in $(seq 1 60); do if (( i % 8 == 0 )); then echo "$i statements/m$i.lean mallory$i POISON-$i"; else echo "$i statements/x$i.lean u$i x$i"; fi; done; } | claim
+SITE_PUSH_MAX=20 run || fail "E3 (budget): $(tail -5 "$fx/err")"
+! jq -e 'select(.keep and .keep != "mark" and (.seq % 8 != 0))' "$MOCK_SITE/reports.log" > /dev/null || fail "E3 (budget): an innocent file was kept with a count or clock"
+jq -e 'select(.outcome == "landed")' "$MOCK_SITE/reports.log" > /dev/null || fail "E3 (budget): nothing landed"
+jq -e 'select(.outcome == "defer" and (.keep // "mark") == "mark" and (.reason | test("not pushed alone")))' "$MOCK_SITE/reports.log" > /dev/null || fail "E3 (budget): no file left untried (raise the case): $(tail -3 "$fx/err")"
+# A file the site reports refused before is pushed last and alone: everyone else lands in the first push; a proof of it
+# (same author) waits for it; mallory's refused statement, pushed alone, is counted again
+setup; poison_hook
+claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2/s1 proofs/m1.lean mallory proof-of-m1
+3 statements/a1.lean alice a1
+4/s3 proofs/a1.lean alice proof-of-a1
+5 statements/c1.lean carol c1
+EOF
+jq '(.[] | select(.seq == 1)) |= . + {refused: 2}' "$MOCK_SITE/claim.json" > "$fx/c.json" && mv "$fx/c.json" "$MOCK_SITE/claim.json"
+run || fail "refused before: $(tail -5 "$fx/err")"
+for s in 3 4 5; do [[ $(reported $s) == landed* ]] || fail "refused before: receipt $s: $(reported $s)"; done
+(( $(grep -cE 'push [0-9]+ refused' "$fx/err") == 1 )) || fail "refused before: $(grep -cE 'push [0-9]+ refused' "$fx/err") refusals (want 1: the file alone)"
+(( $(git --git-dir="$fx/origin.git" rev-list --count "$main0..main") == 1 )) || fail "refused before: the others did not land in one push"
+jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "refused before: the refused file: $(reported 1)"
+[[ $(reported 2) == "defer its statements/m1.lean waits" ]] || fail "refused before: its proof: $(reported 2)"
+# R1 (review of series2b: P1, P2, X1, X1b). The probe's refs cannot be pushed for a lasting reason (a ruleset that only
+# allows main, restricts deletions, blocks force pushes) and a refused file is at the front of the claim: a decline is
+# never taken for an outage (no probe is needed for it), so the claim is split, the innocent files land and the refused
+# file is counted, run after run, until the site rejects it (KEEP_MAX; tests/submit.test.mjs).
+for anon in 0 1; do
+  setup; probe_blocked_hook
+  claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2 statements/a1.lean alice a1
+3 statements/a2.lean alice a2
+4 proofs/s2.lean bob proof-of-s2
+5 statements/c1.lean carol c1
+6 statements/d1.lean dave d1
+EOF
+  run || fail "R1 ($anon): $(tail -5 "$fx/err")"
+  for s in 2 3 4 5 6; do [[ $(reported $s) == landed* ]] || fail "R1 ($anon): innocent receipt $s: $(reported $s)"; done
+  jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "R1 ($anon): the refused file is not counted: $(reported 1)"
+  ! jq -e 'select(.seq != 1 and .keep)' "$MOCK_SITE/reports.log" > /dev/null || fail "R1 ($anon): an innocent file was kept"
+  ! grep -q 'push probe' "$fx/err" || fail "R1 ($anon): a probe for a decline"
+  # the next run: the refused file comes back (refused: 1) with a fresh innocent file: that lands at once, the refused
+  # file is pushed last, alone, and counted again
+  claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+7 statements/e1.lean erin e1
+EOF
+  jq '(.[] | select(.seq == 1)) |= . + {refused: 1}' "$MOCK_SITE/claim.json" > "$fx/c.json" && mv "$fx/c.json" "$MOCK_SITE/claim.json"
+  : > "$MOCK_SITE/reports.log"; run || fail "R1 ($anon) run 2: $(tail -5 "$fx/err")"
+  [[ $(reported 7) == landed* ]] && jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "R1 ($anon) run 2: $(cat "$MOCK_SITE/reports.log")"
+  # alone in its claim: the refusal naming it counts it; one naming no file, with no push to main landing in the run,
+  # could be a rule refusing every push: "lone" (not counted; ended by the site after KEEP_LONE_HOURS; counted again in a
+  # run where other files land, as in run 2)
+  echo "1 statements/m1.lean mallory POISON-1" | claim
+  : > "$MOCK_SITE/reports.log"; run || fail "R1 ($anon) run 3: $(tail -5 "$fx/err")"
+  want=count; (( anon )) && want=lone
+  jq -e --arg k $want 'select(.seq == 1 and .outcome == "defer" and (.keep // "none") == $k)' "$MOCK_SITE/reports.log" > /dev/null || fail "R1 ($anon) run 3: want $want: $(cat "$MOCK_SITE/reports.log")"
+done
+anon=0
+
+# R2 (review of series2b: X2, X2b). A server error once on an innocent author's push alone, while a refused file forces
+# a split: tried again, it lands; never counted. With sock puppets interleaved (a rule naming no file, so the split is
+# by author) the same.
+flake_hook() {   # $1 the file whose push ALONE fails once with a server error; POISON refused (naming no file if $anon)
+cat > "$fx/origin.git/hooks/pre-receive" <<H
+#!/bin/sh
+d=\$(dirname "\$0")
+while read -r old new ref; do
+  files=\$(git diff --name-only "\$old" "\$new" 2>/dev/null)
+  if [ "\$files" = "$1" ] && [ ! -f "\$d/flaked" ]; then touch "\$d/flaked"; echo "remote: Internal Server Error" >&2; exit 1; fi
+  for f in \$files; do
+    if git show "\$new:\$f" | grep -q POISON; then
+      if [ $anon = 1 ]; then echo "remote: error: GH013: Repository rule violations found for refs/heads/main" >&2; else echo "remote: error: GH013: Repository rule violations found for \$f" >&2; fi
+      exit 1
+    fi
+  done
+done
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+}
+setup; flake_hook statements/a1.lean
+claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2 statements/a1.lean alice a1
+EOF
+run || fail "R2: $(tail -5 "$fx/err")"
+[[ $(reported 2) == landed* ]] && jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "R2: $(cat "$MOCK_SITE/reports.log")"
+grep -qE 'push [0-9]+ refused \(1 files, transient\)' "$fx/err" || fail "R2: alice's push alone did not fail once (raise the case): $(grep refused "$fx/err")"
+anon=1; setup; flake_hook statements/c1.lean
+claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2 statements/a1.lean alice a1
+3 statements/m2.lean puppet2 POISON-2
+4 statements/b1.lean bob b1
+5 statements/m3.lean puppet3 POISON-3
+6 statements/c1.lean cat c1
+EOF
+run || fail "R2b: $(tail -5 "$fx/err")"
+for s in 2 4 6; do [[ $(reported $s) == landed* ]] || fail "R2b: innocent receipt $s: $(reported $s)"; done
+! jq -e 'select((.seq % 2 == 0) and .keep)' "$MOCK_SITE/reports.log" > /dev/null || fail "R2b: an innocent file was kept: $(cat "$MOCK_SITE/reports.log")"
+grep -qE 'push [0-9]+ refused \(1 files, transient\)' "$fx/err" || fail "R2b: cat's push alone did not fail once (raise the case)"
+anon=0
+
+# R3. A file whose push always fails with a server error while GitHub takes everything else (the probe goes through):
+# the claim is split on it, the other files land, and it is kept by time (bounded by the site), never counted.
+setup
+cat > "$fx/origin.git/hooks/pre-receive" <<'H'
+#!/bin/sh
+while read -r old new ref; do
+  for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do
+    git show "$new:$f" | grep -q SLOW && { echo "remote: Internal Server Error" >&2; exit 1; }
+  done
+done
+exit 0
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+claim <<'EOF'
+1 statements/m1.lean mallory SLOW-1
+2 statements/a1.lean alice a1
+3 statements/b1.lean bob b1
+EOF
+run || fail "R3: $(tail -5 "$fx/err")"
+[[ $(reported 2) == landed* && $(reported 3) == landed* ]] || fail "R3: $(cat "$MOCK_SITE/reports.log")"
+jq -e 'select(.seq == 1 and .keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "R3: the failing file: $(reported 1)"
+grep -q 'push probe: ok' "$fx/err" && [[ -z $(git --git-dir="$fx/origin.git" for-each-ref refs/heads/site-batch-probe*) ]] || fail "R3: probe: $(grep probe "$fx/err")"
+
+# R4 (review of series2b: P4). GitHub goes down after the run's first landing: the refused file's push alone fails with
+# server errors, the probe too: an outage; it is not counted, and nothing else is either.
+setup; poison_hook
+cat > "$fx/origin.git/hooks/pre-receive" <<'H'
+#!/bin/sh
+d=$(dirname "$0")
+while read -r old new ref; do
+  [ -f "$d/down" ] && { echo "remote: Internal Server Error" >&2; exit 1; }
+  for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do
+    if git show "$new:$f" | grep -q POISON; then echo "remote: error: GH013: Repository rule violations found for $f" >&2; exit 1; fi
+  done
+done
+H
+printf '#!/bin/sh\nwhile read -r old new ref; do [ "$ref" = refs/heads/main ] && touch "$(dirname "$0")/down"; done; exit 0\n' > "$fx/origin.git/hooks/post-receive"
+chmod +x "$fx/origin.git/hooks/pre-receive" "$fx/origin.git/hooks/post-receive"
+claim <<'EOF'
+1 statements/m1.lean mallory POISON-1
+2 statements/a1.lean alice a1
+3 statements/b1.lean bob b1
+EOF
+run || fail "R4: $(tail -5 "$fx/err")"
+[[ $(reported 2) == landed* && $(reported 3) == landed* ]] || fail "R4: $(cat "$MOCK_SITE/reports.log")"
+! jq -e 'select(.keep)' "$MOCK_SITE/reports.log" > /dev/null || fail "R4: a file was kept in an outage: $(cat "$MOCK_SITE/reports.log")"
+grep -q 'push probe: failed' "$fx/err" && grep -q 'an outage' "$fx/err" || fail "R4: $(tail -4 "$fx/err")"
+rm -f "$fx/origin.git/hooks/post-receive"
+
+# B1 (review of series2c: X2b, X1b). Files whose push fails with a server error while main takes the others, more of
+# them than the probe cap (SITE_PROBES), or with no probe at all: a probe cap reached, or no probe, is not an outage;
+# a landing on main shows GitHub takes pushes. Every innocent file lands; the failing files are kept by time (bounded),
+# never counted.
+slow_hook() {
+cat > "$fx/origin.git/hooks/pre-receive" <<'H'
+#!/bin/sh
+while read -r old new ref; do
+  [ "$ref" = refs/heads/main ] || continue
+  for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do git show "$new:$f" | grep -q SLOW && { echo "remote: Internal Server Error" >&2; exit 1; }; done
+done
+exit 0
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+}
+setup; slow_hook
+{ for k in $(seq 1 12); do if (( k % 3 == 1 )); then echo "$k statements/p$k.lean m$k SLOW-$k"; else echo "$k statements/i$k.lean u$k i$k"; fi; done; } | claim
+SITE_PROBES=1 run || fail "B1 (cap): $(tail -5 "$fx/err")"
+for k in $(seq 1 12); do
+  if (( k % 3 == 1 )); then jq -e --argjson s $k 'select(.seq == $s and .outcome == "defer" and (.keep // "time") == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "B1 (cap): failing receipt $k: $(reported $k)"
+  else [[ $(reported $k) == landed* ]] || fail "B1 (cap): innocent receipt $k: $(reported $k)"; fi
+done
+jq -e 'select(.keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "B1 (cap): no failing file kept by time"
+grep -q 'push probe: cap reached' "$fx/err" && ! grep -q 'an outage' "$fx/err" || fail "B1 (cap): $(grep probe "$fx/err" | tail -3)"
+setup; slow_hook
+claim <<'EOF'
+1 statements/m1.lean mallory SLOW-1
+2 statements/a1.lean alice a1
+3 statements/b1.lean bob b1
+4 statements/c1.lean carol c1
+EOF
+SITE_PROBE_REF=none run || fail "B1 (no probe): $(tail -5 "$fx/err")"
+for s in 2 3 4; do [[ $(reported $s) == landed* ]] || fail "B1 (no probe): innocent receipt $s: $(reported $s)"; done
+jq -e 'select(.seq == 1 and .keep == "time")' "$MOCK_SITE/reports.log" > /dev/null || fail "B1 (no probe): $(reported 1)"
+
+# B2 (review of series2c: X4). Main fails every push with a server error while other refs take pushes (the probe goes
+# through): no push to main landed, so no file is counted or put on the day's clock; each kept "lone" (ended by the site
+# only if this lasts KEEP_LONE_HOURS).
+setup
+hook 'while read -r old new ref; do [ "$ref" = refs/heads/main ] && { echo "remote: Internal Server Error" >&2; exit 1; }; done; exit 0'
+claim <<'EOF'
+1 statements/a1.lean alice a1
+2 statements/b1.lean bob b1
+3 statements/c1.lean carol c1
+EOF
+run || fail "B2: $(tail -5 "$fx/err")"
+grep -q 'push probe: ok' "$fx/err" || fail "B2: the probe did not go through (raise the case)"
+for s in 1 2 3; do jq -e --argjson s $s 'select(.seq == $s and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "B2: receipt $s: $(reported $s)"; done
+
+# B3 (review of series2c: X3). Rules on main that refuse every push for a reason no file controls (the merge queue,
+# signed commits, code scanning) are "closed": no keep; one not recognised, refusing every push without naming a file,
+# with no push to main landing in the run, is not counted either: "lone".
+for why in "Changes must be made through the merge queue" "Commits must have verified signatures." "Code scanning is waiting for results from CodeQL for the commits" "Some rule no one listed"; do
+  setup
+  hook "while read -r old new ref; do [ \"\$ref\" = refs/heads/main ] || continue; printf 'error: GH013: Repository rule violations found for refs/heads/main.\n\n- $why\n' >&2; exit 1; done"
+  claim <<'EOF'
+1 statements/a1.lean alice a1
+2 statements/b1.lean bob b1
+3 statements/c1.lean carol c1
+EOF
+  run || fail "B3 ($why): $(tail -5 "$fx/err")"
+  want=none; [[ $why == Some* ]] && want=lone
+  for s in 1 2 3; do jq -e --argjson s $s --arg k $want 'select(.seq == $s and .outcome == "defer" and (.keep // "none") == $k)' "$MOCK_SITE/reports.log" > /dev/null || fail "B3 ($why): receipt $s: $(reported $s)"; done
+  [[ $why == Some* ]] || (( $(grep -cE 'push [0-9]+ refused \(3 files, closed\)' "$fx/err") == 1 )) || fail "B3 ($why): not closed: $(grep refused "$fx/err" | head -2)"
+done
+
+# B4 (review of series2c: X5). A pushed path that is a prefix of another refused one, the refused one ending in a word
+# that would read as "closed" or as a race: the paths are taken out longest first, so it stays a decline of that file.
+for tail in GH006 non-fast-forward; do
+  setup
+  hook 'while read -r old new ref; do [ "$ref" = refs/heads/main ] || continue; for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do git show "$new:$f" | grep -q POISON && { printf "error: GH013: Repository rule violations found for refs/heads/main.\n- GITHUB PUSH PROTECTION\n  - path: %s:1\n" "$f" >&2; exit 1; }; done; done; exit 0'
+  claim <<EOF
+1 statements/x.lean mallory x
+2 statements/x.lean-$tail.lean mallory2 POISON
+3 statements/a1.lean alice a1
+EOF
+  run || fail "B4 ($tail): $(tail -5 "$fx/err")"
+  [[ $(reported 1) == landed* && $(reported 3) == landed* ]] && jq -e 'select(.seq == 2 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "B4 ($tail): $(cat "$MOCK_SITE/reports.log")"
+done
+
+# B5. A push that keeps racing (another writer always ahead, or a message that reads as a race): after five races in a
+# row it is a transient failure, so the run ends, bounded, and the file is not counted ("lone").
+setup
+hook 'echo "remote: error: failed to push some refs: non-fast-forward" >&2; exit 1'
+echo "1 statements/a1.lean alice a1" | claim
+run || fail "B5: $(tail -5 "$fx/err")"
+n=$(grep -cE 'push [0-9]+ refused' "$fx/err")
+(( n >= 5 && n <= 15 )) && grep -qE 'push 5 refused \(1 files, transient\)' "$fx/err" || fail "B5: $(grep -c refused "$fx/err") refusals: $(grep refused "$fx/err" | tail -3)"
+jq -e 'select(.seq == 1 and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "B5: $(reported 1)"
+
+# B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
+# in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them
+# after fresher submissions (tests/submit.test.mjs).
+setup
+hook 'while read -r old new ref; do [ "$ref" = refs/heads/main ] || continue; for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do git show "$new:$f" | grep -q POISON && { echo "error: GH013: Repository rule violations found for refs/heads/main. - Push rejected by a content rule" >&2; exit 1; }; done; done; exit 0'
+for k in 1 2 3 4 5 6; do echo "$k statements/m$k.lean bob POISON-$k"; done | claim
+run || fail "B6: $(tail -5 "$fx/err")"
+(( $(jq -s '[.[] | select(.outcome == "defer" and .keep == "lone")] | length' "$MOCK_SITE/reports.log") == 6 )) || fail "B6: $(jq -c '{seq, keep}' "$MOCK_SITE/reports.log" | tr '\n' ' ')"
+
+# B7 (review of series2c, round 6: x8, x8b). A refusal naming EVERY pushed file (push protection on each): each is
+# pushed alone at once and counted; those the push budget does not reach are kept "lone" when the refused push held
+# only their author's files, else "mark" (the site claims them after clean submissions); never no keep.
+named_hook() {
+cat > "$fx/origin.git/hooks/pre-receive" <<'H'
+#!/bin/sh
+while read -r old new ref; do
+  [ "$ref" = refs/heads/main ] || continue
+  bad=""; for f in $(git diff --name-only "$old" "$new" 2>/dev/null); do git show "$new:$f" | grep -q POISON && bad="$bad $f"; done
+  [ -n "$bad" ] && { echo "error: GH013: Repository rule violations found for refs/heads/main." >&2; for f in $bad; do echo "    - path: $f:1" >&2; done; exit 1; }
+done
+exit 0
+H
+chmod +x "$fx/origin.git/hooks/pre-receive"
+}
+setup; named_hook
+for k in $(seq 1 10); do echo "$k statements/m$k.lean bob POISON-$k"; done | claim
+SITE_PUSH_MAX=6 run || fail "B7: $(tail -5 "$fx/err")"
+(( $(jq -s '[.[] | select(.keep == "count")] | length' "$MOCK_SITE/reports.log") == 5 && $(jq -s '[.[] | select(.keep == "lone")] | length' "$MOCK_SITE/reports.log") == 5 )) || fail "B7 (one author): $(jq -c '{seq, keep}' "$MOCK_SITE/reports.log" | tr '\n' ' ')"
+setup; named_hook
+for k in $(seq 1 10); do echo "$k statements/m$k.lean bob$(( k % 2 )) POISON-$k"; done | claim
+SITE_PUSH_MAX=6 run || fail "B7 (two authors): $(tail -5 "$fx/err")"
+(( $(jq -s '[.[] | select(.keep == "count")] | length' "$MOCK_SITE/reports.log") == 5 && $(jq -s '[.[] | select(.keep == "mark")] | length' "$MOCK_SITE/reports.log") == 5 )) || fail "B7 (two authors): $(jq -c '{seq, keep}' "$MOCK_SITE/reports.log" | tr '\n' ' ')"
+unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
+
+# 6d. A split: the statement lands in one push, another commit changes it on main, then its proof's push comes. What
+# this run landed is no change under its checks only while main holds the version it checked: changed since, the proof
+# (checked against the old statement) does not land; it goes back in its place to be checked again (no keep).
 setup
 cat > "$fx/origin.git/hooks/pre-receive" <<'EOF'
 #!/bin/sh
+# (a rule refusing, naming no file, a push that adds the statement and its proof at once: the job splits them)
 while read -r old new ref; do
-  for f in $(git diff --name-only "$old" "$new"); do
-    if git show "$new:$f" | grep -q POISON; then echo "remote: error: GH013: Repository rule violations found for $f" >&2; exit 1; fi
-  done
+  f=$(git diff --name-only "$old" "$new")
+  if echo "$f" | grep -qx statements/r1.lean && echo "$f" | grep -qx proofs/r1.lean; then echo "remote: error: GH013: Repository rule violations found" >&2; exit 1; fi
 done
 EOF
 cat > "$fx/origin.git/hooks/post-receive" <<EOF
@@ -475,11 +956,9 @@ chmod +x "$fx/origin.git/hooks/pre-receive" "$fx/origin.git/hooks/post-receive";
 claim <<'EOF'
 51 statements/r1.lean alice r1
 52/s51 proofs/r1.lean alice proof-of-r1
-53 statements/r9.lean mallory POISON
 EOF
-sleep() { :; }; export -f sleep
 run || fail "changed after it landed: $(tail -5 "$fx/err")"
-unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive" "$fx/origin.git/hooks/post-receive"
+rm -f "$fx/origin.git/hooks/pre-receive" "$fx/origin.git/hooks/post-receive"
 [[ -e $fx/r1-changed && $(reported 51) == landed* ]] || fail "changed after it landed: the statement did not land first: $(reported 51)"
 [[ $(reported 52) == "defer statements/r1.lean changed on main after it landed"* ]] || fail "a proof landed on a statement changed after its check: $(reported 52)"
 ! git --git-dir="$fx/origin.git" cat-file -e main:proofs/r1.lean 2>/dev/null || fail "the proof is on main"
@@ -523,6 +1002,154 @@ jq -e 'select(.receipt == 43)' "$MOCK_SITE/verdicts.log" > /dev/null && ! jq -e 
 jq -e 'select(.seq == 43 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null && jq -e 'select(.seq == 42 and .credit == "held")' "$MOCK_SITE/credits.log" > /dev/null || fail "sweep states: $(cat "$MOCK_SITE/credits.log")"
 HOLD_HOURS=0 run --sweep || fail "sweep due: $(tail -5 "$fx/err")"
 jq -e 'select(.receipt == 42)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "held credit not sent once due"
+
+# 8. The job's clone is blob-less and GitHub cannot serve a blob (GIT_NO_LAZY_FETCH=1 stands for the lazy fetch failing):
+# whether a landed file replaced one on main is read from the trees, never from a blob, so a recovered replacement
+# (main path and sweep) is still credited as "modified", not as a new solve (review of landing, 1).
+setup
+git --git-dir="$fx/origin.git" config uploadpack.allowFilter true
+rm -rf "$fx/ws"; GIT_NO_LAZY_FETCH=0 git clone -q --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/proofs"; printf '%s' "long proof of s2" > "$d/c/proofs/s2.lean"
+git -C "$d/c" add -A && git -C "$d/c" commit -qm "s2 proof" && git -C "$d/c" push -q origin main
+printf '%s' "short" > "$d/c/proofs/s2.lean"
+git -C "$d/c" add -A && bot -C "$d/c" commit -qm "$(printf '[site] 1 files (claim c2)\n\nReceipt: 8 proofs/s2.lean alice')" && git -C "$d/c" push -q origin main
+shorter=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
+GIT_NO_LAZY_FETCH=0 git -C "$fx/ws" fetch -q origin && GIT_NO_LAZY_FETCH=0 git -C "$fx/ws" checkout -q -B main origin/main
+echo "8 proofs/s2.lean alice short" | PAST=c2 claim
+GIT_NO_LAZY_FETCH=1 run || fail "partial clone recovery: $(tail -5 "$fx/err")"
+[[ $(reported 8) == "landed $shorter" ]] || fail "partial clone recovery: $(reported 8)"
+jq -e 'select(.receipt == 8 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "partial clone: a recovered replacement credited as new: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+rm -f "$MOCK_SITE/verdicts.log"
+jq -n --arg c "$shorter" '[{seq: 8, path: "proofs/s2.lean", landedSha: $c}]' > "$MOCK_SITE/owed.json"
+GIT_NO_LAZY_FETCH=1 run --sweep || fail "partial clone sweep: $(tail -5 "$fx/err")"
+jq -e 'select(.receipt == 8 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "partial clone: the sweep credited a replacement as new: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+
+# 9. Checks longer than the lease: the claim is renewed while they run (SITE_RENEW_SECONDS), not only between phases,
+# so another job does not take the files back and check them again; the renewal ends with the run (review of landing, 2).
+# (`command sleep`: section 6 made `sleep` a no-op function for this file)
+setup
+cat > "$fx/check-slow.sh" <<EOF
+#!/usr/bin/env bash
+command sleep 65; echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
+exec bash "$fx/check.sh" "\$@"
+EOF
+echo "101 statements/slow.lean alice slow" | claim
+CHECK="$fx/check-slow.sh" SITE_RENEW_SECONDS=1 run || fail "slow checks: $(tail -5 "$fx/err")"   # (clamped to 60 s)
+[[ ! -e $fx/bc/renewal.pid ]] || fail "the renewal was not stopped and waited for at the run's end"
+awk '/"action": "claim"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "done"/ { exit } END { exit !r }' "$MOCK_SITE/requests.log" ||
+  fail "no renewal while the checks ran: $(grep -o '"action": "[a-z]*"\|"check": "done"' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
+[[ $(reported 101) == landed* ]] || fail "slow checks: $(reported 101)"
+command sleep 2; n=$(grep -c '"action": "renew"' "$MOCK_SITE/requests.log"); command sleep 2
+[[ $(grep -c '"action": "renew"' "$MOCK_SITE/requests.log") == "$n" ]] || fail "the renewal outlived the run"
+(( n <= 4 )) || fail "renewed $n times in a 65 s check: SITE_RENEW_SECONDS=1 was not clamped to 60"
+# a value that is not a whole number of seconds is not taken (else a renewal loop with no pause)
+echo "102 statements/slow2.lean alice slow2" | claim
+SITE_RENEW_SECONDS=0.0 run || fail "bad SITE_RENEW_SECONDS: $(tail -5 "$fx/err")"
+(( $(grep -c '"action": "renew"' "$MOCK_SITE/requests.log") < n + 10 )) || fail "a non-numeric SITE_RENEW_SECONDS hammered the site"
+# each process's answer from the site in a file of its own (the renewal calls the site while the run does)
+grep -qF 'ao="$BC/api.$BASHPID.out"' "$here/tools/site_batch.sh" || fail "queue_api's answer file is shared between the run and its renewal"
+
+# 9b. The run's deadline (SITE_DEADLINE, from tools/batch_pr.sh): no check is started that could not end before it
+# (SITE_CHECK_MAX), the files checked are still pushed and reported, the others go back in their place (no keep); and
+# with no time for a claim's checks, nothing is claimed.
+setup
+cat > "$fx/check-15.sh" <<EOF
+#!/usr/bin/env bash
+c=\$4; [[ \$(git -C "\$WS" diff --name-only "\$c^" "\$c") == statements/* ]] && command sleep 15
+exec bash "$fx/check.sh" "\$@"
+EOF
+claim <<'EOF'
+141 statements/dl.lean alice dl
+142 proofs/s2.lean bob proof-of-s2
+EOF
+CHECK="$fx/check-15.sh" SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=30 run || fail "deadline: $(tail -5 "$fx/err")"
+[[ $(reported 141) == landed* ]] || fail "deadline: a file checked in time was not landed: $(reported 141)"
+[[ $(reported 142) == "defer the run's deadline came before this file was checked"* ]] || fail "deadline: $(reported 142)"
+jq -e 'select(.seq == 142 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "deadline: a keep for a file never checked"
+echo "143 statements/dl2.lean alice dl2" | claim
+SITE_DEADLINE=$(( $(date +%s) + 60 )) run || fail "deadline, no claim: $(tail -5 "$fx/err")"
+! grep -q '"action": "claim".*' <(tail -n +1 "$MOCK_SITE/requests.log" | grep -c claim | grep -qx 2 && echo ok) 2>/dev/null
+[[ -e $MOCK_SITE/claim.json ]] || fail "deadline: a claim was taken with no time for its checks"
+
+# 10. GitHub takes the push but the answer is lost (and ls-remote fails too): the next attempt finds the landing on main
+# and reports and credits it, instead of sending the files back to be checked again (review of landing, 3) -- alone,
+# and in a group of several files.
+setup
+mkdir -p "$fx/lostbin"
+cat > "$fx/lostbin/timeout" <<'EOF'
+#!/usr/bin/env bash
+while [[ $1 == -* ]]; do [[ $1 == -k ]] && shift; shift; done; shift
+if [[ " $* " == *" push "* && " $* " == *"refs/heads/main"* ]]; then "$@" > /dev/null 2>&1; echo "error: RPC failed; HTTP 502 curl 22" >&2; exit 1; fi
+if [[ " $* " == *" ls-remote "* ]]; then exit 128; fi
+exec "$@"
+EOF
+chmod +x "$fx/lostbin/timeout"
+echo "111 statements/ack.lean alice ack" | claim
+PATH="$fx/lostbin:$PATH" run || fail "lost push answer: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $tip != "$main0" && $(reported 111) == "landed $tip" ]] || fail "lost push answer: $(reported 111)"
+jq -e 'select(.receipt == 111)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "lost push answer: not credited"
+(( $(git --git-dir="$fx/origin.git" rev-list --count "$main0..main") == 1 )) || fail "lost push answer: pushed again"
+setup
+claim <<'EOF'
+112 statements/ack2.lean alice ack2
+113/s112 proofs/ack2.lean alice proof-of-ack2
+114 statements/ack3.lean bob ack3
+EOF
+PATH="$fx/lostbin:$PATH" run || fail "lost push answer (group): $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $(reported 112) == "landed $tip" && $(reported 113) == "landed $tip" && $(reported 114) == "landed $tip" ]] ||
+  fail "lost push answer (group): $(reported 112) / $(reported 113) / $(reported 114)"
+grep -q 'found on main: the push.s answer was lost' "$fx/err" || fail "lost push answer (group): not logged"
+
+# 10c. The same with the push budget spent by that push (SITE_PUSH_MAX=1): no attempt follows, so the landing is found by
+# the one more fetch of main after the loop.
+setup
+echo "115 statements/ack5.lean alice ack5" | claim
+PATH="$fx/lostbin:$PATH" SITE_PUSH_MAX=1 run || fail "lost push answer, last push: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $tip != "$main0" && $(reported 115) == "landed $tip" ]] || fail "lost push answer, last push: $(reported 115)"
+
+# 11. The ledger refuses a credit for good (unknown problem, bad reduction...): recorded as refused, not owed (owed is
+# sent again every two hours, forever) (review of landing, 4). Any other failure stays owed.
+setup; echo unknown_problem > "$MOCK_SITE/verdict_error"
+echo "121 statements/unknown.lean alice unknown" | claim
+run || fail "refused credit: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 121 and .credit == "refused")' "$MOCK_SITE/credits.log" > /dev/null || fail "refused credit: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+setup; echo busy > "$MOCK_SITE/verdict_error"
+echo "122 statements/busy.lean alice busy" | claim
+run || fail "credit not recorded: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 122 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit not recorded: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+# not_formalized_yet comes from the Worker's build-time catalogue (app/api/verdict/route.ts): a statement formalized
+# after the last deploy is known at a later one, so the credit stays owed (the sweep sends it again), never refused
+setup; echo not_formalized_yet > "$MOCK_SITE/verdict_error"
+echo "123 statements/later.lean alice later" | claim
+run || fail "not formalized yet: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 123 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null &&
+  ! jq -e 'select(.seq == 123 and .credit == "refused")' "$MOCK_SITE/credits.log" > /dev/null ||
+  fail "not formalized yet: not owed: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+rm -f "$MOCK_SITE/verdict_error"
+
+# 8b. The sweep in a clone whose trees cannot be had either (tree-less, GIT_NO_LAZY_FETCH=1): whether the landing
+# replaced a file is unknown, so its credit stays owed (sent again later), never sent as a new solve.
+setup
+git --git-dir="$fx/origin.git" config uploadpack.allowFilter true
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/proofs"; printf '%s' "long" > "$d/c/proofs/s2.lean"
+git -C "$d/c" add -A && git -C "$d/c" commit -qm "s2 proof" && git -C "$d/c" push -q origin main
+printf '%s' "short" > "$d/c/proofs/s2.lean"; git -C "$d/c" commit -qam "[site]" && git -C "$d/c" push -q origin main
+c8=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
+rm -rf "$fx/ws"; GIT_NO_LAZY_FETCH=0 git clone -q --filter=tree:0 --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
+jq -n --arg c "$c8" '[{seq: 9, path: "proofs/s2.lean", landedSha: $c}]' > "$MOCK_SITE/owed.json"
+GIT_NO_LAZY_FETCH=1 run --sweep || fail "tree-less sweep: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 9 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null && ! jq -e 'select(.receipt == 9)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 ||
+  fail "tree-less sweep: the credit was sent although whether it replaced a file is unknown: $(cat "$MOCK_SITE/credits.log" "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+
+# 12. The sweep: a landing commit not on main is put back two hours (owed), not left first in line for every sweep
+# (review of landing, 5).
+setup
+jq -n '[{seq: 131, path: "proofs/s2.lean", landedSha: "1111111111111111111111111111111111111111"}]' > "$MOCK_SITE/owed.json"
+run --sweep || fail "sweep not on main: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 131 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null || fail "sweep not on main: no state recorded: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
 
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

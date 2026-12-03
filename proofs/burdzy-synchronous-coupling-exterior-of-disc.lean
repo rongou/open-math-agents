@@ -469,7 +469,7 @@ theorem unitResponse_unique {T : ℝ≥0} {z : ℂ} {K L : ℕ} {w p p' : DiscHi
   simpa using he
 
 noncomputable def responsePath {T : ℝ≥0} (z : ℂ) (w : DiscHistory T) : DiscHistory T :=
-  open Classical in
+  open scoped Classical in
   if h : ∃ p, ∃ K, UnitResponse z K w p then h.choose else 0
 
 theorem responsePath_eq {T : ℝ≥0} {z : ℂ} {w p : DiscHistory T} {K : ℕ}
@@ -1422,47 +1422,6 @@ theorem clipped_error_of_coord_errors {R ε : ℝ} (hε : 0 < ε) (x y p p' u : 
   exact hlog.trans (div_le_div_of_nonneg_right
     ((hcl _ _).trans hdist) (by positivity))
 
-private theorem coord_error_le {p q : ℂ} (hp : 1 ≤ ‖p‖) (hq : 1/2 ≤ ‖q‖) :
-    ‖discCoordinate p - discCoordinate q‖ ≤ 3*‖p-q‖ := by
-  have h1 : conj p ≠ 0 := by simpa using (norm_pos_iff.mp (by linarith : 0 < ‖p‖))
-  have h2 : conj q ≠ 0 := by simpa using (norm_pos_iff.mp (by linarith : 0 < ‖q‖))
-  have hi := dist_inv_inv₀ h1 h2
-  simp only [dist_eq_norm, ← map_sub, Complex.norm_conj] at hi
-  have hden : 1/2 ≤ ‖p‖*‖q‖ := hq.trans (le_mul_of_one_le_left (norm_nonneg _) hp)
-  have hbound : ‖(conj p)⁻¹-(conj q)⁻¹‖ ≤ 2*‖p-q‖ := by
-    rw [hi, div_le_iff₀ (by linarith : 0 < ‖p‖*‖q‖)]
-    nlinarith [mul_le_mul_of_nonneg_left hden (norm_nonneg (p-q))]
-  rw [show discCoordinate p-discCoordinate q = (p-q) + ((conj p)⁻¹-(conj q)⁻¹) by unfold discCoordinate; abel]
-  exact (norm_add_le _ _).trans (by linarith)
-
-/-- Every frozen block admits an error bound proportional to its regulator mass,
-including blocks with arbitrarily large Brownian increments. -/
-theorem clipped_error_global {R ε m m' : ℝ} (hε : 0 < ε) (hR : ε ≤ R)
-    {x y p p' u : ℂ} (hp : 1 ≤ ‖p‖) (hp' : 1 ≤ ‖p'‖)
-    (hm : ‖p-(x+u)‖ ≤ m) (hm' : ‖p'-(y+u)‖ ≤ m') :
-    |clippedLog R ε p p' 0 - clippedLog R ε x y u| ≤
-      max (3/(ε/2)) (4*annulusLogBound R ε) * (m+m') := by
-  have hmass : 0 ≤ m+m' := add_nonneg ((norm_nonneg _).trans hm) ((norm_nonneg _).trans hm')
-  by_cases hg : 1/2 ≤ ‖x+u‖ ∧ 1/2 ≤ ‖y+u‖
-  · refine (clipped_error_of_coord_errors hε _ _ _ _ _).trans ?_
-    apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_left _ _) hmass)
-    rw [div_mul_eq_mul_div]
-    apply div_le_div_of_nonneg_right _ (by positivity)
-    linarith [coord_error_le hp hg.1, coord_error_le hp' hg.2]
-  · have hbad (a b : ℂ) (h : 1 ≤ ‖a‖) (hb : ¬ 1/2 ≤ ‖b‖) : 1/2 ≤ ‖a-b‖ := by
-      linarith [(abs_sub_le_iff.mp (abs_norm_sub_norm_le a b)).1, lt_of_not_ge hb]
-    have hhalf : 1/2 ≤ m+m' := by
-      by_cases hq : 1/2 ≤ ‖x+u‖
-      · have := hbad p' (y+u) hp' (fun h => hg ⟨hq,h⟩)
-        linarith [(norm_nonneg _).trans hm]
-      · have := hbad p (x+u) hp hq
-        linarith [(norm_nonneg _).trans hm']
-    refine (abs_sub _ _).trans <| le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) hmass)
-    have hB : 0 ≤ annulusLogBound R ε :=
-      (abs_nonneg (clippedLog R ε p p' 0)).trans (abs_clippedLog_le hε hR p p' 0)
-    nlinarith [abs_clippedLog_le hε hR p p' 0, abs_clippedLog_le hε hR x y u,
-      mul_le_mul_of_nonneg_left hhalf hB]
-
 end ExteriorDisc
 
 end
@@ -1553,20 +1512,6 @@ theorem path_regulator_block {μ : Measure ℝ≥0} {p w : ℝ≥0 → ℂ} {x :
   rw [Iic_union_Ioc_eq_Iic hst] at h
   rw [hsk t, hsk s, h]
   abel
-
-/-- The true position and its frozen endpoint differ by at most the mass of
-the regulator on the same interval. -/
-theorem path_block_displacement {μ : Measure ℝ≥0} {p w : ℝ≥0 → ℂ} {x : ℂ}
-    (hp : Continuous p) (hn : ∀ᵐ s ∂μ, ‖p s‖ = 1)
-    (hfin : ∀ t, μ (Iic t) < ∞)
-    (hsk : ∀ t, p t = x + w t + ∫ r in Iic t, p r ∂μ)
-    {s t : ℝ≥0} (hst : s ≤ t) :
-    ‖p t - (p s + (w t-w s))‖ ≤ μ.real (Ioc s t) := by
-  rw [path_regulator_block hp hn hfin hsk hst]
-  let : IsFiniteMeasure (μ.restrict (Ioc s t)) :=
-    isFiniteMeasure_restrict.mpr ((measure_mono (fun _ h => h.2 : Ioc s t ⊆ Iic t)).trans_lt (hfin t)).ne
-  simpa using norm_integral_le_of_norm_le_const (f := p) (μ := μ.restrict (Ioc s t)) (C := 1)
-    ((ae_restrict_of_ae hn).mono fun _ h => h.le)
 
 /-- Uniform small-mesh bound from the oscillations of the reflected path
 and common driver on one interval. -/
@@ -1873,91 +1818,6 @@ theorem coord_distance {z w : ℂ} (hz : 1 ≤ ‖z‖) (hw : 1 ≤ ‖w‖) :
         Complex.norm_conj, norm_sub_rev w z]
     _ ≤ 2 * ‖z - w‖ := by
       linarith [div_le_self (norm_nonneg (z-w)) hprod]
-
-theorem harmonicAt_coord {z : ℂ} (hz : z ≠ 0) :
-    InnerProductSpace.HarmonicAt coord z := by
-  have hi : AnalyticAt ℂ (fun w : ℂ => w⁻¹) z := analyticAt_id.inv hz
-  have ha : InnerProductSpace.HarmonicAt (fun w : ℂ => w) z := analyticAt_id.harmonicAt
-  unfold coord
-  simpa [Pi.add_def, map_inv₀] using ha.add hi.harmonicAt_conj
-
-/-- The radial derivative of the harmonic coordinate vanishes on the reflecting circle. -/
-theorem radial_derivative_zero {z : ℂ} (hz : ‖z‖ = 1) :
-    HasDerivAt (fun r : ℝ => coord (r • z)) 0 1 := by
-  have hinv : (conj z)⁻¹ = z := by
-    rw [Complex.inv_def, Complex.normSq_conj, Complex.normSq_eq_norm_sq, hz]
-    simp
-  have hexpr (r : ℝ) : coord (r • z) = (r + r⁻¹) • z := by
-    simp only [coord, Complex.real_smul, map_mul, Complex.conj_ofReal, mul_inv_rev, hinv,
-      Complex.ofReal_add, Complex.ofReal_inv]
-    ring
-  simp_rw [hexpr]
-  have h := ((hasDerivAt_id (1 : ℝ)).add (hasDerivAt_inv (one_ne_zero : (1 : ℝ) ≠ 0))).smul_const z
-  simpa using h
-
-theorem fderiv_coord_apply {z : ℂ} (hz : z ≠ 0) (v : ℂ) :
-    fderiv ℝ coord z v = v - (conj z ^ 2)⁻¹ * conj v := by
-  have hi := (hasDerivAt_inv hz).complexToReal_fderiv
-  have hj := Complex.conjCLE.hasFDerivAt.comp z hi
-  have h := (hasFDerivAt_id (𝕜 := ℝ) z).add hj
-  have heq : (id + (Complex.conjCLE ∘ fun w : ℂ => w⁻¹)) = coord := by
-    funext w
-    simp [coord, Pi.add_apply]
-  rw [heq] at h
-  rw [h.fderiv]
-  simp [sub_eq_add_neg]
-
-/-- After synchronous increments cancel, the common derivative is complex
-multiplication composed with conjugation. -/
-theorem shared_increment {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0) (v : ℂ) :
-    fderiv ℝ coord x v - fderiv ℝ coord y v =
-      ((conj y ^ 2)⁻¹ - (conj x ^ 2)⁻¹) * conj v := by
-  rw [fderiv_coord_apply hx, fderiv_coord_apply hy]
-  ring
-
-theorem covariance_columns (q : ℂ) :
-    (q * conj 1).re ^ 2 + (q * conj Complex.I).re ^ 2 =
-      (q * conj 1).im ^ 2 + (q * conj Complex.I).im ^ 2 ∧
-    (q * conj 1).re * (q * conj 1).im +
-      (q * conj Complex.I).re * (q * conj Complex.I).im = 0 := by
-  constructor <;> simp [Complex.mul_re, Complex.mul_im] <;> ring
-
-/-- A nonvanishing continuous path with arbitrarily late excursions of size one cannot
-approach zero along a continuous increasing clock, whether the clock stops or diverges. -/
-theorem timeChange_not_tendsto_zero {W : ℝ≥0 → ℂ} (hW : Continuous W)
-    (havoid : ∀ t, W t ≠ 0) (hexc : ∀ T, ∃ t ≥ T, 1 ≤ ‖W t‖)
-    {A : ℝ≥0 → ℝ≥0} (hA : Continuous A) (hmono : Monotone A) :
-    ¬ Tendsto (fun t => W (A t)) atTop (𝓝 0) := by
-  intro hzero
-  by_cases hb : BddAbove (range A)
-  · have hlim := hW.continuousAt.tendsto.comp (tendsto_atTop_ciSup hmono hb)
-    exact havoid _ (tendsto_nhds_unique hlim hzero)
-  · obtain ⟨T, hT⟩ := eventually_atTop.mp
-      ((Metric.tendsto_nhds.mp hzero) 1 zero_lt_one)
-    obtain ⟨s, hTs, hs⟩ := hexc (A T)
-    obtain ⟨u, hu⟩ : ∃ u, s < A u := by
-      by_contra! h
-      exact hb ⟨s, by rintro _ ⟨x, rfl⟩; exact h x⟩
-    have hTu : T ≤ u := le_of_not_gt fun h => (hmono h.le).not_gt (hTs.trans_lt hu)
-    obtain ⟨v, hv, heq⟩ := intermediate_value_Icc hTu hA.continuousOn ⟨hTs, hu.le⟩
-    have hlt := hT v hv.1
-    simp only [dist_zero_right, heq] at hlt
-    exact hs.not_gt hlt
-
-theorem separation_of_timeChange {X Y W : ℝ≥0 → ℂ} {A : ℝ≥0 → ℝ≥0}
-    (hX : ∀ t, 1 ≤ ‖X t‖) (hY : ∀ t, 1 ≤ ‖Y t‖)
-    (hid : ∀ t, coord (X t) - coord (Y t) = W (A t))
-    (hW : Continuous W) (havoid : ∀ t, W t ≠ 0)
-    (hexc : ∀ T, ∃ t ≥ T, 1 ≤ ‖W t‖) (hA : Continuous A) (hmono : Monotone A) :
-    ¬ Tendsto (fun t => ‖X t - Y t‖) atTop (𝓝 0) := by
-  intro hzero
-  apply timeChange_not_tendsto_zero hW havoid hexc hA hmono
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  apply squeeze_zero (g := fun t => 2 * ‖X t - Y t‖) (fun _ => norm_nonneg _)
-  · intro t
-    rw [← hid]
-    exact coord_distance (hX t) (hY t)
-  · simpa using hzero.const_mul 2
 
 end ExteriorDisc
 
@@ -2488,36 +2348,6 @@ theorem total_grid_bias {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     _ = _ := by
       simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
       field_simp [(by positivity : ((n : ℝ)+1) ≠ 0)]
-
-/-- A bounded stopped observable has zero net expected change when its frozen
-grid increments have quadratic bias and the pathwise comparison has an
-integrable bound uniform over all mesh sizes. -/
-theorem stopped_expectation_of_grid {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    (F : ℕ → ℕ → Ω → ℝ) {change bound : Ω → ℝ} (C : ℝ)
-    (hchange : Integrable change P) (hbound : Integrable bound P)
-    (hi : ∀ n i, i < n+1 → Integrable (F n i) P)
-    (hb : ∀ n i, i < n+1 → |∫ ω, F n i ω ∂P| ≤ C/((n : ℝ)+1)^2)
-    (hdom : ∀ n, ∀ᵐ ω ∂P, |change ω - ∑ i ∈ Finset.range (n+1), F n i ω| ≤ bound ω)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n => change ω - ∑ i ∈ Finset.range (n+1), F n i ω)
-      atTop (𝓝 0)) : ∫ ω, change ω ∂P = 0 := by
-  let G n (ω : Ω) := ∑ i ∈ Finset.range (n+1), F n i ω
-  have hG (n : ℕ) : Integrable (G n) P := integrable_finsetSum _ (fun i h => hi n i (Finset.mem_range.mp h))
-  have hsmall := total_grid_bias F C hi hb
-  have hC : Tendsto (fun n : ℕ => C/((n : ℝ)+1)) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using
-      ((tendsto_const_nhds (x := C)).mul (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
-  have hzero : Tendsto (fun n => ∫ ω, G n ω ∂P) atTop (𝓝 0) := by
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using hC.neg) hC
-    · exact fun n => (abs_le.mp (hsmall n)).1
-    · exact fun n => (abs_le.mp (hsmall n)).2
-  have herr := tendsto_integral_of_dominated_convergence
-    (μ := P) (F := fun n ω => change ω - G n ω) (f := fun _ => (0 : ℝ)) bound
-    (fun n => (hchange.sub (hG n)).aestronglyMeasurable) hbound hdom hlim
-  simp only [integral_zero] at herr
-  simp_rw [integral_sub hchange (hG _)] at herr
-  have hconst := herr.add hzero
-  simpa using (tendsto_nhds_unique hconst (by simpa only [sub_add_cancel] using
-    (tendsto_const_nhds (f := atTop) (x := ∫ ω, change ω ∂P)))).symm
 
 end ExteriorDisc
 

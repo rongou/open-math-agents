@@ -52,48 +52,48 @@ theorem lenk (b d c : ℕ) (hb : b % 7 = d) (hd : d ≠ 0) (hc : 0 < c) (h1 : (d
   rw [if_neg (by omega), ← ZMod.natCast_mod, hb, orderOf_eq_iff hc]
   exact ⟨h1, h2⟩
 
-theorem len2 (b : ℕ) (h : b % 7 = 2) : len b = 3 := lenk b 2 3 h (by norm_num) (by norm_num) (by decide) (by decide)
+theorem len2 (b : ℕ) (h : b % 7 = 2) : len b = 3 := lenk b 2 3 h (by decide) (by norm_num) (by decide) (by decide)
 
-theorem len3 (b : ℕ) (h : b % 7 = 3) : len b = 6 := lenk b 3 6 h (by norm_num) (by norm_num) (by decide) (by decide)
+theorem len3 (b : ℕ) (h : b % 7 = 3) : len b = 6 := lenk b 3 6 h (by decide) (by norm_num) (by decide) (by decide)
 
-theorem len4 (b : ℕ) (h : b % 7 = 4) : len b = 3 := lenk b 4 3 h (by norm_num) (by norm_num) (by decide) (by decide)
+theorem len4 (b : ℕ) (h : b % 7 = 4) : len b = 3 := lenk b 4 3 h (by decide) (by norm_num) (by decide) (by decide)
 
-theorem len5 (b : ℕ) (h : b % 7 = 5) : len b = 6 := lenk b 5 6 h (by norm_num) (by norm_num) (by decide) (by decide)
+theorem len5 (b : ℕ) (h : b % 7 = 5) : len b = 6 := lenk b 5 6 h (by decide) (by norm_num) (by decide) (by decide)
 
-theorem len6 (b : ℕ) (h : b % 7 = 6) : len b = 2 := lenk b 6 2 h (by norm_num) (by norm_num) (by decide) (by decide)
+theorem len6 (b : ℕ) (h : b % 7 = 6) : len b = 2 := lenk b 6 2 h (by decide) (by norm_num) (by decide) (by decide)
 
-theorem row_2 (Q : ℕ) : row (7 * Q + 2) = [1 * Q + 0, 2 * Q + 0, 4 * Q + 1] := by
+theorem row_2 (Q : ℕ) : row (7 * Q + 2) = [Q, 2 * Q, 4 * Q + 1] := by
   unfold row
   rw [len2 _ (by omega)]
   norm_num [List.range_succ, digit_affine Q 2 (by omega)]
 
-theorem row_3 (Q : ℕ) : row (7 * Q + 3) = [1 * Q + 0, 3 * Q + 1, 2 * Q + 0, 6 * Q + 2, 4 * Q + 1, 5 * Q + 2] := by
+theorem row_3 (Q : ℕ) : row (7 * Q + 3) = [Q, 3 * Q + 1, 2 * Q, 6 * Q + 2, 4 * Q + 1, 5 * Q + 2] := by
   unfold row
   rw [len3 _ (by omega)]
   norm_num [List.range_succ, digit_affine Q 3 (by omega)]
 
-theorem row_4 (Q : ℕ) : row (7 * Q + 4) = [1 * Q + 0, 4 * Q + 2, 2 * Q + 1] := by
+theorem row_4 (Q : ℕ) : row (7 * Q + 4) = [Q, 4 * Q + 2, 2 * Q + 1] := by
   unfold row
   rw [len4 _ (by omega)]
   norm_num [List.range_succ, digit_affine Q 4 (by omega)]
 
-theorem row_5 (Q : ℕ) : row (7 * Q + 5) = [1 * Q + 0, 5 * Q + 3, 4 * Q + 2, 6 * Q + 4, 2 * Q + 1, 3 * Q + 2] := by
+theorem row_5 (Q : ℕ) : row (7 * Q + 5) = [Q, 5 * Q + 3, 4 * Q + 2, 6 * Q + 4, 2 * Q + 1, 3 * Q + 2] := by
   unfold row
   rw [len5 _ (by omega)]
   norm_num [List.range_succ, digit_affine Q 5 (by omega)]
 
-theorem row_6 (Q : ℕ) : row (7 * Q + 6) = [1 * Q + 0, 6 * Q + 5] := by
+theorem row_6 (Q : ℕ) : row (7 * Q + 6) = [Q, 6 * Q + 5] := by
   unfold row
   rw [len6 _ (by omega)]
   norm_num [List.range_succ, digit_affine Q 6 (by omega)]
 
-theorem row_7 (Q : ℕ) : row (7 * Q + 7) = [1 * (Q + 1) + 0] := by
+theorem row_7 (Q : ℕ) : row (7 * Q + 7) = [Q + 1] := by
   unfold row
   rw [len0 _ (by omega)]
   rw [show 7 * Q + 7 = 7 * (Q + 1) by ring]
   simpa [List.range_succ] using digit_affine (Q + 1) 0 (by omega) 0
 
-theorem row_8 (Q : ℕ) : row (7 * Q + 8) = [1 * (Q + 1) + 0] := by
+theorem row_8 (Q : ℕ) : row (7 * Q + 8) = [Q + 1] := by
   unfold row
   rw [len1 _ (by omega)]
   rw [show 7 * Q + 8 = 7 * (Q + 1) + 1 by ring]
@@ -102,14 +102,7 @@ theorem row_8 (Q : ℕ) : row (7 * Q + 8) = [1 * (Q + 1) + 0] := by
 
 theorem len_pos (b : ℕ) : 1 ≤ len b := by
   have h := Nat.mod_lt b (show 0 < 7 by norm_num)
-  interval_cases hb : b % 7
-  · rw [len0 b hb]
-  · rw [len1 b hb]
-  · rw [len2 b hb]; norm_num
-  · rw [len3 b hb]; norm_num
-  · rw [len4 b hb]; norm_num
-  · rw [len5 b hb]; norm_num
-  · rw [len6 b hb]; norm_num
+  interval_cases hb : b % 7 <;> simp [len0, len1, len2, len3, len4, len5, len6, hb]
 
 /-- The concatenation of the rows `2, ..., N + 1`. -/
 noncomputable def F (N : ℕ) : List ℕ := ((List.range N).map fun i => row (i + 2)).flatten
@@ -132,15 +125,13 @@ theorem F_len (N : ℕ) : N ≤ (F N).length := by
     omega
 
 /-- The 22 entries of the rows `7Q + 2, ..., 7Q + 8`. -/
-def BL (Q : ℕ) : List ℕ := [1 * Q + 0, 2 * Q + 0, 4 * Q + 1, 1 * Q + 0, 3 * Q + 1, 2 * Q + 0, 6 * Q + 2, 4 * Q + 1, 5 * Q + 2, 1 * Q + 0, 4 * Q + 2, 2 * Q + 1, 1 * Q + 0, 5 * Q + 3, 4 * Q + 2, 6 * Q + 4, 2 * Q + 1, 3 * Q + 2, 1 * Q + 0, 6 * Q + 5, 1 * (Q + 1) + 0, 1 * (Q + 1) + 0]
+def BL (Q : ℕ) : List ℕ := [Q, 2 * Q, 4 * Q + 1, Q, 3 * Q + 1, 2 * Q, 6 * Q + 2, 4 * Q + 1, 5 * Q + 2, Q, 4 * Q + 2, 2 * Q + 1, Q, 5 * Q + 3, 4 * Q + 2, 6 * Q + 4, 2 * Q + 1, 3 * Q + 2, Q, 6 * Q + 5, Q + 1, Q + 1]
 
 theorem block (Q : ℕ) : ((List.range 7).map fun i => row (7 * Q + i + 2)).flatten = BL Q := by
   rw [show (List.range 7) = [0, 1, 2, 3, 4, 5, 6] from rfl]
   simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil]
-  rw [show 7 * Q + 0 + 2 = 7 * Q + 2 from rfl, show 7 * Q + 1 + 2 = 7 * Q + 3 from rfl,
-    show 7 * Q + 2 + 2 = 7 * Q + 4 from rfl, show 7 * Q + 3 + 2 = 7 * Q + 5 from rfl,
-    show 7 * Q + 4 + 2 = 7 * Q + 6 from rfl, show 7 * Q + 5 + 2 = 7 * Q + 7 from rfl,
-    show 7 * Q + 6 + 2 = 7 * Q + 8 from rfl, row_2, row_3, row_4, row_5, row_6, row_7, row_8]
+  simp only [Nat.add_zero, Nat.add_assoc, Nat.reduceAdd, row_2, row_3, row_4, row_5, row_6,
+    row_7, row_8]
   rfl
 
 theorem F_len7 (Q : ℕ) : (F (7 * Q)).length = 22 * Q := by

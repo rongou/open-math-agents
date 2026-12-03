@@ -49,7 +49,9 @@ build_open_paths() {
     # (merge-base exits 1 when the head shares no history with main: such a batch can never land, so it holds nothing;
     # a timeout or another error is "not read")
     mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base refs/batch/main "$sha"); rc=$?
-    if (( rc == 1 )); then echo "$n" >> "$out.nohead"; continue; fi
+    # (exit 1 means unrelated histories only in a full clone: in a shallow one the shared history may simply be cut
+    # off, so it is "not read", never "cannot land")
+    if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
     if (( rc != 0 )); then echo "$n" >> "$out.missing"; continue; fi
     GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$sha" |
       awk -v n="$n" -v a="$a" -v c="${c:-}" '{ print $0 "\t" n "\t" a "\t" c }' >> "$out" || return 1

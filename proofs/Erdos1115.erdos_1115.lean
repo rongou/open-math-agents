@@ -27,11 +27,11 @@ open scoped ENNReal NNReal Topology
 namespace E1115P
 
 /-- The maximum modulus of `f` on the circle of radius `r`.  Only nonnegative radii are used. -/
-noncomputable def maximumModulus (f : ℂ → ℂ) (r : ℝ) : ℝ :=
+noncomputable def zq127 (f : ℂ → ℂ) (r : ℝ) : ℝ :=
   ⨆ z : {z : ℂ // ‖z‖ = r}, ‖f z‖
 
 /-- The elementary growth formulation of finite order used in this development. -/
-def EntireOfFiniteOrder (f : ℂ → ℂ) : Prop :=
+def zq102 (f : ℂ → ℂ) : Prop :=
   Differentiable ℂ f ∧
     ∃ C : ℝ, 0 ≤ C ∧ ∃ ρ : ℝ, 0 ≤ ρ ∧
       ∀ z : ℂ, ‖f z‖ ≤ C * Real.exp (‖z‖ ^ ρ)
@@ -39,11 +39,11 @@ def EntireOfFiniteOrder (f : ℂ → ℂ) : Prop :=
 /-- A curve represented with speed at most one.  Every locally rectifiable curve going to infinity
 has such an arclength parametrization; allowing speed below one only increases the time (and hence
 the arclength upper parameter) spent in a disk. -/
-def IsArcLengthPath (γ : ℝ → ℂ) : Prop :=
+def zq120 (γ : ℝ → ℂ) : Prop :=
   LipschitzWith 1 γ
 
 /-- Both the curve and its image under `f` tend to infinity. -/
-def EscapesAlong (f : ℂ → ℂ) (γ : ℝ → ℂ) : Prop :=
+def zq133 (f : ℂ → ℂ) (γ : ℝ → ℂ) : Prop :=
   Tendsto (fun t ↦ ‖γ t‖) atTop atTop ∧
     Tendsto (fun t ↦ ‖f (γ t)‖) atTop atTop
 
@@ -58,20 +58,20 @@ def HasLinearLength (γ : ℝ → ℂ) : Prop :=
 
 /-- The near-Hayman growth estimate `log M(r,f) = O(φ(r) (log r)²)`, stated as the
 one-sided estimate actually proved and used in the source. -/
-def HasGolbergEremenkoGrowth (φ : ℝ → ℝ) (f : ℂ → ℂ) : Prop :=
+def zq62 (φ : ℝ → ℝ) (f : ℂ → ℂ) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧
     ∀ᶠ r : ℝ in atTop,
-      Real.log (maximumModulus f r) ≤ C * φ r * (Real.log r) ^ 2
+      Real.log (zq127 f r) ≤ C * φ r * (Real.log r) ^ 2
 
 /-- An asymptotic curve over infinity in the arclength model used by the theorem. -/
 def IsAsymptoticPath (f : ℂ → ℂ) (γ : ℝ → ℂ) : Prop :=
-  IsArcLengthPath γ ∧ EscapesAlong f γ
+  zq120 γ ∧ zq133 f γ
 
 /-- A geometric wall whose eventual avoidance costs at least `cost` units of arclength before
 leaving the disk of radius `outer`.  This definition contains no analytic information about `f`;
 the spiral lemma below supplies it for the explicit walls. -/
-def IsLengthBarrier (S : Set ℂ) (inner outer cost : ℝ) : Prop :=
-  ∀ γ : ℝ → ℂ, IsArcLengthPath γ →
+def zq122 (S : Set ℂ) (inner outer cost : ℝ) : Prop :=
+  ∀ γ : ℝ → ℂ, zq120 γ →
     Tendsto (fun t ↦ ‖γ t‖) atTop atTop →
     ∀ t₀ : ℝ, 0 ≤ t₀ → ‖γ t₀‖ < inner →
     (∀ t ≥ t₀, γ t ∉ S) →
@@ -79,52 +79,52 @@ def IsLengthBarrier (S : Set ℂ) (inner outer cost : ℝ) : Prop :=
 
 /-- The abstract certificate produced by the Gol'dberg--Eremenko construction: bounded-value
 walls at radii tending to infinity, whose unavoidable length divided by radius tends to infinity. -/
-def HasEscapingBarriers (f : ℂ → ℂ) : Prop :=
+def zq92 (f : ℂ → ℂ) : Prop :=
   ∃ (S : ℕ → Set ℂ) (inner outer cost : ℕ → ℝ),
     (∀ n, 0 < outer n) ∧
     Tendsto inner atTop atTop ∧
     Tendsto outer atTop atTop ∧
     Tendsto (fun n ↦ cost n / outer n) atTop atTop ∧
     ∀ n, (∀ z ∈ S n, ‖f z‖ ≤ 1) ∧
-      IsLengthBarrier (S n) (inner n) (outer n) (cost n)
+      zq122 (S n) (inner n) (outer n) (cost n)
 
 /-- The `k`-turn spiral used by Gol'dberg and Eremenko, dilated by `T`. -/
-noncomputable def spiralPoint (k : ℕ) (T s : ℝ) : ℂ :=
+noncomputable def zq138 (k : ℕ) (T s : ℝ) : ℂ :=
   (T * s : ℂ) *
     Complex.exp (((2 * Real.pi * (k : ℝ) * (s - 2) : ℝ) : ℂ) * Complex.I)
 
-/-- The image of the closed radial interval `[2,3]` under `spiralPoint`. -/
+/-- The image of the closed radial interval `[2,3]` under `zq138`. -/
 noncomputable def spiralSet (k : ℕ) (T : ℝ) : Set ℂ :=
-  spiralPoint k T '' Set.Icc 2 3
+  zq138 k T '' Set.Icc 2 3
 
-lemma norm_spiralPoint (k : ℕ) {T s : ℝ} (hT : 0 ≤ T) (hs : 0 ≤ s) :
-    ‖spiralPoint k T s‖ = T * s := by
-  simp [spiralPoint, Complex.norm_exp, abs_of_nonneg hT,
+lemma zq117 (k : ℕ) {T s : ℝ} (hT : 0 ≤ T) (hs : 0 ≤ s) :
+    ‖zq138 k T s‖ = T * s := by
+  simp [zq138, Complex.norm_exp, abs_of_nonneg hT,
     abs_of_nonneg hs]
 
-lemma spiralSet_norm_bounds (k : ℕ) {T : ℝ} (hT : 0 ≤ T) {z : ℂ}
+lemma zq83 (k : ℕ) {T : ℝ} (hT : 0 ≤ T) {z : ℂ}
     (hz : z ∈ spiralSet k T) :
     2 * T ≤ ‖z‖ ∧ ‖z‖ ≤ 3 * T := by
   obtain ⟨s, hs, rfl⟩ := hz
-  rw [norm_spiralPoint k hT (by linarith [hs.1])]
+  rw [zq117 k hT (by linarith [hs.1])]
   constructor
   · simpa [mul_comm] using mul_le_mul_of_nonneg_left hs.1 hT
   · simpa [mul_comm] using mul_le_mul_of_nonneg_left hs.2 hT
 
 /-- The uniform closure, on `K`, of restrictions of complex polynomials.  Encoding approximation
 this way makes the algebra and limit closure needed in Runge's pole-moving argument automatic. -/
-noncomputable def polynomialUniformClosure (K : Set ℂ) [CompactSpace K] : Subalgebra ℂ C(K, ℂ) :=
+noncomputable def zq63 (K : Set ℂ) [CompactSpace K] : Subalgebra ℂ C(K, ℂ) :=
   (polynomialFunctions K).topologicalClosure
 
-lemma polynomial_mem_uniformClosure (K : Set ℂ) [CompactSpace K] (p : Polynomial ℂ) :
-    p.toContinuousMapOn K ∈ polynomialUniformClosure K := by
+lemma zq27 (K : Set ℂ) [CompactSpace K] (p : Polynomial ℂ) :
+    p.toContinuousMapOn K ∈ zq63 K := by
   apply Subalgebra.le_topologicalClosure
   change p.toContinuousMapOn K ∈ (polynomialFunctions K : Set C(K, ℂ))
   rw [polynomialFunctions_coe]
   exact ⟨p, rfl⟩
 
 lemma exists_polynomial_near_of_mem_uniformClosure (K : Set ℂ) [CompactSpace K]
-    (f : C(K, ℂ)) (hf : f ∈ polynomialUniformClosure K) {ε : ℝ} (hε : 0 < ε) :
+    (f : C(K, ℂ)) (hf : f ∈ zq63 K) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : Polynomial ℂ, ‖p.toContinuousMapOn K - f‖ < ε := by
   have hfreq := mem_closure_iff_frequently.mp hf
   rw [Metric.nhds_basis_ball.frequently_iff] at hfreq
@@ -133,7 +133,7 @@ lemma exists_polynomial_near_of_mem_uniformClosure (K : Set ℂ) [CompactSpace K
   exact ⟨p, hpdist⟩
 
 /-- The resolvent kernel `z ↦ (z-a)⁻¹` restricted to a compact set avoiding its pole. -/
-noncomputable def resolventOn (K : Set ℂ) (a : ℂ) (ha : a ∉ K) : C(K, ℂ) where
+noncomputable def zq140 (K : Set ℂ) (a : ℂ) (ha : a ∉ K) : C(K, ℂ) where
   toFun z := ((z : ℂ) - a)⁻¹
   continuous_toFun :=
     (continuous_subtype_val.sub continuous_const).inv₀ fun z hzero ↦
@@ -143,12 +143,12 @@ noncomputable def resolventOn (K : Set ℂ) (a : ℂ) (ha : a ∉ K) : C(K, ℂ)
         exact z.property)
 
 @[simp] lemma resolventOn_apply (K : Set ℂ) (a : ℂ) (ha : a ∉ K) (z : K) :
-    resolventOn K a ha z = ((z : ℂ) - a)⁻¹ := rfl
+    zq140 K a ha z = ((z : ℂ) - a)⁻¹ := rfl
 
 /-- A closed subalgebra contains the sum of a convergent geometric series generated by one of its
 elements.  Continuous maps do not have a global pointwise-inverse operation, so the sum is passed
 explicitly rather than written as `(1 - x)⁻¹`. -/
-lemma geometric_sum_mem_closedSubalgebra {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
+lemma zq18 {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
     {A : Subalgebra ℂ B} (hA : IsClosed (A : Set B))
     {x y : B} (hx : x ∈ A) (hsum : HasSum (fun n : ℕ ↦ x ^ n) y) :
     y ∈ A := by
@@ -158,25 +158,25 @@ lemma geometric_sum_mem_closedSubalgebra {B : Type*} [NormedRing B] [NormedAlgeb
 
 /-- A resolvent already in the polynomial closure can have its pole moved by a perturbation small
 relative to its uniform norm. -/
-lemma resolvent_mem_of_nearby {K : Set ℂ} [CompactSpace K] {a b : ℂ}
+lemma zq69 {K : Set ℂ} [CompactSpace K] {a b : ℂ}
     (ha : a ∉ K) (hb : b ∉ K)
-    (hgood : resolventOn K a ha ∈ polynomialUniformClosure K)
-    (hnear : ‖(b - a) • resolventOn K a ha‖ < 1) :
-    resolventOn K b hb ∈ polynomialUniformClosure K := by
-  let A : Subalgebra ℂ C(K, ℂ) := polynomialUniformClosure K
-  let x : C(K, ℂ) := (b - a) • resolventOn K a ha
+    (hgood : zq140 K a ha ∈ zq63 K)
+    (hnear : ‖(b - a) • zq140 K a ha‖ < 1) :
+    zq140 K b hb ∈ zq63 K := by
+  let A : Subalgebra ℂ C(K, ℂ) := zq63 K
+  let x : C(K, ℂ) := (b - a) • zq140 K a ha
   let y : C(K, ℂ) := ∑' n : ℕ, x ^ n
   have hx : x ∈ A := by
     exact A.smul_mem hgood (b - a)
   have hxnorm : ‖x‖ < 1 := hnear
   have hAclosed : IsClosed (A : Set C(K, ℂ)) := by
-    dsimp [A, polynomialUniformClosure]
+    dsimp [A, zq63]
     exact Subalgebra.isClosed_topologicalClosure _
   have hy : y ∈ A :=
-    geometric_sum_mem_closedSubalgebra hAclosed hx
+    zq18 hAclosed hx
       (summable_geometric_of_norm_lt_one hxnorm).hasSum
   have hyid : y * (1 - x) = 1 := geom_series_mul_neg x hxnorm
-  have hformula : resolventOn K b hb = resolventOn K a ha * y := by
+  have hformula : zq140 K b hb = zq140 K a ha * y := by
     ext z
     have hza : (z : ℂ) - a ≠ 0 := fun h ↦ ha (by
       have hz : (z : ℂ) = a := sub_eq_zero.mp h
@@ -205,20 +205,20 @@ lemma resolvent_mem_of_nearby {K : Set ℂ} [CompactSpace K] {a b : ℂ}
 
 /-- A pole outside a circle containing `K` is good, by expanding its resolvent as a geometric
 series in the coordinate function. -/
-lemma resolvent_mem_of_norm_lt {K : Set ℂ} [CompactSpace K] [Nonempty K]
+lemma zq59 {K : Set ℂ} [CompactSpace K] [Nonempty K]
     {a : ℂ} (ha : a ∉ K)
     (hfar : ∀ z : K, ‖(z : ℂ)‖ < ‖a‖) :
-    resolventOn K a ha ∈ polynomialUniformClosure K := by
+    zq140 K a ha ∈ zq63 K := by
   have ha0 : a ≠ 0 := by
     intro ha_zero
     obtain ⟨z⟩ := ‹Nonempty K›
     have hzneg : ‖(z : ℂ)‖ < 0 := by simpa [ha_zero] using hfar z
     exact (not_lt_of_ge (norm_nonneg _)) hzneg
-  let A : Subalgebra ℂ C(K, ℂ) := polynomialUniformClosure K
+  let A : Subalgebra ℂ C(K, ℂ) := zq63 K
   let X : C(K, ℂ) := Polynomial.X.toContinuousMapOn K
   let x : C(K, ℂ) := a⁻¹ • X
   let y : C(K, ℂ) := ∑' n : ℕ, x ^ n
-  have hX : X ∈ A := polynomial_mem_uniformClosure K Polynomial.X
+  have hX : X ∈ A := zq27 K Polynomial.X
   have hx : x ∈ A := A.smul_mem hX a⁻¹
   have hxnorm : ‖x‖ < 1 := by
     rw [ContinuousMap.norm_lt_iff (f := x) zero_lt_one]
@@ -229,13 +229,13 @@ lemma resolvent_mem_of_norm_lt {K : Set ℂ} [CompactSpace K] [Nonempty K]
     rw [norm_mul, norm_inv, inv_mul_lt_one₀ (norm_pos_iff.mpr ha0)]
     exact hfar z
   have hAclosed : IsClosed (A : Set C(K, ℂ)) := by
-    dsimp [A, polynomialUniformClosure]
+    dsimp [A, zq63]
     exact Subalgebra.isClosed_topologicalClosure _
   have hy : y ∈ A :=
-    geometric_sum_mem_closedSubalgebra hAclosed hx
+    zq18 hAclosed hx
       (summable_geometric_of_norm_lt_one hxnorm).hasSum
   have hyid : y * (1 - x) = 1 := geom_series_mul_neg x hxnorm
-  have hformula : resolventOn K a ha = (-a⁻¹) • y := by
+  have hformula : zq140 K a ha = (-a⁻¹) • y := by
     ext z
     have hza : (z : ℂ) - a ≠ 0 := fun h ↦ ha (by
       have hz : (z : ℂ) = a := sub_eq_zero.mp h
@@ -257,8 +257,8 @@ lemma resolvent_mem_of_norm_lt {K : Set ℂ} [CompactSpace K] [Nonempty K]
 
 /-- The resolvent as a continuous function of its pole in `Kᶜ`, with values in the uniform norm
 on `K`. -/
-noncomputable def poleResolventMap (K : Set ℂ) [CompactSpace K] : C((Kᶜ : Set ℂ), C(K, ℂ)) where
-  toFun a := resolventOn K a a.property
+noncomputable def zq115 (K : Set ℂ) [CompactSpace K] : C((Kᶜ : Set ℂ), C(K, ℂ)) where
+  toFun a := zq140 K a a.property
   continuous_toFun := by
     apply ContinuousMap.continuous_of_continuous_uncurry
     have hsub : Continuous (fun p : (Kᶜ : Set ℂ) × K ↦ (p.2 : ℂ) - (p.1 : ℂ)) :=
@@ -271,28 +271,28 @@ noncomputable def poleResolventMap (K : Set ℂ) [CompactSpace K] : C((Kᶜ : Se
 
 @[simp] lemma poleResolventMap_apply (K : Set ℂ) [CompactSpace K]
     (a : (Kᶜ : Set ℂ)) (z : K) :
-    poleResolventMap K a z = ((z : ℂ) - (a : ℂ))⁻¹ := rfl
+    zq115 K a z = ((z : ℂ) - (a : ℂ))⁻¹ := rfl
 
-lemma poleResolventMap_eq_resolvent (K : Set ℂ) [CompactSpace K]
+lemma zq26 (K : Set ℂ) [CompactSpace K]
     (a : (Kᶜ : Set ℂ)) (ha : (a : ℂ) ∉ K) :
-    poleResolventMap K a = resolventOn K (a : ℂ) ha := by
+    zq115 K a = zq140 K (a : ℂ) ha := by
   ext z
   rfl
 
 /-- Poles whose resolvents are uniform limits of polynomial restrictions. -/
-noncomputable def goodPoleSet (K : Set ℂ) [CompactSpace K] : Set (Kᶜ : Set ℂ) :=
-  {a | poleResolventMap K a ∈ polynomialUniformClosure K}
+noncomputable def zq139 (K : Set ℂ) [CompactSpace K] : Set (Kᶜ : Set ℂ) :=
+  {a | zq115 K a ∈ zq63 K}
 
-lemma isClosed_goodPoleSet (K : Set ℂ) [CompactSpace K] : IsClosed (goodPoleSet K) := by
-  apply (show IsClosed (polynomialUniformClosure K : Set C(K, ℂ)) by
-    unfold polynomialUniformClosure
+lemma zq91 (K : Set ℂ) [CompactSpace K] : IsClosed (zq139 K) := by
+  apply (show IsClosed (zq63 K : Set C(K, ℂ)) by
+    unfold zq63
     exact Subalgebra.isClosed_topologicalClosure _).preimage
-  exact (poleResolventMap K).continuous
+  exact (zq115 K).continuous
 
-lemma isOpen_goodPoleSet (K : Set ℂ) [CompactSpace K] : IsOpen (goodPoleSet K) := by
+lemma zq105 (K : Set ℂ) [CompactSpace K] : IsOpen (zq139 K) := by
   rw [Metric.isOpen_iff]
   intro a ha
-  let R : ℝ := ‖poleResolventMap K a‖
+  let R : ℝ := ‖zq115 K a‖
   let δ : ℝ := (R + 1)⁻¹
   have hR0 : 0 ≤ R := norm_nonneg _
   have hRp : 0 < R + 1 := by linarith
@@ -305,89 +305,89 @@ lemma isOpen_goodPoleSet (K : Set ℂ) [CompactSpace K] : IsOpen (goodPoleSet K)
     change (R + 1)⁻¹ * R < 1
     rw [inv_mul_lt_one₀ hRp]
     linarith
-  have hnear : ‖((b : ℂ) - (a : ℂ)) • poleResolventMap K a‖ < 1 := by
+  have hnear : ‖((b : ℂ) - (a : ℂ)) • zq115 K a‖ < 1 := by
     rw [norm_smul]
     by_cases hR : R = 0
     · simp [R, hR]
     · calc
-        ‖(b : ℂ) - (a : ℂ)‖ * ‖poleResolventMap K a‖ < δ * R := by
+        ‖(b : ℂ) - (a : ℂ)‖ * ‖zq115 K a‖ < δ * R := by
           exact mul_lt_mul_of_pos_right hab (lt_of_le_of_ne hR0 (Ne.symm hR))
         _ < 1 := hδR
   have haK : (a : ℂ) ∉ K := a.property
   have hbK : (b : ℂ) ∉ K := b.property
-  have hgood : resolventOn K (a : ℂ) haK ∈ polynomialUniformClosure K := by
-    change poleResolventMap K a ∈ polynomialUniformClosure K at ha
-    rwa [poleResolventMap_eq_resolvent K a haK] at ha
-  have := resolvent_mem_of_nearby haK hbK hgood (by
-    rwa [poleResolventMap_eq_resolvent K a haK] at hnear)
-  change poleResolventMap K b ∈ polynomialUniformClosure K
-  rwa [poleResolventMap_eq_resolvent K b hbK]
+  have hgood : zq140 K (a : ℂ) haK ∈ zq63 K := by
+    change zq115 K a ∈ zq63 K at ha
+    rwa [zq26 K a haK] at ha
+  have := zq69 haK hbK hgood (by
+    rwa [zq26 K a haK] at hnear)
+  change zq115 K b ∈ zq63 K
+  rwa [zq26 K b hbK]
 
 /-- A path in the complement suffices for pole-moving; global connectedness is unnecessary. -/
-lemma resolvent_mem_uniformClosure_of_joined {K : Set ℂ} [CompactSpace K] [Nonempty K]
+lemma zq5 {K : Set ℂ} [CompactSpace K] [Nonempty K]
     {a b : ℂ} (ha : a ∉ K) (hb : b ∉ K) (hbfar : ∀ z : K, ‖(z : ℂ)‖ < ‖b‖)
     (hjoin : JoinedIn Kᶜ b a) :
-    resolventOn K a ha ∈ polynomialUniformClosure K := by
+    zq140 K a ha ∈ zq63 K := by
   let b' : (Kᶜ : Set ℂ) := ⟨b, hb⟩
   let a' : (Kᶜ : Set ℂ) := ⟨a, ha⟩
   let γ : Path b' a' := hjoin.joined_subtype.somePath
-  have hbGood : b' ∈ goodPoleSet K := by
-    change poleResolventMap K b' ∈ polynomialUniformClosure K
-    rw [poleResolventMap_eq_resolvent K b' hb]
-    exact resolvent_mem_of_norm_lt hb hbfar
-  have hgoodClopen : IsClopen (goodPoleSet K) :=
-    ⟨isClosed_goodPoleSet K, isOpen_goodPoleSet K⟩
-  have hpre : IsClopen (γ ⁻¹' goodPoleSet K) := hgoodClopen.preimage γ.continuous
-  have hzero : (0 : I) ∈ γ ⁻¹' goodPoleSet K := by
+  have hbGood : b' ∈ zq139 K := by
+    change zq115 K b' ∈ zq63 K
+    rw [zq26 K b' hb]
+    exact zq59 hb hbfar
+  have zq136 : IsClopen (zq139 K) :=
+    ⟨zq91 K, zq105 K⟩
+  have hpre : IsClopen (γ ⁻¹' zq139 K) := zq136.preimage γ.continuous
+  have hzero : (0 : I) ∈ γ ⁻¹' zq139 K := by
     simpa [γ] using hbGood
-  have hpre_univ : γ ⁻¹' goodPoleSet K = Set.univ := hpre.eq_univ ⟨0, hzero⟩
-  have hone : (1 : I) ∈ γ ⁻¹' goodPoleSet K := by rw [hpre_univ]; trivial
-  have haGood : a' ∈ goodPoleSet K := by simpa [γ] using hone
-  change poleResolventMap K a' ∈ polynomialUniformClosure K at haGood
-  rwa [poleResolventMap_eq_resolvent K a' ha] at haGood
+  have hpre_univ : γ ⁻¹' zq139 K = Set.univ := hpre.eq_univ ⟨0, hzero⟩
+  have hone : (1 : I) ∈ γ ⁻¹' zq139 K := by rw [hpre_univ]; trivial
+  have haGood : a' ∈ zq139 K := by simpa [γ] using hone
+  change zq115 K a' ∈ zq63 K at haGood
+  rwa [zq26 K a' ha] at haGood
 
 /-- The reciprocal of a polynomial on a compact set avoiding all of its zeros. -/
-noncomputable def polynomialReciprocalOn (K : Set ℂ) (p : Polynomial ℂ)
+noncomputable def zq80 (K : Set ℂ) (p : Polynomial ℂ)
     (hp : ∀ z : K, p.eval (z : ℂ) ≠ 0) : C(K, ℂ) where
   toFun z := (p.eval (z : ℂ))⁻¹
   continuous_toFun := (p.toContinuousMapOn K).continuous.inv₀ hp
 
 @[simp] lemma polynomialReciprocalOn_apply (K : Set ℂ) (p : Polynomial ℂ)
     (hp : ∀ z : K, p.eval (z : ℂ) ≠ 0) (z : K) :
-    polynomialReciprocalOn K p hp z = (p.eval (z : ℂ))⁻¹ := rfl
+    zq80 K p hp z = (p.eval (z : ℂ))⁻¹ := rfl
 
 /-- A polynomial reciprocal is a finite product of its root resolvents. -/
 lemma polynomialReciprocal_mem_uniformClosure_of_resolvents
     {K : Set ℂ} [CompactSpace K] [Nonempty K]
     (p : Polynomial ℂ) (hp0 : p ≠ 0) (hroots : ∀ a ∈ p.roots, a ∉ K)
     (hres : ∀ a (ha : a ∈ p.roots),
-      resolventOn K a (hroots a ha) ∈ polynomialUniformClosure K) :
-    polynomialReciprocalOn K p (fun z hz ↦
+      zq140 K a (hroots a ha) ∈ zq63 K) :
+    zq80 K p (fun z hz ↦
       hroots z (Polynomial.mem_roots hp0 |>.mpr hz) z.property) ∈
-      polynomialUniformClosure K := by
+      zq63 K := by
   let hzero : ∀ z : K, p.eval (z : ℂ) ≠ 0 := fun z hz ↦
     hroots z (Polynomial.mem_roots hp0 |>.mpr hz) z.property
-  let rootResolvent : ℂ → C(K, ℂ) := fun a ↦
-    if ha : a ∈ p.roots then resolventOn K a (hroots a ha) else 0
-  let q : C(K, ℂ) := p.leadingCoeff⁻¹ • (p.roots.map rootResolvent).prod
-  have hprod : (p.roots.map rootResolvent).prod ∈ polynomialUniformClosure K := by
-    apply (polynomialUniformClosure K).toSubmonoid.multiset_prod_mem
+  let zq131 : ℂ → C(K, ℂ) := fun a ↦
+    if ha : a ∈ p.roots then zq140 K a (hroots a ha) else 0
+  let q : C(K, ℂ) := p.leadingCoeff⁻¹ • (p.roots.map zq131).prod
+  have hprod : (p.roots.map zq131).prod ∈ zq63 K := by
+    apply (zq63 K).toSubmonoid.multiset_prod_mem
     intro g hg
     rw [Multiset.mem_map] at hg
     obtain ⟨a, ha, rfl⟩ := hg
-    simp only [rootResolvent, dif_pos ha]
+    simp only [zq131, dif_pos ha]
     exact hres a ha
-  have hq : q ∈ polynomialUniformClosure K :=
-    (polynomialUniformClosure K).smul_mem hprod p.leadingCoeff⁻¹
-  have heq : polynomialReciprocalOn K p hzero = q := by
+  have hq : q ∈ zq63 K :=
+    (zq63 K).smul_mem hprod p.leadingCoeff⁻¹
+  have heq : zq80 K p hzero = q := by
     ext z
-    have hmap : p.roots.map (fun a ↦ rootResolvent a z) =
+    have hmap : p.roots.map (fun a ↦ zq131 a z) =
         p.roots.map (fun a ↦ ((z : ℂ) - a)⁻¹) := by
       apply Multiset.map_congr rfl
       intro a ha
-      simp only [rootResolvent, dif_pos ha, resolventOn_apply]
-    have hprod_apply : (p.roots.map rootResolvent).prod z =
-        (p.roots.map (fun a ↦ rootResolvent a z)).prod := by
+      simp only [zq131, dif_pos ha, resolventOn_apply]
+    have zq135 : (p.roots.map zq131).prod z =
+        (p.roots.map (fun a ↦ zq131 a z)).prod := by
       generalize p.roots = s
       induction s using Multiset.induction_on with
       | empty => simp
@@ -395,43 +395,43 @@ lemma polynomialReciprocal_mem_uniformClosure_of_resolvents
     rw [polynomialReciprocalOn_apply]
     rw [(IsAlgClosed.splits p).eval_eq_prod_roots]
     simp only [q, ContinuousMap.smul_apply, smul_eq_mul]
-    rw [hprod_apply, hmap, mul_inv, Multiset.prod_map_inv]
+    rw [zq135, hmap, mul_inv, Multiset.prod_map_inv]
   rw [heq]
   exact hq
 
 /-- The compact set on which a barrier polynomial is prescribed: the unit disk together with one
 spiral wall. -/
-noncomputable def spiralApproximationSet (k : ℕ) : Set ℂ :=
+noncomputable def zq77 (k : ℕ) : Set ℂ :=
   Metric.closedBall 0 1 ∪ spiralSet k 1
 
-instance instNonemptySpiralApproximationSet (k : ℕ) : Nonempty (spiralApproximationSet k) :=
+instance instNonemptySpiralApproximationSet (k : ℕ) : Nonempty (zq77 k) :=
   ⟨⟨0, by left; simp⟩⟩
 
 lemma norm_bounds_of_mem_spiralApproximationSet {k : ℕ} {z : ℂ}
-    (hz : z ∈ spiralApproximationSet k) :
+    (hz : z ∈ zq77 k) :
     ‖z‖ ≤ 1 ∨ (2 ≤ ‖z‖ ∧ ‖z‖ ≤ 3) := by
   rcases hz with hz | hz
   · exact Or.inl (by simpa [Metric.mem_closedBall, Complex.dist_eq] using hz)
-  · exact Or.inr (by simpa using spiralSet_norm_bounds k (by positivity) hz)
+  · exact Or.inr (by simpa using zq83 k (by positivity) hz)
 
 /-- Denominator of the explicit rational separator
 `1 / (1 + (2z/3)^N)`. -/
-noncomputable def separatorDenominator (N : ℕ) : Polynomial ℂ :=
+noncomputable def zq90 (N : ℕ) : Polynomial ℂ :=
   Polynomial.X ^ N + Polynomial.C (((3 / 2 : ℝ) : ℂ) ^ N)
 
-lemma separatorDenominator_ne_zero {N : ℕ} (hN : N ≠ 0) :
-    separatorDenominator N ≠ 0 := by
+lemma zq32 {N : ℕ} (hN : N ≠ 0) :
+    zq90 N ≠ 0 := by
   intro hzero
   have heval := congrArg (fun p : Polynomial ℂ ↦ p.eval 0) hzero
-  simp [separatorDenominator, hN] at heval
+  simp [zq90, hN] at heval
 
 lemma norm_eq_three_halves_of_mem_separatorDenominator_roots {N : ℕ} (hN : N ≠ 0)
-    {a : ℂ} (ha : a ∈ (separatorDenominator N).roots) :
+    {a : ℂ} (ha : a ∈ (zq90 N).roots) :
     ‖a‖ = 3 / 2 := by
-  have heval : (separatorDenominator N).eval a = 0 :=
-    (Polynomial.mem_roots (separatorDenominator_ne_zero hN)).mp ha
+  have heval : (zq90 N).eval a = 0 :=
+    (Polynomial.mem_roots (zq32 hN)).mp ha
   have heval' : a ^ N + (((3 / 2 : ℝ) : ℂ) ^ N) = 0 := by
-    simpa [separatorDenominator] using heval
+    simpa [zq90] using heval
   have hpow : a ^ N = -(((3 / 2 : ℝ) : ℂ) ^ N) := by
     exact eq_neg_of_add_eq_zero_left heval'
   have hnormpow := congrArg norm hpow
@@ -439,32 +439,32 @@ lemma norm_eq_three_halves_of_mem_separatorDenominator_roots {N : ℕ} (hN : N �
     abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)] at hnormpow
   exact (pow_left_inj₀ (norm_nonneg a) (by norm_num) hN).mp hnormpow
 
-lemma separatorDenominator_eval_ne_zero (k : ℕ) {N : ℕ} (hN : N ≠ 0)
-    (z : spiralApproximationSet k) :
-    (separatorDenominator N).eval (z : ℂ) ≠ 0 := by
+lemma zq20 (k : ℕ) {N : ℕ} (hN : N ≠ 0)
+    (z : zq77 k) :
+    (zq90 N).eval (z : ℂ) ≠ 0 := by
   intro hz
-  have hroot : (z : ℂ) ∈ (separatorDenominator N).roots :=
-    (Polynomial.mem_roots (separatorDenominator_ne_zero hN)).mpr hz
+  have hroot : (z : ℂ) ∈ (zq90 N).roots :=
+    (Polynomial.mem_roots (zq32 hN)).mpr hz
   have hnorm := norm_eq_three_halves_of_mem_separatorDenominator_roots hN hroot
   rcases norm_bounds_of_mem_spiralApproximationSet z.property with hsmall | hlarge
   · linarith
   · linarith [hlarge.1]
 
 /-- The rational separator `1 / (1 + (2z/3)^N)` restricted to the disk-plus-spiral compact set. -/
-noncomputable def separatorRationalOn (k N : ℕ) (hN : N ≠ 0) :
-    C(spiralApproximationSet k, ℂ) :=
+noncomputable def zq98 (k N : ℕ) (hN : N ≠ 0) :
+    C(zq77 k, ℂ) :=
   (((3 / 2 : ℝ) : ℂ) ^ N) •
-    polynomialReciprocalOn (spiralApproximationSet k) (separatorDenominator N)
-      (separatorDenominator_eval_ne_zero k hN)
+    zq80 (zq77 k) (zq90 N)
+      (zq20 k hN)
 
 @[simp] lemma separatorRationalOn_apply (k N : ℕ) (hN : N ≠ 0)
-    (z : spiralApproximationSet k) :
-    separatorRationalOn k N hN z =
+    (z : zq77 k) :
+    zq98 k N hN z =
       (((3 / 2 : ℝ) : ℂ) ^ N) *
         (((z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N))⁻¹) := by
-  simp [separatorRationalOn, separatorDenominator]
+  simp [zq98, zq90]
 
-lemma div_sub_le_three_mul_div {A C : ℝ} (hA : 0 ≤ A) (hC : 0 < C)
+lemma zq58 {A C : ℝ} (hA : 0 ≤ A) (hC : 0 < C)
     (hAC : A ≤ (2 / 3) * C) :
     A / (C - A) ≤ 3 * A / C := by
   have hden : 0 < C - A := by nlinarith
@@ -472,7 +472,7 @@ lemma div_sub_le_three_mul_div {A C : ℝ} (hA : 0 ≤ A) (hC : 0 < C)
   rw [div_mul_eq_mul_div, le_div_iff₀ hC]
   nlinarith
 
-lemma div_sub_le_four_mul_div {A C : ℝ} (hC : 0 ≤ C) (hA : 0 < A)
+lemma zq70 {A C : ℝ} (hC : 0 ≤ C) (hA : 0 < A)
     (hCA : C ≤ (3 / 4) * A) :
     C / (A - C) ≤ 4 * C / A := by
   have hden : 0 < A - C := by nlinarith
@@ -492,96 +492,96 @@ spiral, this estimate uses only the intermediate value theorem and the Lipschitz
 -/
 
 /-- Radius of the `i`th gate in the normalized annulus. -/
-noncomputable def gateRadius (k i : ℕ) : ℝ :=
+noncomputable def zq141 (k i : ℕ) : ℝ :=
   2 + (i : ℝ) / (k + 1 : ℝ)
 
 /-- The `i`th almost-complete circle.  Its open gate is centered at `+1` for even `i` and
 at `-1` for odd `i`. -/
-noncomputable def labyrinthGate (k i : ℕ) (T : ℝ) : Set ℂ :=
-  {z | ‖z‖ = T * gateRadius k i ∧
-    ((-1 : ℝ) ^ i) * z.re ≤ T * gateRadius k i / 2}
+noncomputable def zq132 (k i : ℕ) (T : ℝ) : Set ℂ :=
+  {z | ‖z‖ = T * zq141 k i ∧
+    ((-1 : ℝ) ^ i) * z.re ≤ T * zq141 k i / 2}
 
 /-- The finite alternating-gate labyrinth at scale `T`. -/
-noncomputable def labyrinthSet (k : ℕ) (T : ℝ) : Set ℂ :=
-  ⋃ i ∈ Finset.range k, labyrinthGate k i T
+noncomputable def zq134 (k : ℕ) (T : ℝ) : Set ℂ :=
+  ⋃ i ∈ Finset.range k, zq132 k i T
 
-lemma gateRadius_bounds {k i : ℕ} (hi : i < k) :
-    2 ≤ gateRadius k i ∧ gateRadius k i < 3 := by
+lemma zq114 {k i : ℕ} (hi : i < k) :
+    2 ≤ zq141 k i ∧ zq141 k i < 3 := by
   have hk : 0 < (k + 1 : ℝ) := by positivity
   have hi0 : 0 ≤ (i : ℝ) := by positivity
   have hik : (i : ℝ) < (k + 1 : ℝ) := by exact_mod_cast (lt_trans hi (Nat.lt_succ_self k))
   constructor
-  · simp only [gateRadius]
+  · simp only [zq141]
     have hdiv : 0 ≤ (i : ℝ) / (k + 1 : ℝ) := div_nonneg hi0 hk.le
     linarith
-  · simp only [gateRadius]
+  · simp only [zq141]
     have : (i : ℝ) / (k + 1 : ℝ) < 1 := (div_lt_one hk).2 hik
     linarith
 
-lemma two_le_gateRadius (k i : ℕ) : 2 ≤ gateRadius k i := by
-  simp only [gateRadius]
+lemma zq110 (k i : ℕ) : 2 ≤ zq141 k i := by
+  simp only [zq141]
   have hk : 0 ≤ (k + 1 : ℝ) := by positivity
   have hi : 0 ≤ (i : ℝ) := by positivity
   exact le_add_of_nonneg_right (div_nonneg hi hk)
 
-lemma isCompact_labyrinthGate (k i : ℕ) (T : ℝ) :
-    IsCompact (labyrinthGate k i T) := by
+lemma zq71 (k i : ℕ) (T : ℝ) :
+    IsCompact (zq132 k i T) := by
   have hhalf : IsClosed
-      {z : ℂ | ((-1 : ℝ) ^ i) * z.re ≤ T * gateRadius k i / 2} :=
+      {z : ℂ | ((-1 : ℝ) ^ i) * z.re ≤ T * zq141 k i / 2} :=
     isClosed_le (continuous_const.mul Complex.continuous_re) continuous_const
-  simpa only [labyrinthGate, Metric.sphere, dist_zero_right, Set.mem_ofPred_eq,
+  simpa only [zq132, Metric.sphere, dist_zero_right, Set.mem_ofPred_eq,
     Set.ofPred_and] using
-      (isCompact_sphere (0 : ℂ) (T * gateRadius k i)).inter_right hhalf
+      (isCompact_sphere (0 : ℂ) (T * zq141 k i)).inter_right hhalf
 
-lemma isCompact_labyrinthSet (k : ℕ) (T : ℝ) : IsCompact (labyrinthSet k T) := by
-  exact (Finset.range k).isCompact_biUnion fun i _ ↦ isCompact_labyrinthGate k i T
+lemma zq78 (k : ℕ) (T : ℝ) : IsCompact (zq134 k T) := by
+  exact (Finset.range k).isCompact_biUnion fun i _ ↦ zq71 k i T
 
-lemma labyrinthSet_norm_bounds {k : ℕ} {T : ℝ} (hT : 0 < T) {z : ℂ}
-    (hz : z ∈ labyrinthSet k T) :
+lemma zq55 {k : ℕ} {T : ℝ} (hT : 0 < T) {z : ℂ}
+    (hz : z ∈ zq134 k T) :
     2 * T ≤ ‖z‖ ∧ ‖z‖ < 3 * T := by
-  simp only [labyrinthSet, Set.mem_iUnion] at hz
+  simp only [zq134, Set.mem_iUnion] at hz
   obtain ⟨i, hiRange, hgate⟩ := hz
   have hi' : i < k := Finset.mem_range.mp hiRange
   rw [hgate.1]
   constructor
-  · simpa [mul_comm] using mul_le_mul_of_nonneg_left (gateRadius_bounds hi').1 hT.le
-  · simpa [mul_comm] using mul_lt_mul_of_pos_left (gateRadius_bounds hi').2 hT
+  · simpa [mul_comm] using mul_le_mul_of_nonneg_left (zq114 hi').1 hT.le
+  · simpa [mul_comm] using mul_lt_mul_of_pos_left (zq114 hi').2 hT
 
 /-- Compact set on which the labyrinth separator is prescribed. -/
-noncomputable def labyrinthApproximationSet (k : ℕ) : Set ℂ :=
-  Metric.closedBall 0 1 ∪ labyrinthSet k 1
+noncomputable def zq51 (k : ℕ) : Set ℂ :=
+  Metric.closedBall 0 1 ∪ zq134 k 1
 
-lemma isCompact_labyrinthApproximationSet (k : ℕ) :
-    IsCompact (labyrinthApproximationSet k) :=
-  (isCompact_closedBall 0 1).union (isCompact_labyrinthSet k 1)
+lemma zq13 (k : ℕ) :
+    IsCompact (zq51 k) :=
+  (isCompact_closedBall 0 1).union (zq78 k 1)
 
 instance instNonemptyLabyrinthApproximationSet (k : ℕ) :
-    Nonempty (labyrinthApproximationSet k) :=
+    Nonempty (zq51 k) :=
   ⟨⟨0, by left; simp⟩⟩
 
 lemma norm_bounds_of_mem_labyrinthApproximationSet {k : ℕ} {z : ℂ}
-    (hz : z ∈ labyrinthApproximationSet k) :
+    (hz : z ∈ zq51 k) :
     ‖z‖ ≤ 1 ∨ (2 ≤ ‖z‖ ∧ ‖z‖ < 3) := by
   rcases hz with hz | hz
   · exact Or.inl (by simpa [Metric.mem_closedBall, Complex.dist_eq] using hz)
-  · exact Or.inr (by simpa using labyrinthSet_norm_bounds (k := k) (T := 1) (by norm_num) hz)
+  · exact Or.inr (by simpa using zq55 (k := k) (T := 1) (by norm_num) hz)
 
 /-- A continuous route through the centers of all alternating gates. -/
 noncomputable def mazePoint (k : ℕ) (r : ℝ) : ℂ :=
   (r : ℂ) * Complex.exp
     ((((Real.pi * (k + 1 : ℝ) * (r - 2) : ℝ) : ℂ) * Complex.I))
 
-lemma norm_mazePoint (k : ℕ) {r : ℝ} (hr : 0 ≤ r) : ‖mazePoint k r‖ = r := by
+lemma zq126 (k : ℕ) {r : ℝ} (hr : 0 ≤ r) : ‖mazePoint k r‖ = r := by
   simp [mazePoint, Complex.norm_exp, abs_of_nonneg hr]
 
-lemma mazePoint_gateRadius (k i : ℕ) :
-    mazePoint k (gateRadius k i) =
-      (((gateRadius k i * (-1 : ℝ) ^ i : ℝ) : ℂ)) := by
+lemma zq89 (k i : ℕ) :
+    mazePoint k (zq141 k i) =
+      (((zq141 k i * (-1 : ℝ) ^ i : ℝ) : ℂ)) := by
   have hk0 : (k + 1 : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
   have hexponent :
-      (((Real.pi * (k + 1 : ℝ) * (gateRadius k i - 2) : ℝ) : ℂ) * Complex.I) =
+      (((Real.pi * (k + 1 : ℝ) * (zq141 k i - 2) : ℝ) : ℂ) * Complex.I) =
         (i : ℂ) * ((Real.pi : ℂ) * Complex.I) := by
-    simp only [gateRadius]
+    simp only [zq141]
     push_cast
     field_simp
     ring
@@ -591,23 +591,23 @@ lemma mazePoint_gateRadius (k i : ℕ) :
 
 lemma mazePoint_not_mem_labyrinthApproximationSet (k : ℕ) {r : ℝ}
     (hr₁ : 1 < r) (hr₂ : r < 4) :
-    mazePoint k r ∉ labyrinthApproximationSet k := by
+    mazePoint k r ∉ zq51 k := by
   intro hmem
   rcases hmem with hdisk | hlab
   · have hnorm_le : ‖mazePoint k r‖ ≤ 1 := by
       simpa only [Metric.mem_closedBall, Complex.dist_eq, sub_zero] using hdisk
-    rw [norm_mazePoint k (le_trans zero_le_one hr₁.le)] at hnorm_le
+    rw [zq126 k (le_trans zero_le_one hr₁.le)] at hnorm_le
     linarith
-  · simp only [labyrinthSet, Set.mem_iUnion] at hlab
+  · simp only [zq134, Set.mem_iUnion] at hlab
     obtain ⟨i, hiRange, hiGate⟩ := hlab
     have hi' : i < k := Finset.mem_range.mp hiRange
     have hnormeq := hiGate.1
-    rw [norm_mazePoint k (le_trans zero_le_one hr₁.le)] at hnormeq
-    have hradius : r = gateRadius k i := by simpa using hnormeq
+    rw [zq126 k (le_trans zero_le_one hr₁.le)] at hnormeq
+    have hradius : r = zq141 k i := by simpa using hnormeq
     subst r
     simp only [one_mul] at hiGate
-    rw [mazePoint_gateRadius] at hiGate
-    simp only [labyrinthGate, one_mul] at hiGate
+    rw [zq89] at hiGate
+    simp only [zq132, one_mul] at hiGate
     have hsignsq : ((-1 : ℝ) ^ i) * ((-1 : ℝ) ^ i) = 1 := by
       rw [← pow_add, ← two_mul, pow_mul]
       norm_num
@@ -620,20 +620,20 @@ lemma mazePoint_not_mem_labyrinthApproximationSet (k : ℕ) {r : ℝ}
           _ = (((-1 : ℝ) ^ i : ℝ) : ℂ) := (Complex.ofReal_pow (-1) i).symm
       rw [hpow]
       exact Complex.ofReal_re _
-    have hrpos : 0 < gateRadius k i := lt_of_lt_of_le (by norm_num) (gateRadius_bounds hi').1
-    have hineq : ((-1 : ℝ) ^ i) * (gateRadius k i * (-1 : ℝ) ^ i) ≤
-        gateRadius k i / 2 := by
+    have hrpos : 0 < zq141 k i := lt_of_lt_of_le (by norm_num) (zq114 hi').1
+    have hineq : ((-1 : ℝ) ^ i) * (zq141 k i * (-1 : ℝ) ^ i) ≤
+        zq141 k i / 2 := by
       simpa [hsignre] using hiGate.2
-    have heq : ((-1 : ℝ) ^ i) * (gateRadius k i * (-1 : ℝ) ^ i) =
-        gateRadius k i := by
+    have heq : ((-1 : ℝ) ^ i) * (zq141 k i * (-1 : ℝ) ^ i) =
+        zq141 k i := by
       calc
-        _ = gateRadius k i * (((-1 : ℝ) ^ i) * ((-1 : ℝ) ^ i)) := by ring
-        _ = gateRadius k i := by rw [hsignsq, mul_one]
+        _ = zq141 k i * (((-1 : ℝ) ^ i) * ((-1 : ℝ) ^ i)) := by ring
+        _ = zq141 k i := by rw [hsignsq, mul_one]
     rw [heq] at hineq
     linarith
 
-lemma joinedIn_mazePoint (k : ℕ) :
-    JoinedIn (labyrinthApproximationSet k)ᶜ
+lemma zq104 (k : ℕ) :
+    JoinedIn (zq51 k)ᶜ
       (mazePoint k (3 / 2)) (mazePoint k (7 / 2)) := by
   let g : ℝ → ℂ := fun t ↦ mazePoint k (3 / 2 + 2 * t)
   refine JoinedIn.ofLine (f := g) (by dsimp [g, mazePoint]; fun_prop) ?_ ?_ ?_
@@ -646,7 +646,7 @@ lemma joinedIn_mazePoint (k : ℕ) :
 
 lemma joinedIn_radius_three_halves_to_mazePoint (k : ℕ) {a : ℂ}
     (ha : ‖a‖ = 3 / 2) :
-    JoinedIn (labyrinthApproximationSet k)ᶜ a (mazePoint k (3 / 2)) := by
+    JoinedIn (zq51 k)ᶜ a (mazePoint k (3 / 2)) := by
   have hrank : 1 < Module.rank ℝ ℂ := by
     rw [Complex.rank_real_complex]
     norm_num
@@ -654,7 +654,7 @@ lemma joinedIn_radius_three_halves_to_mazePoint (k : ℕ) {a : ℂ}
   have haSphere : a ∈ Metric.sphere (0 : ℂ) (3 / 2) := by
     simpa only [Metric.mem_sphere, dist_zero_right] using ha
   have hcSphere : mazePoint k (3 / 2) ∈ Metric.sphere (0 : ℂ) (3 / 2) := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_mazePoint k (r := 3 / 2) (by norm_num)]
+    rw [Metric.mem_sphere, dist_zero_right, zq126 k (r := 3 / 2) (by norm_num)]
   apply (hpath.joinedIn a haSphere (mazePoint k (3 / 2)) hcSphere).mono
   intro z hz
   have hnorm : ‖z‖ = 3 / 2 := by
@@ -666,103 +666,103 @@ lemma joinedIn_radius_three_halves_to_mazePoint (k : ℕ) {a : ℂ}
 
 lemma resolvent_mem_labyrinthApproximationSet_of_norm_eq_three_halves (k : ℕ) {a : ℂ}
     (ha_norm : ‖a‖ = 3 / 2) :
-    letI : CompactSpace (labyrinthApproximationSet k) :=
-      isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-    resolventOn (labyrinthApproximationSet k) a (by
+    letI : CompactSpace (zq51 k) :=
+      isCompact_iff_compactSpace.mp (zq13 k)
+    zq140 (zq51 k) a (by
       intro haK
       rcases norm_bounds_of_mem_labyrinthApproximationSet haK with hsmall | hlarge
       · linarith
       · linarith [hlarge.1]) ∈
-      polynomialUniformClosure (labyrinthApproximationSet k) := by
-  let : CompactSpace (labyrinthApproximationSet k) :=
-    isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-  have haK : a ∉ labyrinthApproximationSet k := by
+      zq63 (zq51 k) := by
+  let : CompactSpace (zq51 k) :=
+    isCompact_iff_compactSpace.mp (zq13 k)
+  have haK : a ∉ zq51 k := by
     intro haK
     rcases norm_bounds_of_mem_labyrinthApproximationSet haK with hsmall | hlarge
     · linarith
     · linarith [hlarge.1]
   let b : ℂ := mazePoint k (7 / 2)
-  have hb_norm : ‖b‖ = 7 / 2 := norm_mazePoint k (r := 7 / 2) (by norm_num)
-  have hbK : b ∉ labyrinthApproximationSet k :=
+  have hb_norm : ‖b‖ = 7 / 2 := zq126 k (r := 7 / 2) (by norm_num)
+  have hbK : b ∉ zq51 k :=
     mazePoint_not_mem_labyrinthApproximationSet k (r := 7 / 2) (by norm_num) (by norm_num)
-  have hbfar : ∀ z : labyrinthApproximationSet k, ‖(z : ℂ)‖ < ‖b‖ := by
+  have hbfar : ∀ z : zq51 k, ‖(z : ℂ)‖ < ‖b‖ := by
     intro z
     rw [hb_norm]
     rcases norm_bounds_of_mem_labyrinthApproximationSet z.property with hsmall | hlarge
     · linarith
     · linarith [hlarge.2]
-  have hjoin : JoinedIn (labyrinthApproximationSet k)ᶜ b a :=
-    (joinedIn_mazePoint k).symm.trans
+  have hjoin : JoinedIn (zq51 k)ᶜ b a :=
+    (zq104 k).symm.trans
       (joinedIn_radius_three_halves_to_mazePoint k ha_norm).symm
-  exact resolvent_mem_uniformClosure_of_joined haK hbK hbfar hjoin
+  exact zq5 haK hbK hbfar hjoin
 
 lemma separatorDenominator_eval_ne_zero_labyrinth (k : ℕ) {N : ℕ} (hN : N ≠ 0)
-    (z : labyrinthApproximationSet k) :
-    (separatorDenominator N).eval (z : ℂ) ≠ 0 := by
+    (z : zq51 k) :
+    (zq90 N).eval (z : ℂ) ≠ 0 := by
   intro hz
-  have hroot : (z : ℂ) ∈ (separatorDenominator N).roots :=
-    (Polynomial.mem_roots (separatorDenominator_ne_zero hN)).mpr hz
+  have hroot : (z : ℂ) ∈ (zq90 N).roots :=
+    (Polynomial.mem_roots (zq32 hN)).mpr hz
   have hnorm := norm_eq_three_halves_of_mem_separatorDenominator_roots hN hroot
   rcases norm_bounds_of_mem_labyrinthApproximationSet z.property with hsmall | hlarge
   · linarith
   · linarith [hlarge.1]
 
 /-- The same explicit rational separator, now restricted to the disk-plus-labyrinth compact set. -/
-noncomputable def labyrinthSeparatorRationalOn (k N : ℕ) (hN : N ≠ 0) :
-    C(labyrinthApproximationSet k, ℂ) :=
+noncomputable def zq33 (k N : ℕ) (hN : N ≠ 0) :
+    C(zq51 k, ℂ) :=
   (((3 / 2 : ℝ) : ℂ) ^ N) •
-    polynomialReciprocalOn (labyrinthApproximationSet k) (separatorDenominator N)
+    zq80 (zq51 k) (zq90 N)
       (separatorDenominator_eval_ne_zero_labyrinth k hN)
 
 @[simp] lemma labyrinthSeparatorRationalOn_apply (k N : ℕ) (hN : N ≠ 0)
-    (z : labyrinthApproximationSet k) :
-    labyrinthSeparatorRationalOn k N hN z =
+    (z : zq51 k) :
+    zq33 k N hN z =
       (((3 / 2 : ℝ) : ℂ) ^ N) *
         (((z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N))⁻¹) := by
-  simp [labyrinthSeparatorRationalOn, separatorDenominator]
+  simp [zq33, zq90]
 
 lemma labyrinthSeparatorRational_mem_uniformClosure (k : ℕ) {N : ℕ} (hN : N ≠ 0) :
-    letI : CompactSpace (labyrinthApproximationSet k) :=
-      isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-    labyrinthSeparatorRationalOn k N hN ∈
-      polynomialUniformClosure (labyrinthApproximationSet k) := by
-  let : CompactSpace (labyrinthApproximationSet k) :=
-    isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-  have hroots : ∀ a ∈ (separatorDenominator N).roots,
-      a ∉ labyrinthApproximationSet k := by
+    letI : CompactSpace (zq51 k) :=
+      isCompact_iff_compactSpace.mp (zq13 k)
+    zq33 k N hN ∈
+      zq63 (zq51 k) := by
+  let : CompactSpace (zq51 k) :=
+    isCompact_iff_compactSpace.mp (zq13 k)
+  have hroots : ∀ a ∈ (zq90 N).roots,
+      a ∉ zq51 k := by
     intro a ha haK
     have hnorm := norm_eq_three_halves_of_mem_separatorDenominator_roots hN ha
     rcases norm_bounds_of_mem_labyrinthApproximationSet haK with hsmall | hlarge
     · linarith
     · linarith [hlarge.1]
   have hrec := polynomialReciprocal_mem_uniformClosure_of_resolvents
-    (separatorDenominator N) (separatorDenominator_ne_zero hN) hroots (by
+    (zq90 N) (zq32 hN) hroots (by
       intro a ha
       exact resolvent_mem_labyrinthApproximationSet_of_norm_eq_three_halves k
         (norm_eq_three_halves_of_mem_separatorDenominator_roots hN ha))
-  exact (polynomialUniformClosure (labyrinthApproximationSet k)).smul_mem hrec
+  exact (zq63 (zq51 k)).smul_mem hrec
     (((3 / 2 : ℝ) : ℂ) ^ N)
 
 /-- Radial target equal to one on the disk and zero on every circular gate. -/
-noncomputable def labyrinthTargetOn (k : ℕ) : C(labyrinthApproximationSet k, ℂ) where
+noncomputable def zq111 (k : ℕ) : C(zq51 k, ℂ) where
   toFun z := ((max 0 (min 1 (2 - ‖(z : ℂ)‖)) : ℝ) : ℂ)
   continuous_toFun := by fun_prop
 
-lemma labyrinthTargetOn_eq_one {k : ℕ} (z : labyrinthApproximationSet k)
-    (hz : ‖(z : ℂ)‖ ≤ 1) : labyrinthTargetOn k z = 1 := by
+lemma zq57 {k : ℕ} (z : zq51 k)
+    (hz : ‖(z : ℂ)‖ ≤ 1) : zq111 k z = 1 := by
   change ((max 0 (min 1 (2 - ‖(z : ℂ)‖)) : ℝ) : ℂ) = 1
   rw [min_eq_left (by linarith), max_eq_right (by norm_num)]
   norm_num
 
-lemma labyrinthTargetOn_eq_zero {k : ℕ} (z : labyrinthApproximationSet k)
-    (hz : 2 ≤ ‖(z : ℂ)‖) : labyrinthTargetOn k z = 0 := by
+lemma zq47 {k : ℕ} (z : zq51 k)
+    (hz : 2 ≤ ‖(z : ℂ)‖) : zq111 k z = 0 := by
   change ((max 0 (min 1 (2 - ‖(z : ℂ)‖)) : ℝ) : ℂ) = 0
   rw [min_eq_right (by linarith), max_eq_left (by linarith)]
   norm_num
 
 lemma labyrinthSeparatorRational_sub_one_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N)
-    (z : labyrinthApproximationSet k) (hz : ‖(z : ℂ)‖ ≤ 1) :
-    ‖labyrinthSeparatorRationalOn k N hN.ne' z - 1‖ ≤ 4 * (3 / 4 : ℝ) ^ N := by
+    (z : zq51 k) (hz : ‖(z : ℂ)‖ ≤ 1) :
+    ‖zq33 k N hN.ne' z - 1‖ ≤ 4 * (3 / 4 : ℝ) ^ N := by
   let A : ℝ := ‖(z : ℂ) ^ N‖
   let C : ℝ := (3 / 2 : ℝ) ^ N
   have hA0 : 0 ≤ A := norm_nonneg _
@@ -786,9 +786,9 @@ lemma labyrinthSeparatorRational_sub_one_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N
           norm_sub_norm_le (((3 / 2 : ℝ) : ℂ) ^ N) (-((z : ℂ) ^ N))
       _ = ‖(z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N)‖ := by ring_nf
   have hdenzero : (z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N) ≠ 0 := by
-    simpa [separatorDenominator] using
+    simpa [zq90] using
       separatorDenominator_eval_ne_zero_labyrinth k hN.ne' z
-  have hformula : labyrinthSeparatorRationalOn k N hN.ne' z - 1 =
+  have hformula : zq33 k N hN.ne' z - 1 =
       (-((z : ℂ) ^ N)) *
         (((z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N))⁻¹) := by
     rw [labyrinthSeparatorRationalOn_apply]
@@ -800,7 +800,7 @@ lemma labyrinthSeparatorRational_sub_one_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N
   calc
     A / ‖(z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N)‖ ≤ A / (C - A) := by
       exact div_le_div_of_nonneg_left hA0 hdenpos hden
-    _ ≤ 3 * A / C := div_sub_le_three_mul_div hA0 hCp hAC
+    _ ≤ 3 * A / C := zq58 hA0 hCp hAC
     _ ≤ 3 * (2 / 3 : ℝ) ^ N := by
       have hcinv : C⁻¹ = (2 / 3 : ℝ) ^ N := by
         dsimp [C]
@@ -816,9 +816,9 @@ lemma labyrinthSeparatorRational_sub_one_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N
         pow_le_pow_left₀ (by norm_num) (by norm_num) _
       nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 4) N]
 
-lemma labyrinthSeparatorRational_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N)
-    (z : labyrinthApproximationSet k) (hz : 2 ≤ ‖(z : ℂ)‖) :
-    ‖labyrinthSeparatorRationalOn k N hN.ne' z‖ ≤ 4 * (3 / 4 : ℝ) ^ N := by
+lemma zq15 (k : ℕ) {N : ℕ} (hN : 0 < N)
+    (z : zq51 k) (hz : 2 ≤ ‖(z : ℂ)‖) :
+    ‖zq33 k N hN.ne' z‖ ≤ 4 * (3 / 4 : ℝ) ^ N := by
   let A : ℝ := ‖(z : ℂ) ^ N‖
   let C : ℝ := (3 / 2 : ℝ) ^ N
   let q : ℝ := (3 / 4 : ℝ) ^ N
@@ -852,37 +852,37 @@ lemma labyrinthSeparatorRational_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N)
   calc
     C / ‖(z : ℂ) ^ N + (((3 / 2 : ℝ) : ℂ) ^ N)‖ ≤ C / (A - C) := by
       exact div_le_div_of_nonneg_left hC0 hdenpos hden
-    _ ≤ 4 * C / A := div_sub_le_four_mul_div hC0 hApos hCA
+    _ ≤ 4 * C / A := zq70 hC0 hApos hCA
     _ ≤ 4 * q := by
       rw [div_le_iff₀ hApos]
       nlinarith
     _ = 4 * (3 / 4 : ℝ) ^ N := rfl
 
 lemma labyrinthSeparatorRational_sub_target_norm_le (k : ℕ) {N : ℕ} (hN : 0 < N) :
-    letI : CompactSpace (labyrinthApproximationSet k) :=
-      isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-    ‖labyrinthSeparatorRationalOn k N hN.ne' - labyrinthTargetOn k‖ ≤
+    letI : CompactSpace (zq51 k) :=
+      isCompact_iff_compactSpace.mp (zq13 k)
+    ‖zq33 k N hN.ne' - zq111 k‖ ≤
       4 * (3 / 4 : ℝ) ^ N := by
-  let : CompactSpace (labyrinthApproximationSet k) :=
-    isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
+  let : CompactSpace (zq51 k) :=
+    isCompact_iff_compactSpace.mp (zq13 k)
   rw [ContinuousMap.norm_le _ (by positivity)]
   intro z
   rcases norm_bounds_of_mem_labyrinthApproximationSet z.property with hsmall | hlarge
-  · rw [ContinuousMap.sub_apply, labyrinthTargetOn_eq_one z hsmall]
+  · rw [ContinuousMap.sub_apply, zq57 z hsmall]
     exact labyrinthSeparatorRational_sub_one_norm_le k hN z hsmall
-  · rw [ContinuousMap.sub_apply, labyrinthTargetOn_eq_zero z hlarge.1, sub_zero]
-    exact labyrinthSeparatorRational_norm_le k hN z hlarge.1
+  · rw [ContinuousMap.sub_apply, zq47 z hlarge.1, sub_zero]
+    exact zq15 k hN z hlarge.1
 
-lemma labyrinthTarget_mem_uniformClosure (k : ℕ) :
-    letI : CompactSpace (labyrinthApproximationSet k) :=
-      isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-    labyrinthTargetOn k ∈ polynomialUniformClosure (labyrinthApproximationSet k) := by
-  let : CompactSpace (labyrinthApproximationSet k) :=
-    isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
-  let F : ℕ → C(labyrinthApproximationSet k, ℂ) := fun n ↦
-    labyrinthSeparatorRationalOn k (n + 1) (Nat.succ_ne_zero n)
+lemma zq14 (k : ℕ) :
+    letI : CompactSpace (zq51 k) :=
+      isCompact_iff_compactSpace.mp (zq13 k)
+    zq111 k ∈ zq63 (zq51 k) := by
+  let : CompactSpace (zq51 k) :=
+    isCompact_iff_compactSpace.mp (zq13 k)
+  let F : ℕ → C(zq51 k, ℂ) := fun n ↦
+    zq33 k (n + 1) (Nat.succ_ne_zero n)
   have hbound : ∀ n,
-      ‖F n - labyrinthTargetOn k‖ ≤ 4 * (3 / 4 : ℝ) ^ (n + 1) := by
+      ‖F n - zq111 k‖ ≤ 4 * (3 / 4 : ℝ) ^ (n + 1) := by
     intro n
     exact labyrinthSeparatorRational_sub_target_norm_le k (Nat.succ_pos n)
   have hscalar : Tendsto (fun n : ℕ ↦ 4 * (3 / 4 : ℝ) ^ (n + 1)) atTop (𝓝 0) := by
@@ -890,14 +890,14 @@ lemma labyrinthTarget_mem_uniformClosure (k : ℕ) :
       tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
     simpa [pow_succ, mul_assoc, mul_left_comm, mul_comm] using
       hp.const_mul (4 * (3 / 4 : ℝ))
-  have hnorm : Tendsto (fun n ↦ ‖F n - labyrinthTargetOn k‖) atTop (𝓝 0) :=
+  have hnorm : Tendsto (fun n ↦ ‖F n - zq111 k‖) atTop (𝓝 0) :=
     squeeze_zero (fun n ↦ norm_nonneg _) hbound hscalar
-  have hlim : Tendsto F atTop (𝓝 (labyrinthTargetOn k)) :=
+  have hlim : Tendsto F atTop (𝓝 (zq111 k)) :=
     tendsto_iff_norm_sub_tendsto_zero.mpr hnorm
   have hclosed : IsClosed
-      (polynomialUniformClosure (labyrinthApproximationSet k) :
-        Set C(labyrinthApproximationSet k, ℂ)) := by
-    unfold polynomialUniformClosure
+      (zq63 (zq51 k) :
+        Set C(zq51 k, ℂ)) := by
+    unfold zq63
     exact Subalgebra.isClosed_topologicalClosure _
   apply hclosed.mem_of_tendsto hlim
   filter_upwards [] with n
@@ -905,31 +905,31 @@ lemma labyrinthTarget_mem_uniformClosure (k : ℕ) :
 
 /-- Normalized polynomial which is close to one on the unit disk and arbitrarily small on the
 `k`-gate normalized labyrinth. -/
-theorem exists_labyrinthPolynomial (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
+theorem zq43 (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ P : Polynomial ℂ,
       P.eval 0 = 1 ∧
       (∀ z : ℂ, ‖z‖ ≤ 1 → ‖P.eval z - 1‖ < ε) ∧
-      (∀ z ∈ labyrinthSet k 1, ‖P.eval z‖ < ε) := by
-  let : CompactSpace (labyrinthApproximationSet k) :=
-    isCompact_iff_compactSpace.mp (isCompact_labyrinthApproximationSet k)
+      (∀ z ∈ zq134 k 1, ‖P.eval z‖ < ε) := by
+  let : CompactSpace (zq51 k) :=
+    isCompact_iff_compactSpace.mp (zq13 k)
   let δ : ℝ := min (ε / 8) (1 / 8)
   have hδp : 0 < δ := lt_min (by positivity) (by norm_num)
   have hδε : δ ≤ ε / 8 := min_le_left _ _
   have hδeight : δ ≤ 1 / 8 := min_le_right _ _
   obtain ⟨q, hq⟩ := exists_polynomial_near_of_mem_uniformClosure
-    (labyrinthApproximationSet k) (labyrinthTargetOn k)
-      (labyrinthTarget_mem_uniformClosure k) hδp
-  have hpoint : ∀ z : labyrinthApproximationSet k,
-      ‖q.eval (z : ℂ) - labyrinthTargetOn k z‖ < δ := by
+    (zq51 k) (zq111 k)
+      (zq14 k) hδp
+  have hpoint : ∀ z : zq51 k,
+      ‖q.eval (z : ℂ) - zq111 k z‖ < δ := by
     intro z
     have hzle := ContinuousMap.norm_coe_le_norm
-      (q.toContinuousMapOn (labyrinthApproximationSet k) - labyrinthTargetOn k) z
+      (q.toContinuousMapOn (zq51 k) - zq111 k) z
     exact lt_of_le_of_lt (by simpa using hzle) hq
-  let z₀ : labyrinthApproximationSet k := ⟨0, by
+  let z₀ : zq51 k := ⟨0, by
     left
     simp⟩
-  have htarget0 : labyrinthTargetOn k z₀ = 1 :=
-    labyrinthTargetOn_eq_one z₀ (by simp [z₀])
+  have htarget0 : zq111 k z₀ = 1 :=
+    zq57 z₀ (by simp [z₀])
   have hq0 : ‖q.eval 0 - 1‖ < δ := by
     simpa [z₀, htarget0] using hpoint z₀
   have hq0norm : 1 / 2 < ‖q.eval 0‖ := by
@@ -941,10 +941,10 @@ theorem exists_labyrinthPolynomial (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
   refine ⟨P, ?_, ?_, ?_⟩
   · simp [P, hq0ne]
   · intro z hz
-    let z' : labyrinthApproximationSet k := ⟨z, by
+    let z' : zq51 k := ⟨z, by
       left
-      simpa [labyrinthApproximationSet, Metric.mem_closedBall, Complex.dist_eq] using hz⟩
-    have htarget : labyrinthTargetOn k z' = 1 := labyrinthTargetOn_eq_one z' hz
+      simpa [zq51, Metric.mem_closedBall, Complex.dist_eq] using hz⟩
+    have htarget : zq111 k z' = 1 := zq57 z' hz
     have hqz : ‖q.eval z - 1‖ < δ := by simpa [z', htarget] using hpoint z'
     have hdiff : ‖q.eval z - q.eval 0‖ < 2 * δ := by
       calc
@@ -962,10 +962,10 @@ theorem exists_labyrinthPolynomial (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
       mul_lt_mul_of_le_of_lt_of_nonneg_of_pos hinv.le hdiff (norm_nonneg _) (by norm_num)
     nlinarith
   · intro z hz
-    let z' : labyrinthApproximationSet k := ⟨z, Or.inr hz⟩
+    let z' : zq51 k := ⟨z, Or.inr hz⟩
     have hlarge : 2 ≤ ‖z‖ := by
-      simpa using (labyrinthSet_norm_bounds (k := k) (T := 1) (by norm_num) hz).1
-    have htarget : labyrinthTargetOn k z' = 0 := labyrinthTargetOn_eq_zero z' hlarge
+      simpa using (zq55 (k := k) (T := 1) (by norm_num) hz).1
+    have htarget : zq111 k z' = 0 := zq47 z' hlarge
     have hqz : ‖q.eval z‖ < δ := by simpa [z', htarget] using hpoint z'
     have hinv : ‖(q.eval 0)⁻¹‖ < 2 := by
       rw [norm_inv, inv_lt_iff_one_lt_mul₀ (norm_pos_iff.mpr hq0ne)]
@@ -976,7 +976,7 @@ theorem exists_labyrinthPolynomial (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
     nlinarith
 
 /-- First-hitting-time lemma in the form needed for successive circular gates. -/
-lemma exists_first_hitting_time {g : ℝ → ℝ} (hg : Continuous g) {t₀ r : ℝ}
+lemma zq52 {g : ℝ → ℝ} (hg : Continuous g) {t₀ r : ℝ}
     (h₀ : g t₀ < r) (hevent : Tendsto g atTop atTop) :
     ∃ t : ℝ, t₀ < t ∧ g t = r ∧ ∀ u : ℝ, t₀ ≤ u → u < t → g u < r := by
   obtain ⟨b, hb⟩ := eventually_atTop.1 (hevent.eventually (eventually_ge_atTop r))
@@ -1004,7 +1004,7 @@ lemma exists_first_hitting_time {g : ℝ → ℝ} (hg : Continuous g) {t₀ r : 
   have hwA : w ∈ A := ⟨⟨hwIcc.1, le_trans hwIcc.2 hut.le |>.trans htA.1.2⟩, hgw⟩
   exact (not_lt_of_ge (htleast hwA)) (lt_of_le_of_lt hwIcc.2 hut)
 
-lemma volume_timeInDisc_ne_top {γ : ℝ → ℂ}
+lemma zq64 {γ : ℝ → ℂ}
     (hγ : Tendsto (fun t ↦ ‖γ t‖) atTop atTop) (r : ℝ) :
     volume {t | 0 ≤ t ∧ ‖γ t‖ < r} ≠ ∞ := by
   obtain ⟨B, hB⟩ := eventually_atTop.1 (hγ.eventually (eventually_ge_atTop r))
@@ -1017,8 +1017,8 @@ lemma volume_timeInDisc_ne_top {γ : ℝ → ℂ}
   exact ne_of_lt (lt_of_le_of_lt (measure_mono hsubset) measure_Icc_lt_top)
 
 /-- Avoiding the alternating gates costs at least `2T` between each consecutive pair. -/
-theorem labyrinth_isLengthBarrier (k : ℕ) {T : ℝ} (hT : 0 < T) :
-    IsLengthBarrier (labyrinthSet k T) (2 * T) (3 * T)
+theorem zq48 (k : ℕ) {T : ℝ} (hT : 0 < T) :
+    zq122 (zq134 k T) (2 * T) (3 * T)
       (2 * (k - 1 : ℕ) * T) := by
   intro γ hLip hescape t₀ ht₀ hstart havoid
   by_cases hk : k ≤ 1
@@ -1027,21 +1027,21 @@ theorem labyrinth_isLengthBarrier (k : ℕ) {T : ℝ} (hT : 0 < T) :
   have hk2 : 2 ≤ k := Nat.lt_of_not_ge hk
   have hcont : Continuous (fun t ↦ ‖γ t‖) := hLip.continuous.norm
   have hhits : ∀ i : ℕ, ∃ t : ℝ,
-      t₀ < t ∧ ‖γ t‖ = T * gateRadius k i ∧
-        ∀ u : ℝ, t₀ ≤ u → u < t → ‖γ u‖ < T * gateRadius k i := by
+      t₀ < t ∧ ‖γ t‖ = T * zq141 k i ∧
+        ∀ u : ℝ, t₀ ≤ u → u < t → ‖γ u‖ < T * zq141 k i := by
     intro i
-    apply exists_first_hitting_time hcont
-    · have : 2 * T ≤ T * gateRadius k i := by
-        simpa [mul_comm] using mul_le_mul_of_nonneg_left (two_le_gateRadius k i) hT.le
+    apply zq52 hcont
+    · have : 2 * T ≤ T * zq141 k i := by
+        simpa [mul_comm] using mul_le_mul_of_nonneg_left (zq110 k i) hT.le
       linarith
     · exact hescape
   choose t ht₀t hnormt hbefore using hhits
   have ht_mono : ∀ {i j : ℕ}, i < j → t i < t j := by
     intro i j hij
-    have hradlt : T * gateRadius k i < T * gateRadius k j := by
+    have hradlt : T * zq141 k i < T * zq141 k j := by
       have hkpos : 0 < (k + 1 : ℝ) := by positivity
       have hijR : (i : ℝ) < (j : ℝ) := by exact_mod_cast hij
-      simp only [gateRadius]
+      simp only [zq141]
       apply mul_lt_mul_of_pos_left _ hT
       have := (div_lt_div_iff_of_pos_right hkpos).2 hijR
       linarith
@@ -1056,17 +1056,17 @@ theorem labyrinth_isLengthBarrier (k : ℕ) {T : ℝ} (hT : 0 < T) :
   have hsigned : ∀ {i : ℕ}, i < k →
       T < ((-1 : ℝ) ^ i) * (γ (t i)).re := by
     intro i hi
-    have hnotgate : γ (t i) ∉ labyrinthGate k i T := by
+    have hnotgate : γ (t i) ∉ zq132 k i T := by
       intro hgate
       exact havoid (t i) (ht₀t i).le (by
-        simp only [labyrinthSet, Set.mem_iUnion]
+        simp only [zq134, Set.mem_iUnion]
         exact ⟨i, Finset.mem_range.mpr hi, hgate⟩)
-    have hnotle : ¬ ((-1 : ℝ) ^ i) * (γ (t i)).re ≤ T * gateRadius k i / 2 := by
+    have hnotle : ¬ ((-1 : ℝ) ^ i) * (γ (t i)).re ≤ T * zq141 k i / 2 := by
       intro hle
       apply hnotgate
       exact ⟨hnormt i, hle⟩
-    have hrad : 2 * T ≤ T * gateRadius k i := by
-      simpa [mul_comm] using mul_le_mul_of_nonneg_left (two_le_gateRadius k i) hT.le
+    have hrad : 2 * T ≤ T * zq141 k i := by
+      simpa [mul_comm] using mul_le_mul_of_nonneg_left (zq110 k i) hT.le
     exact lt_of_le_of_lt (by linarith) (lt_of_not_ge hnotle)
   have hstep : ∀ i : ℕ, i < k - 1 → 2 * T ≤ t (i + 1) - t i := by
     intro i hi
@@ -1116,14 +1116,14 @@ theorem labyrinth_isLengthBarrier (k : ℕ) {T : ℝ} (hT : 0 < T) :
     rcases hu.2.eq_or_lt with heq | hlt
     · subst u
       rw [hnormt]
-      simpa [mul_comm] using mul_lt_mul_of_pos_left (gateRadius_bounds hlastK).2 hT
+      simpa [mul_comm] using mul_lt_mul_of_pos_left (zq114 hlastK).2 hT
     · have hu₀ : t₀ ≤ u := le_trans (ht₀t 0).le hu.1
       have hsmall := hbefore (k - 1) u hu₀ hlt
       exact lt_trans hsmall (by
-        simpa [mul_comm] using mul_lt_mul_of_pos_left (gateRadius_bounds hlastK).2 hT)
+        simpa [mul_comm] using mul_lt_mul_of_pos_left (zq114 hlastK).2 hT)
   have hmeasure : volume (Set.Icc (t 0) (t (k - 1))) ≤
       volume {u : ℝ | 0 ≤ u ∧ ‖γ u‖ < 3 * T} := measure_mono hinterval
-  have htoreal := ENNReal.toReal_mono (volume_timeInDisc_ne_top hescape (3 * T)) hmeasure
+  have htoreal := ENNReal.toReal_mono (zq64 hescape (3 * T)) hmeasure
   rw [Real.volume_Icc, ENNReal.toReal_ofReal (sub_nonneg.mpr ht0last)] at htoreal
   exact htime.trans (by simpa [lengthInDisc] using htoreal)
 
@@ -1132,17 +1132,17 @@ theorem labyrinth_isLengthBarrier (k : ℕ) {T : ℝ} (hT : 0 < T) :
 -/
 
 /-- A coefficient `ℓ¹` bound, enlarged to be at least one. -/
-noncomputable def polynomialBound (p : Polynomial ℂ) : ℝ :=
+noncomputable def zq125 (p : Polynomial ℂ) : ℝ :=
   max 1 (∑ i ∈ Finset.range (p.natDegree + 1), ‖p.coeff i‖)
 
-lemma one_le_polynomialBound (p : Polynomial ℂ) : 1 ≤ polynomialBound p :=
+lemma zq82 (p : Polynomial ℂ) : 1 ≤ zq125 p :=
   le_max_left _ _
 
-lemma polynomialBound_pos (p : Polynomial ℂ) : 0 < polynomialBound p :=
-  lt_of_lt_of_le zero_lt_one (one_le_polynomialBound p)
+lemma zq95 (p : Polynomial ℂ) : 0 < zq125 p :=
+  lt_of_lt_of_le zero_lt_one (zq82 p)
 
-lemma polynomial_eval_norm_le (p : Polynomial ℂ) (z : ℂ) :
-    ‖p.eval z‖ ≤ polynomialBound p * (max 1 ‖z‖) ^ p.natDegree := by
+lemma zq73 (p : Polynomial ℂ) (z : ℂ) :
+    ‖p.eval z‖ ≤ zq125 p * (max 1 ‖z‖) ^ p.natDegree := by
   rw [Polynomial.eval_eq_sum_range]
   calc
     ‖∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i * z ^ i‖ ≤
@@ -1161,147 +1161,147 @@ lemma polynomial_eval_norm_le (p : Polynomial ℂ) (z : ℂ) :
         (pow_le_pow_right₀ (le_max_left 1 ‖z‖) hiDegree)
     _ = (∑ i ∈ Finset.range (p.natDegree + 1), ‖p.coeff i‖) *
         (max 1 ‖z‖) ^ p.natDegree := by rw [Finset.sum_mul]
-    _ ≤ polynomialBound p * (max 1 ‖z‖) ^ p.natDegree := by
+    _ ≤ zq125 p * (max 1 ‖z‖) ^ p.natDegree := by
       exact mul_le_mul_of_nonneg_right (le_max_right _ _)
         (pow_nonneg (by positivity) _)
 
-/-- Quotient in `p(z) - p(0) = z * polynomialSlope(p)(z)`. -/
-noncomputable def polynomialSlope (p : Polynomial ℂ) : Polynomial ℂ :=
+/-- Quotient in `p(z) - p(0) = z * zq119(p)(z)`. -/
+noncomputable def zq119 (p : Polynomial ℂ) : Polynomial ℂ :=
   Classical.choose (Polynomial.X_dvd_sub_C (p := p))
 
-lemma X_mul_polynomialSlope (p : Polynomial ℂ) :
-    Polynomial.X * polynomialSlope p = p - Polynomial.C (p.coeff 0) :=
+lemma zq85 (p : Polynomial ℂ) :
+    Polynomial.X * zq119 p = p - Polynomial.C (p.coeff 0) :=
   (Classical.choose_spec (Polynomial.X_dvd_sub_C (p := p))).symm
 
-lemma polynomial_eval_sub_zero_le (p : Polynomial ℂ) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    ‖p.eval z - p.eval 0‖ ≤ polynomialBound (polynomialSlope p) * ‖z‖ := by
-  have heval : p.eval z - p.eval 0 = z * (polynomialSlope p).eval z := by
-    have h := congrArg (fun q : Polynomial ℂ ↦ q.eval z) (X_mul_polynomialSlope p)
+lemma zq39 (p : Polynomial ℂ) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖p.eval z - p.eval 0‖ ≤ zq125 (zq119 p) * ‖z‖ := by
+  have heval : p.eval z - p.eval 0 = z * (zq119 p).eval z := by
+    have h := congrArg (fun q : Polynomial ℂ ↦ q.eval z) (zq85 p)
     simpa [Polynomial.coeff_zero_eq_eval_zero] using h.symm
   rw [heval, norm_mul]
-  have hslope := polynomial_eval_norm_le (polynomialSlope p) z
+  have hslope := zq73 (zq119 p) z
   rw [max_eq_left (by simpa using hz), one_pow, mul_one] at hslope
   nlinarith [norm_nonneg z]
 
-lemma norm_pow_sub_one_le_exp {a : ℂ} (q : ℕ) :
+lemma zq66 {a : ℂ} (q : ℕ) :
     ‖a ^ q - 1‖ ≤ Real.exp ((q : ℝ) * ‖a - 1‖) - 1 := by
   let f : ℕ → ℂ := fun _ ↦ a - 1
   have hprod := Finset.norm_prod_one_add_sub_one_le (Finset.range q) f
   simpa [f] using hprod
 
 /-- Fixed normalized separator for the `(n+2)`-gate wall. -/
-noncomputable def baseLabyrinthPolynomial (n : ℕ) : Polynomial ℂ :=
-  Classical.choose (exists_labyrinthPolynomial (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))
+noncomputable def zq67 (n : ℕ) : Polynomial ℂ :=
+  Classical.choose (zq43 (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))
 
-lemma baseLabyrinthPolynomial_zero (n : ℕ) :
-    (baseLabyrinthPolynomial n).eval 0 = 1 :=
+lemma zq30 (n : ℕ) :
+    (zq67 n).eval 0 = 1 :=
   (Classical.choose_spec
-    (exists_labyrinthPolynomial (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))).1
+    (zq43 (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))).1
 
-lemma baseLabyrinthPolynomial_wall (n : ℕ) {z : ℂ}
-    (hz : z ∈ labyrinthSet (n + 2) 1) :
-    ‖(baseLabyrinthPolynomial n).eval z‖ < 1 / 4 :=
+lemma zq31 (n : ℕ) {z : ℂ}
+    (hz : z ∈ zq134 (n + 2) 1) :
+    ‖(zq67 n).eval z‖ < 1 / 4 :=
   (Classical.choose_spec
-    (exists_labyrinthPolynomial (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))).2.2 z hz
+    (zq43 (n + 2) (by norm_num : (0 : ℝ) < 1 / 4))).2.2 z hz
 
-lemma neg_two_mem_labyrinthSet (n : ℕ) :
-    ((-2 : ℝ) : ℂ) ∈ labyrinthSet (n + 2) 1 := by
-  simp only [labyrinthSet, Set.mem_iUnion]
+lemma zq60 (n : ℕ) :
+    ((-2 : ℝ) : ℂ) ∈ zq134 (n + 2) 1 := by
+  simp only [zq134, Set.mem_iUnion]
   refine ⟨0, Finset.mem_range.mpr (by omega), ?_⟩
-  simp [labyrinthGate, gateRadius]
+  simp [zq132, zq141]
   norm_num
 
-lemma baseLabyrinthPolynomial_natDegree_pos (n : ℕ) :
-    0 < (baseLabyrinthPolynomial n).natDegree := by
+lemma zq10 (n : ℕ) :
+    0 < (zq67 n).natDegree := by
   apply Nat.pos_of_ne_zero
   intro hdegree
   have hconstant := Polynomial.eq_C_of_natDegree_eq_zero hdegree
-  have hcoeff : (baseLabyrinthPolynomial n).coeff 0 = 1 := by
-    simpa [Polynomial.coeff_zero_eq_eval_zero] using baseLabyrinthPolynomial_zero n
-  have hwall := baseLabyrinthPolynomial_wall n (neg_two_mem_labyrinthSet n)
+  have hcoeff : (zq67 n).coeff 0 = 1 := by
+    simpa [Polynomial.coeff_zero_eq_eval_zero] using zq30 n
+  have hwall := zq31 n (zq60 n)
   rw [hconstant, hcoeff] at hwall
   norm_num at hwall
 
 /-- Error budget for the `n`th factor; its total sum is less than `1/4`. -/
-noncomputable def stageError (n : ℕ) : ℝ := (1 / 2 : ℝ) ^ (n + 3)
+noncomputable def zq143 (n : ℕ) : ℝ := (1 / 2 : ℝ) ^ (n + 3)
 
-lemma stageError_pos (n : ℕ) : 0 < stageError n := by
+lemma zq128 (n : ℕ) : 0 < zq143 n := by
   exact pow_pos (by norm_num) _
 
-lemma summable_stageError : Summable stageError := by
+lemma zq101 : Summable zq143 := by
   have h : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) :=
     summable_geometric_of_norm_lt_one (K := ℝ) (by norm_num : ‖(1 / 2 : ℝ)‖ < 1)
   have hm : Summable (fun n : ℕ ↦ (1 / 8 : ℝ) * (1 / 2 : ℝ) ^ n) :=
     h.mul_left (1 / 8 : ℝ)
   exact hm.congr fun n ↦ by
-    rw [stageError, pow_add]
+    rw [zq143, pow_add]
     ring
 
 /-- Exponential dilation used at one inductive stage. -/
-noncomputable def exponentialScale (A : ℝ) (q : ℕ) : ℝ :=
+noncomputable def zq118 (A : ℝ) (q : ℕ) : ℝ :=
   Real.exp ((q : ℝ) / A)
 
-lemma tendsto_exponentialScale {A : ℝ} (hA : 0 < A) :
-    Tendsto (exponentialScale A) atTop atTop := by
+lemma zq61 {A : ℝ} (hA : 0 < A) :
+    Tendsto (zq118 A) atTop atTop := by
   apply Real.tendsto_exp_atTop.comp
   exact tendsto_natCast_atTop_atTop.atTop_div_const hA
 
-lemma tendsto_nat_mul_inv_exponentialScale {A : ℝ} (hA : 0 < A) :
-    Tendsto (fun q : ℕ ↦ (q : ℝ) * (exponentialScale A q)⁻¹) atTop (𝓝 0) := by
+lemma zq11 {A : ℝ} (hA : 0 < A) :
+    Tendsto (fun q : ℕ ↦ (q : ℝ) * (zq118 A q)⁻¹) atTop (𝓝 0) := by
   have h := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 A⁻¹ (inv_pos.mpr hA)).comp
     tendsto_natCast_atTop_atTop
   apply h.congr'
   filter_upwards with q
-  simp only [Function.comp_apply, Real.rpow_one, exponentialScale]
+  simp only [Function.comp_apply, Real.rpow_one, zq118]
   rw [show (Real.exp ((q : ℝ) / A))⁻¹ = Real.exp (-((q : ℝ) / A)) by
     exact (Real.exp_neg _).symm]
   congr 2
   field_simp
 
 /-- The polynomial factor `P(z/T)^q`. -/
-noncomputable def scaledPolynomialFactor (p : Polynomial ℂ) (T : ℝ) (q : ℕ) :
+noncomputable def zq74 (p : Polynomial ℂ) (T : ℝ) (q : ℕ) :
     Polynomial ℂ :=
   (p.comp (Polynomial.C ((T⁻¹ : ℝ) : ℂ) * Polynomial.X)) ^ q
 
-lemma scaledPolynomialFactor_eval (p : Polynomial ℂ) (T : ℝ) (q : ℕ) (z : ℂ) :
-    (scaledPolynomialFactor p T q).eval z = (p.eval (((T⁻¹ : ℝ) : ℂ) * z)) ^ q := by
-  simp [scaledPolynomialFactor]
+lemma zq40 (p : Polynomial ℂ) (T : ℝ) (q : ℕ) (z : ℂ) :
+    (zq74 p T q).eval z = (p.eval (((T⁻¹ : ℝ) : ℂ) * z)) ^ q := by
+  simp [zq74]
 
 noncomputable def stageA (Q : Polynomial ℂ) : ℝ :=
   4 * (Q.natDegree + 1 : ℝ)
 
-lemma stageA_pos (Q : Polynomial ℂ) : 0 < stageA Q := by
+lemma zq145 (Q : Polynomial ℂ) : 0 < stageA Q := by
   simp only [stageA]
   positivity
 
-lemma stage_degree_div_A_le (Q : Polynomial ℂ) :
+lemma zq87 (Q : Polynomial ℂ) :
     (Q.natDegree : ℝ) / stageA Q ≤ 1 / 4 := by
-  rw [div_le_iff₀ (stageA_pos Q)]
+  rw [div_le_iff₀ (zq145 Q)]
   simp only [stageA]
   have hD : 0 ≤ (Q.natDegree : ℝ) := by positivity
   nlinarith
 
-lemma stage_wall_ratio_lt_one (Q : Polynomial ℂ) :
+lemma zq65 (Q : Polynomial ℂ) :
     Real.exp ((Q.natDegree : ℝ) / stageA Q) / 4 < 1 := by
   have harg : (Q.natDegree : ℝ) / stageA Q < 1 :=
-    lt_of_le_of_lt (stage_degree_div_A_le Q) (by norm_num)
+    lt_of_le_of_lt (zq87 Q) (by norm_num)
   have hexp : Real.exp ((Q.natDegree : ℝ) / stageA Q) < 3 :=
     (Real.exp_lt_exp.mpr harg).trans Real.exp_one_lt_three
   nlinarith
 
-lemma tendsto_stage_wall_bound (Q : Polynomial ℂ) :
+lemma zq54 (Q : Polynomial ℂ) :
     Tendsto (fun q : ℕ ↦
-      polynomialBound Q * (3 * exponentialScale (stageA Q) q) ^ Q.natDegree *
+      zq125 Q * (3 * zq118 (stageA Q) q) ^ Q.natDegree *
         (1 / 4 : ℝ) ^ q) atTop (𝓝 0) := by
   let b : ℝ := Real.exp ((Q.natDegree : ℝ) / stageA Q) / 4
   have hb0 : 0 ≤ b := by positivity
-  have hb1 : b < 1 := stage_wall_ratio_lt_one Q
+  have hb1 : b < 1 := zq65 Q
   have hpow : Tendsto (fun q : ℕ ↦ b ^ q) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one hb0 hb1
-  have hconst := hpow.const_mul (polynomialBound Q * (3 : ℝ) ^ Q.natDegree)
+  have hconst := hpow.const_mul (zq125 Q * (3 : ℝ) ^ Q.natDegree)
   convert hconst using 1
   · funext q
-    simp only [b, exponentialScale]
+    simp only [b, zq118]
     have hleft : Real.exp ((q : ℝ) / stageA Q) ^ Q.natDegree =
         Real.exp ((Q.natDegree : ℝ) * ((q : ℝ) / stageA Q)) := by
       rw [Real.exp_nat_mul]
@@ -1315,75 +1315,75 @@ lemma tendsto_stage_wall_bound (Q : Polynomial ℂ) :
     field_simp [hfour]
   · congr 2
     all_goals
-      field_simp [stageA_pos Q |>.ne']
+      field_simp [zq145 Q |>.ne']
       ring
 
-noncomputable def stageGrowthConstant (Q p : Polynomial ℂ) : ℝ :=
-  Real.log (polynomialBound Q) + Q.natDegree +
-    stageA Q * Real.log (polynomialBound p) + stageA Q * p.natDegree
+noncomputable def zq97 (Q p : Polynomial ℂ) : ℝ :=
+  Real.log (zq125 Q) + Q.natDegree +
+    stageA Q * Real.log (zq125 p) + stageA Q * p.natDegree
 
-lemma stageGrowthConstant_nonneg (Q p : Polynomial ℂ) :
-    0 ≤ stageGrowthConstant Q p := by
-  have hlogQ : 0 ≤ Real.log (polynomialBound Q) :=
-    Real.log_nonneg (one_le_polynomialBound Q)
-  have hlogp : 0 ≤ Real.log (polynomialBound p) :=
-    Real.log_nonneg (one_le_polynomialBound p)
-  have hA : 0 ≤ stageA Q := (stageA_pos Q).le
+lemma zq44 (Q p : Polynomial ℂ) :
+    0 ≤ zq97 Q p := by
+  have hlogQ : 0 ≤ Real.log (zq125 Q) :=
+    Real.log_nonneg (zq82 Q)
+  have hlogp : 0 ≤ Real.log (zq125 p) :=
+    Real.log_nonneg (zq82 p)
+  have hA : 0 ≤ stageA Q := (zq145 Q).le
   have hDQ : 0 ≤ (Q.natDegree : ℝ) := by positivity
   have hDp : 0 ≤ (p.natDegree : ℝ) := by positivity
-  simp only [stageGrowthConstant]
+  simp only [zq97]
   exact add_nonneg (add_nonneg (add_nonneg hlogQ hDQ) (mul_nonneg hA hlogp))
     (mul_nonneg hA hDp)
 
 /-- The logarithmic error budget used to locate the radius at which a new factor becomes active. -/
-noncomputable def stageDelta (n : ℕ) : ℝ := Real.log (1 + stageError n)
+noncomputable def zq146 (n : ℕ) : ℝ := Real.log (1 + zq143 n)
 
-lemma stageDelta_pos (n : ℕ) : 0 < stageDelta n := by
-  rw [stageDelta]
-  exact Real.log_pos (by linarith [stageError_pos n])
+lemma zq129 (n : ℕ) : 0 < zq146 n := by
+  rw [zq146]
+  exact Real.log_pos (by linarith [zq128 n])
 
-lemma stageDelta_lt_one (n : ℕ) : stageDelta n < 1 := by
-  have herr : stageError n ≤ 1 / 8 := by
-    rw [stageError, show n + 3 = 3 + n by omega, pow_add]
+lemma zq112 (n : ℕ) : zq146 n < 1 := by
+  have herr : zq143 n ≤ 1 / 8 := by
+    rw [zq143, show n + 3 = 3 + n by omega, pow_add]
     have hp : (1 / 2 : ℝ) ^ n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
     norm_num
     nlinarith
-  have harg : 1 + stageError n < Real.exp 1 := by
+  have harg : 1 + zq143 n < Real.exp 1 := by
     nlinarith [Real.exp_one_gt_two]
   have hlog := Real.strictMonoOn_log
-    (show 0 < 1 + stageError n by linarith [stageError_pos n]) (Real.exp_pos 1) harg
-  simpa [stageDelta] using hlog
+    (show 0 < 1 + zq143 n by linarith [zq128 n]) (Real.exp_pos 1) harg
+  simpa [zq146] using hlog
 
 /-- Up to this radius the new factor differs from one by at most its allotted error. -/
-noncomputable def stageActivation (Q : Polynomial ℂ) (n q : ℕ) : ℝ :=
-  stageDelta n * exponentialScale (stageA Q) q /
-    (((q + 1 : ℕ) : ℝ) * polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)))
+noncomputable def zq124 (Q : Polynomial ℂ) (n q : ℕ) : ℝ :=
+  zq146 n * zq118 (stageA Q) q /
+    (((q + 1 : ℕ) : ℝ) * zq125 (zq119 (zq67 n)))
 
-lemma stageActivation_pos (Q : Polynomial ℂ) (n q : ℕ) :
-    0 < stageActivation Q n q := by
-  unfold stageActivation
-  exact div_pos (mul_pos (stageDelta_pos n) (Real.exp_pos _))
-    (mul_pos (by exact_mod_cast Nat.succ_pos q) (polynomialBound_pos _))
+lemma zq94 (Q : Polynomial ℂ) (n q : ℕ) :
+    0 < zq124 Q n q := by
+  unfold zq124
+  exact div_pos (mul_pos (zq129 n) (Real.exp_pos _))
+    (mul_pos (by exact_mod_cast Nat.succ_pos q) (zq95 _))
 
-lemma stageActivation_lt_scale (Q : Polynomial ℂ) (n q : ℕ) :
-    stageActivation Q n q < exponentialScale (stageA Q) q := by
-  have hδ := stageDelta_lt_one n
+lemma zq56 (Q : Polynomial ℂ) (n q : ℕ) :
+    zq124 Q n q < zq118 (stageA Q) q := by
+  have hδ := zq112 n
   have hden : 1 ≤ ((q + 1 : ℕ) : ℝ) *
-      polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) := by
+      zq125 (zq119 (zq67 n)) := by
     have hq : (1 : ℝ) ≤ (q + 1 : ℕ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le q)
-    exact one_le_mul_of_one_le_of_one_le hq (one_le_polynomialBound _)
+    exact one_le_mul_of_one_le_of_one_le hq (zq82 _)
   have hscale := Real.exp_pos ((q : ℝ) / stageA Q)
-  unfold stageActivation exponentialScale
+  unfold zq124 zq118
   apply (div_lt_iff₀ (by positivity)).2
   nlinarith
 
-lemma tendsto_stageActivation (Q : Polynomial ℂ) (n : ℕ) :
-    Tendsto (stageActivation Q n) atTop atTop := by
-  let T : ℕ → ℝ := exponentialScale (stageA Q)
+lemma zq68 (Q : Polynomial ℂ) (n : ℕ) :
+    Tendsto (zq124 Q n) atTop atTop := by
+  let T : ℕ → ℝ := zq118 (stageA Q)
   let u : ℕ → ℝ := fun q ↦ ((q + 1 : ℕ) : ℝ) * (T q)⁻¹
-  have hT : Tendsto T atTop atTop := tendsto_exponentialScale (stageA_pos Q)
+  have hT : Tendsto T atTop atTop := zq61 (zq145 Q)
   have hqT : Tendsto (fun q : ℕ ↦ (q : ℝ) * (T q)⁻¹) atTop (𝓝 0) :=
-    tendsto_nat_mul_inv_exponentialScale (stageA_pos Q)
+    zq11 (zq145 Q)
   have hinvT : Tendsto (fun q : ℕ ↦ (T q)⁻¹) atTop (𝓝 0) := hT.inv_tendsto_atTop
   have hu : Tendsto u atTop (𝓝 0) := by
     have hadd := hqT.add hinvT
@@ -1401,24 +1401,24 @@ lemma tendsto_stageActivation (Q : Polynomial ℂ) (n : ℕ) :
     tendsto_nhdsWithin_iff.2 ⟨hu, hupos⟩
   have huinv : Tendsto (fun q ↦ (u q)⁻¹) atTop atTop :=
     huWithin.inv_tendsto_nhdsGT_zero
-  have hc : 0 < stageDelta n /
-      polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) := div_pos
-        (stageDelta_pos n) (polynomialBound_pos _)
+  have hc : 0 < zq146 n /
+      zq125 (zq119 (zq67 n)) := div_pos
+        (zq129 n) (zq95 _)
   have hmul := Filter.Tendsto.const_mul_atTop hc huinv
   apply hmul.congr'
   filter_upwards with q
-  unfold stageActivation u T
+  unfold zq124 u T
   have hq : (0 : ℝ) < (q + 1 : ℕ) := by positivity
-  have hscale : 0 < exponentialScale (stageA Q) q := Real.exp_pos _
+  have hscale : 0 < zq118 (stageA Q) q := Real.exp_pos _
   field_simp
 
 lemma eventually_nat_le_two_stageA_log_activation (Q : Polynomial ℂ) (n : ℕ) :
     ∀ᶠ q : ℕ in atTop,
-      (q : ℝ) ≤ 2 * stageA Q * Real.log (stageActivation Q n q) := by
+      (q : ℝ) ≤ 2 * stageA Q * Real.log (zq124 Q n q) := by
   let A := stageA Q
-  let B := polynomialBound (polynomialSlope (baseLabyrinthPolynomial n))
-  let δ := stageDelta n
-  have hA : 0 < A := stageA_pos Q
+  let B := zq125 (zq119 (zq67 n))
+  let δ := zq146 n
+  have hA : 0 < A := zq145 Q
   have hdec0 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 (2 * A)⁻¹
     (by positivity : 0 < (2 * A)⁻¹)).comp tendsto_natCast_atTop_atTop
   have hdec0' : Tendsto (fun q : ℕ ↦
@@ -1440,7 +1440,7 @@ lemma eventually_nat_le_two_stageA_log_activation (Q : Polynomial ℂ) (n : ℕ)
     filter_upwards with q
     push_cast
     ring
-  have hc : 0 < B / δ := div_pos (polynomialBound_pos _) (stageDelta_pos n)
+  have hc : 0 < B / δ := div_pos (zq95 _) (zq129 n)
   have hratio : Tendsto (fun q : ℕ ↦
       (B / δ) * (((q + 1 : ℕ) : ℝ) * Real.exp (-((q : ℝ) / (2 * A)))))
       atTop (𝓝 0) := by simpa using hdec.const_mul (B / δ)
@@ -1448,10 +1448,10 @@ lemma eventually_nat_le_two_stageA_log_activation (Q : Polynomial ℂ) (n : ℕ)
       (B / δ) * (((q + 1 : ℕ) : ℝ) * Real.exp (-((q : ℝ) / (2 * A)))) ≤ 1 :=
     hratio.eventually (Iic_mem_nhds (by norm_num))
   filter_upwards [hle] with q hq
-  have hRpos := stageActivation_pos Q n q
-  have hExpR : Real.exp ((q : ℝ) / (2 * A)) ≤ stageActivation Q n q := by
-    have hδ : 0 < δ := stageDelta_pos n
-    have hB : 0 < B := polynomialBound_pos _
+  have hRpos := zq94 Q n q
+  have hExpR : Real.exp ((q : ℝ) / (2 * A)) ≤ zq124 Q n q := by
+    have hδ : 0 < δ := zq129 n
+    have hB : 0 < B := zq95 _
     have hq1 : (0 : ℝ) < (q + 1 : ℕ) := by positivity
     have he : 0 < Real.exp ((q : ℝ) / (2 * A)) := Real.exp_pos _
     have hexpadd : Real.exp ((q : ℝ) / A) =
@@ -1472,7 +1472,7 @@ lemma eventually_nat_le_two_stageA_log_activation (Q : Polynomial ℂ) (n : ℕ)
         _ ≤ 1 * (δ * Real.exp ((q : ℝ) / (2 * A))) :=
           mul_le_mul_of_nonneg_right hq (mul_nonneg hδ.le he.le)
         _ = _ := one_mul _
-    unfold stageActivation exponentialScale
+    unfold zq124 zq118
     dsimp only [A, B, δ] at hexpadd hbase ⊢
     rw [hexpadd]
     apply (le_div_iff₀ (mul_pos hq1 hB)).2
@@ -1484,90 +1484,90 @@ lemma eventually_nat_le_two_stageA_log_activation (Q : Polynomial ℂ) (n : ℕ)
   have := (div_le_iff₀ (by positivity : 0 < 2 * stageA Q)).mp hlog
   simpa [mul_assoc, mul_left_comm, mul_comm] using this
 
-lemma stageActivation_near_bound (Q : Polynomial ℂ) (n q : ℕ) :
-    Real.exp ((q : ℝ) * polynomialBound
-      (polynomialSlope (baseLabyrinthPolynomial n)) * stageActivation Q n q *
-        (exponentialScale (stageA Q) q)⁻¹) - 1 ≤ stageError n := by
-  let B := polynomialBound (polynomialSlope (baseLabyrinthPolynomial n))
-  let T := exponentialScale (stageA Q) q
-  have hB : 0 < B := polynomialBound_pos _
+lemma zq46 (Q : Polynomial ℂ) (n q : ℕ) :
+    Real.exp ((q : ℝ) * zq125
+      (zq119 (zq67 n)) * zq124 Q n q *
+        (zq118 (stageA Q) q)⁻¹) - 1 ≤ zq143 n := by
+  let B := zq125 (zq119 (zq67 n))
+  let T := zq118 (stageA Q) q
+  have hB : 0 < B := zq95 _
   have hT : 0 < T := Real.exp_pos _
   have hq1 : (0 : ℝ) < (q + 1 : ℕ) := by positivity
   have hfrac : (q : ℝ) / (q + 1 : ℕ) ≤ 1 := by
     apply (div_le_one hq1).2
     norm_num
-  have harg : (q : ℝ) * B * stageActivation Q n q * T⁻¹ ≤ stageDelta n := by
-    have hδ := (stageDelta_pos n).le
-    have heq : (q : ℝ) * B * stageActivation Q n q * T⁻¹ =
-        ((q : ℝ) / (q + 1 : ℕ)) * stageDelta n := by
-      unfold stageActivation
+  have harg : (q : ℝ) * B * zq124 Q n q * T⁻¹ ≤ zq146 n := by
+    have hδ := (zq129 n).le
+    have heq : (q : ℝ) * B * zq124 Q n q * T⁻¹ =
+        ((q : ℝ) / (q + 1 : ℕ)) * zq146 n := by
+      unfold zq124
       dsimp only [B, T]
       dsimp only [B, T] at hB hT
       field_simp [hB.ne', hT.ne', hq1.ne']
     rw [heq]
     exact mul_le_of_le_one_left hδ hfrac
   calc
-    _ ≤ Real.exp (stageDelta n) - 1 := sub_le_sub_right (Real.exp_le_exp.mpr harg) 1
-    _ = stageError n := by
-      rw [stageDelta, Real.exp_log (by linarith [stageError_pos n])]
+    _ ≤ Real.exp (zq146 n) - 1 := sub_le_sub_right (Real.exp_le_exp.mpr harg) 1
+    _ = zq143 n := by
+      rw [zq146, Real.exp_log (by linarith [zq128 n])]
       ring
 
 /-- All numerical requirements at one inductive step can be met by a sufficiently large integer
 multiplicity. -/
-lemma exists_stage_exponent (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq88 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (Q : Polynomial ℂ) (n : ℕ) {lastT : ℝ} (_hlastT : 0 ≤ lastT) :
     ∃ q : ℕ, 0 < q ∧
-      Real.exp 1 < exponentialScale (stageA Q) q ∧
-      3 * lastT < exponentialScale (stageA Q) q ∧
-      (∀ r ≥ exponentialScale (stageA Q) q,
-        stageGrowthConstant Q (baseLabyrinthPolynomial n) + 1 ≤ φ r) ∧
-      polynomialBound Q * (3 * exponentialScale (stageA Q) q) ^ Q.natDegree *
+      Real.exp 1 < zq118 (stageA Q) q ∧
+      3 * lastT < zq118 (stageA Q) q ∧
+      (∀ r ≥ zq118 (stageA Q) q,
+        zq97 Q (zq67 n) + 1 ≤ φ r) ∧
+      zq125 Q * (3 * zq118 (stageA Q) q) ^ Q.natDegree *
         (1 / 4 : ℝ) ^ q ≤ 1 / 4 ∧
-      Real.exp ((q : ℝ) * polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * lastT) *
-          (exponentialScale (stageA Q) q)⁻¹) - 1 ≤ stageError n ∧
-      Real.exp 1 < stageActivation Q n q ∧
-      3 * lastT < stageActivation Q n q ∧
-      (∀ r ≥ stageActivation Q n q,
-        2 * stageGrowthConstant Q (baseLabyrinthPolynomial n) + 1 ≤ φ r) ∧
-      (q : ℝ) ≤ 2 * stageA Q * Real.log (stageActivation Q n q) ∧
-      Real.exp ((q : ℝ) * polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * stageActivation Q n q *
-          (exponentialScale (stageA Q) q)⁻¹) - 1 ≤ stageError n := by
-  let C := stageGrowthConstant Q (baseLabyrinthPolynomial n)
+      Real.exp ((q : ℝ) * zq125
+        (zq119 (zq67 n)) * (3 * lastT) *
+          (zq118 (stageA Q) q)⁻¹) - 1 ≤ zq143 n ∧
+      Real.exp 1 < zq124 Q n q ∧
+      3 * lastT < zq124 Q n q ∧
+      (∀ r ≥ zq124 Q n q,
+        2 * zq97 Q (zq67 n) + 1 ≤ φ r) ∧
+      (q : ℝ) ≤ 2 * stageA Q * Real.log (zq124 Q n q) ∧
+      Real.exp ((q : ℝ) * zq125
+        (zq119 (zq67 n)) * zq124 Q n q *
+          (zq118 (stageA Q) q)⁻¹) - 1 ≤ zq143 n := by
+  let C := zq97 Q (zq67 n)
   obtain ⟨R, hR⟩ := eventually_atTop.1
     (hφ.eventually (eventually_ge_atTop (2 * C + 1)))
-  have hactivation := tendsto_stageActivation Q n
+  have zq137 := zq68 Q n
   have hlarge : ∀ᶠ q : ℕ in atTop,
-      Real.exp 1 < stageActivation Q n q ∧
-      3 * lastT < stageActivation Q n q ∧
-      R ≤ stageActivation Q n q := by
+      Real.exp 1 < zq124 Q n q ∧
+      3 * lastT < zq124 Q n q ∧
+      R ≤ zq124 Q n q := by
     filter_upwards
-      [hactivation.eventually (eventually_gt_atTop (Real.exp 1)),
-       hactivation.eventually (eventually_gt_atTop (3 * lastT)),
-       hactivation.eventually (eventually_ge_atTop R)] with q hq1 hq2 hqR
+      [zq137.eventually (eventually_gt_atTop (Real.exp 1)),
+       zq137.eventually (eventually_gt_atTop (3 * lastT)),
+       zq137.eventually (eventually_ge_atTop R)] with q hq1 hq2 hqR
     exact ⟨hq1, hq2, hqR⟩
   have hwall : ∀ᶠ q : ℕ in atTop,
-      polynomialBound Q * (3 * exponentialScale (stageA Q) q) ^ Q.natDegree *
+      zq125 Q * (3 * zq118 (stageA Q) q) ^ Q.natDegree *
         (1 / 4 : ℝ) ^ q ≤ 1 / 4 := by
-    exact (tendsto_stage_wall_bound Q).eventually
+    exact (zq54 Q).eventually
       (show Set.Iic (1 / 4 : ℝ) ∈ 𝓝 0 by exact Iic_mem_nhds (by norm_num))
-  let K : ℝ := polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * lastT)
+  let K : ℝ := zq125 (zq119 (zq67 n)) * (3 * lastT)
   have hscalar : Tendsto
-      (fun q : ℕ ↦ K * ((q : ℝ) * (exponentialScale (stageA Q) q)⁻¹))
+      (fun q : ℕ ↦ K * ((q : ℝ) * (zq118 (stageA Q) q)⁻¹))
       atTop (𝓝 0) := by
-    simpa using (tendsto_nat_mul_inv_exponentialScale (stageA_pos Q)).const_mul K
+    simpa using (zq11 (zq145 Q)).const_mul K
   have hnear0 : Tendsto (fun q : ℕ ↦
-      Real.exp ((q : ℝ) * polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * lastT) *
-          (exponentialScale (stageA Q) q)⁻¹) - 1) atTop (𝓝 0) := by
+      Real.exp ((q : ℝ) * zq125
+        (zq119 (zq67 n)) * (3 * lastT) *
+          (zq118 (stageA Q) q)⁻¹) - 1) atTop (𝓝 0) := by
     have hexp : Tendsto (fun q : ℕ ↦ Real.exp
-        (K * ((q : ℝ) * (exponentialScale (stageA Q) q)⁻¹))) atTop (𝓝 1) := by
+        (K * ((q : ℝ) * (zq118 (stageA Q) q)⁻¹))) atTop (𝓝 1) := by
       have hc := (Real.continuous_exp.tendsto 0).comp hscalar
       rw [Real.exp_zero] at hc
       exact hc.congr' (by filter_upwards with q; rfl)
     have hsub : Tendsto (fun q : ℕ ↦
-        Real.exp (K * ((q : ℝ) * (exponentialScale (stageA Q) q)⁻¹)) - 1)
+        Real.exp (K * ((q : ℝ) * (zq118 (stageA Q) q)⁻¹)) - 1)
         atTop (𝓝 0) := by simpa using hexp.sub_const 1
     apply hsub.congr'
     filter_upwards with q
@@ -1575,20 +1575,20 @@ lemma exists_stage_exponent (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     congr 2
     ring
   have hnear : ∀ᶠ q : ℕ in atTop,
-      Real.exp ((q : ℝ) * polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * lastT) *
-          (exponentialScale (stageA Q) q)⁻¹) - 1 ≤ stageError n :=
-    hnear0.eventually (Iic_mem_nhds (stageError_pos n))
+      Real.exp ((q : ℝ) * zq125
+        (zq119 (zq67 n)) * (3 * lastT) *
+          (zq118 (stageA Q) q)⁻¹) - 1 ≤ zq143 n :=
+    hnear0.eventually (Iic_mem_nhds (zq128 n))
   have hqlog := eventually_nat_le_two_stageA_log_activation Q n
   have hqpos : ∀ᶠ q : ℕ in atTop, 0 < q := eventually_gt_atTop 0
   obtain ⟨q, hq, hqL, hqW, hqN, hqlog'⟩ :=
     (hqpos.and (hlarge.and (hwall.and (hnear.and hqlog)))).exists
-  have hactlt := stageActivation_lt_scale Q n q
+  have hactlt := zq56 Q n q
   refine ⟨q, hq, hqL.1.trans hactlt, hqL.2.1.trans hactlt, ?_, hqW, hqN,
-    hqL.1, hqL.2.1, ?_, hqlog', stageActivation_near_bound Q n q⟩
+    hqL.1, hqL.2.1, ?_, hqlog', zq46 Q n q⟩
   · intro r hr
     have hstrong := hR r (le_trans hqL.2.2 (le_trans hactlt.le hr))
-    have hC : 0 ≤ C := stageGrowthConstant_nonneg _ _
+    have hC : 0 ≤ C := zq44 _ _
     dsimp only [C] at hstrong ⊢
     linarith
   · intro r hr
@@ -1601,77 +1601,77 @@ structure ProductStage where
   C : ℝ
   T_pos : 0 < T
 
-noncomputable def initialProductStage : ProductStage where
+noncomputable def zq99 : ProductStage where
   Q := 1
   T := 1
   q := 0
   C := 0
   T_pos := zero_lt_one
 
-noncomputable def nextProductStage (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+noncomputable def zq116 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) : ProductStage := by
-  let q := Classical.choose (exists_stage_exponent φ hφ prev.Q n prev.T_pos.le)
-  let T := exponentialScale (stageA prev.Q) q
+  let q := Classical.choose (zq88 φ hφ prev.Q n prev.T_pos.le)
+  let T := zq118 (stageA prev.Q) q
   exact
-    { Q := prev.Q * scaledPolynomialFactor (baseLabyrinthPolynomial n) T q
+    { Q := prev.Q * zq74 (zq67 n) T q
       T := T
       q := q
-      C := stageGrowthConstant prev.Q (baseLabyrinthPolynomial n)
+      C := zq97 prev.Q (zq67 n)
       T_pos := Real.exp_pos _ }
 
-lemma nextProductStage_spec (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq84 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) :
-    let next := nextProductStage φ hφ n prev
+    let next := zq116 φ hφ n prev
     0 < next.q ∧
     Real.exp 1 < next.T ∧
     3 * prev.T < next.T ∧
     (∀ r ≥ next.T, next.C + 1 ≤ φ r) ∧
-    polynomialBound prev.Q * (3 * next.T) ^ prev.Q.natDegree *
+    zq125 prev.Q * (3 * next.T) ^ prev.Q.natDegree *
       (1 / 4 : ℝ) ^ next.q ≤ 1 / 4 ∧
-    Real.exp ((next.q : ℝ) * polynomialBound
-      (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * prev.T) * next.T⁻¹) - 1 ≤
-        stageError n := by
-  have h := Classical.choose_spec (exists_stage_exponent φ hφ prev.Q n prev.T_pos.le)
+    Real.exp ((next.q : ℝ) * zq125
+      (zq119 (zq67 n)) * (3 * prev.T) * next.T⁻¹) - 1 ≤
+        zq143 n := by
+  have h := Classical.choose_spec (zq88 φ hφ prev.Q n prev.T_pos.le)
   exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1⟩
 
-lemma nextProductStage_activation_spec (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq22 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) :
-    let next := nextProductStage φ hφ n prev
-    let R := stageActivation prev.Q n next.q
+    let next := zq116 φ hφ n prev
+    let R := zq124 prev.Q n next.q
     Real.exp 1 < R ∧
     3 * prev.T < R ∧
     (∀ r ≥ R, 2 * next.C + 1 ≤ φ r) ∧
     (next.q : ℝ) ≤ 2 * stageA prev.Q * Real.log R ∧
-    Real.exp ((next.q : ℝ) * polynomialBound
-      (polynomialSlope (baseLabyrinthPolynomial n)) * R * next.T⁻¹) - 1 ≤
-        stageError n := by
-  have h := Classical.choose_spec (exists_stage_exponent φ hφ prev.Q n prev.T_pos.le)
+    Real.exp ((next.q : ℝ) * zq125
+      (zq119 (zq67 n)) * R * next.T⁻¹) - 1 ≤
+        zq143 n := by
+  have h := Classical.choose_spec (zq88 φ hφ prev.Q n prev.T_pos.le)
   exact h.2.2.2.2.2.2
 
-lemma nextProductStage_Q (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq109 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) :
-    (nextProductStage φ hφ n prev).Q = prev.Q *
-      scaledPolynomialFactor (baseLabyrinthPolynomial n)
-        (nextProductStage φ hφ n prev).T (nextProductStage φ hφ n prev).q := rfl
+    (zq116 φ hφ n prev).Q = prev.Q *
+      zq74 (zq67 n)
+        (zq116 φ hφ n prev).T (zq116 φ hφ n prev).q := rfl
 
-lemma nextProductStage_factor_close (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq25 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) {z : ℂ} (hz : ‖z‖ ≤ 3 * prev.T) :
-    ‖(scaledPolynomialFactor (baseLabyrinthPolynomial n)
-        (nextProductStage φ hφ n prev).T (nextProductStage φ hφ n prev).q).eval z - 1‖ ≤
-      stageError n := by
-  let next := nextProductStage φ hφ n prev
-  have hspec := nextProductStage_spec φ hφ n prev
+    ‖(zq74 (zq67 n)
+        (zq116 φ hφ n prev).T (zq116 φ hφ n prev).q).eval z - 1‖ ≤
+      zq143 n := by
+  let next := zq116 φ hφ n prev
+  have hspec := zq84 φ hφ n prev
   have hTpos : 0 < next.T := next.T_pos
   have hprev : 0 < prev.T := prev.T_pos
   have hw : ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ 1 := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hTpos]
     rw [← div_eq_inv_mul]
     exact (div_le_one hTpos).2 (hz.trans (hspec.2.2.1.le))
-  have hbase := polynomial_eval_sub_zero_le (baseLabyrinthPolynomial n) hw
-  rw [baseLabyrinthPolynomial_zero] at hbase
-  have hpow := norm_pow_sub_one_le_exp
-    (a := (baseLabyrinthPolynomial n).eval (((next.T⁻¹ : ℝ) : ℂ) * z)) next.q
-  rw [scaledPolynomialFactor_eval]
+  have hbase := zq39 (zq67 n) hw
+  rw [zq30] at hbase
+  have hpow := zq66
+    (a := (zq67 n).eval (((next.T⁻¹ : ℝ) : ℂ) * z)) next.q
+  rw [zq40]
   refine hpow.trans (le_trans (sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1) hspec.2.2.2.2.2)
   have hnormz : ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ 3 * prev.T * next.T⁻¹ := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hTpos]
@@ -1681,21 +1681,21 @@ lemma nextProductStage_factor_close (φ : ℝ → ℝ) (hφ : Tendsto φ atTop a
       _ = 3 * prev.T * next.T⁻¹ := by ring
   have hq0 : 0 ≤ (next.q : ℝ) := by positivity
   change (next.q : ℝ) *
-      ‖(baseLabyrinthPolynomial n).eval (((next.T⁻¹ : ℝ) : ℂ) * z) - 1‖ ≤
-    (next.q : ℝ) * polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) *
+      ‖(zq67 n).eval (((next.T⁻¹ : ℝ) : ℂ) * z) - 1‖ ≤
+    (next.q : ℝ) * zq125 (zq119 (zq67 n)) *
       (3 * prev.T) * next.T⁻¹
   calc
-    _ ≤ (next.q : ℝ) * (polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * (3 * prev.T * next.T⁻¹)) :=
+    _ ≤ (next.q : ℝ) * (zq125
+        (zq119 (zq67 n)) * (3 * prev.T * next.T⁻¹)) :=
       mul_le_mul_of_nonneg_left
         (hbase.trans (mul_le_mul_of_nonneg_left hnormz
-          (polynomialBound_pos _).le)) hq0
+          (zq95 _).le)) hq0
     _ = _ := by ring
 
-lemma inv_smul_mem_labyrinthSet {k : ℕ} {T : ℝ} (hT : 0 < T) {z : ℂ}
-    (hz : z ∈ labyrinthSet k T) :
-    (((T⁻¹ : ℝ) : ℂ) * z) ∈ labyrinthSet k 1 := by
-  simp only [labyrinthSet, Set.mem_iUnion] at hz ⊢
+lemma zq53 {k : ℕ} {T : ℝ} (hT : 0 < T) {z : ℂ}
+    (hz : z ∈ zq134 k T) :
+    (((T⁻¹ : ℝ) : ℂ) * z) ∈ zq134 k 1 := by
+  simp only [zq134, Set.mem_iUnion] at hz ⊢
   obtain ⟨i, hi, hgate⟩ := hz
   refine ⟨i, hi, ?_⟩
   constructor
@@ -1703,62 +1703,62 @@ lemma inv_smul_mem_labyrinthSet {k : ℕ} {T : ℝ} (hT : 0 < T) {z : ℂ}
       hgate.1]
     field_simp [hT.ne']
   · simp only [one_mul]
-    change ((-1 : ℝ) ^ i) * ((((T⁻¹ : ℝ) : ℂ) * z).re) ≤ gateRadius k i / 2
+    change ((-1 : ℝ) ^ i) * ((((T⁻¹ : ℝ) : ℂ) * z).re) ≤ zq141 k i / 2
     simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
     have hinv := mul_le_mul_of_nonneg_left hgate.2 (inv_nonneg.mpr hT.le)
     field_simp [hT.ne'] at hinv ⊢
     nlinarith
 
-lemma nextProductStage_wall (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq86 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) (prev : ProductStage) {z : ℂ}
-    (hz : z ∈ labyrinthSet (n + 2) (nextProductStage φ hφ n prev).T) :
-    ‖(nextProductStage φ hφ n prev).Q.eval z‖ ≤ 1 / 4 := by
-  let next := nextProductStage φ hφ n prev
-  have hspec := nextProductStage_spec φ hφ n prev
+    (hz : z ∈ zq134 (n + 2) (zq116 φ hφ n prev).T) :
+    ‖(zq116 φ hφ n prev).Q.eval z‖ ≤ 1 / 4 := by
+  let next := zq116 φ hφ n prev
+  have hspec := zq84 φ hφ n prev
   have hTpos : 0 < next.T := next.T_pos
-  have hnorm := labyrinthSet_norm_bounds hTpos hz
+  have hnorm := zq55 hTpos hz
   have hT1 : 1 < next.T := lt_trans (lt_trans (by norm_num) Real.exp_one_gt_two) hspec.2.1
   have hmax : max 1 ‖z‖ ≤ 3 * next.T := by
     apply max_le
     · nlinarith
     · exact hnorm.2.le
-  have hQ := polynomial_eval_norm_le prev.Q z
+  have hQ := zq73 prev.Q z
   have hQ' : ‖prev.Q.eval z‖ ≤
-      polynomialBound prev.Q * (3 * next.T) ^ prev.Q.natDegree :=
+      zq125 prev.Q * (3 * next.T) ^ prev.Q.natDegree :=
     hQ.trans (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) hmax _) (polynomialBound_pos _).le)
-  have hw := inv_smul_mem_labyrinthSet hTpos hz
-  have hp := baseLabyrinthPolynomial_wall n hw
-  have hfactor : ‖(scaledPolynomialFactor (baseLabyrinthPolynomial n) next.T next.q).eval z‖ ≤
+      (pow_le_pow_left₀ (by positivity) hmax _) (zq95 _).le)
+  have hw := zq53 hTpos hz
+  have hp := zq31 n hw
+  have hfactor : ‖(zq74 (zq67 n) next.T next.q).eval z‖ ≤
       (1 / 4 : ℝ) ^ next.q := by
-    rw [scaledPolynomialFactor_eval, norm_pow]
+    rw [zq40, norm_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) hp.le _
-  rw [nextProductStage_Q, Polynomial.eval_mul, norm_mul]
+  rw [zq109, Polynomial.eval_mul, norm_mul]
   calc
     ‖prev.Q.eval z‖ *
-        ‖(scaledPolynomialFactor (baseLabyrinthPolynomial n) next.T next.q).eval z‖ ≤
-      (polynomialBound prev.Q * (3 * next.T) ^ prev.Q.natDegree) *
-        ‖(scaledPolynomialFactor (baseLabyrinthPolynomial n) next.T next.q).eval z‖ :=
+        ‖(zq74 (zq67 n) next.T next.q).eval z‖ ≤
+      (zq125 prev.Q * (3 * next.T) ^ prev.Q.natDegree) *
+        ‖(zq74 (zq67 n) next.T next.q).eval z‖ :=
       mul_le_mul_of_nonneg_right hQ' (norm_nonneg _)
-    _ ≤ (polynomialBound prev.Q * (3 * next.T) ^ prev.Q.natDegree) *
+    _ ≤ (zq125 prev.Q * (3 * next.T) ^ prev.Q.natDegree) *
         (1 / 4 : ℝ) ^ next.q :=
       mul_le_mul_of_nonneg_left hfactor
-        (mul_nonneg (polynomialBound_pos _).le (pow_nonneg (by positivity) _))
+        (mul_nonneg (zq95 _).le (pow_nonneg (by positivity) _))
     _ ≤ 1 / 4 := hspec.2.2.2.2.1
 
-lemma nextProductStage_growth_from_activation (φ : ℝ → ℝ)
+lemma zq2 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) (n : ℕ) (prev : ProductStage) {r : ℝ}
-    (hr : stageActivation prev.Q n (nextProductStage φ hφ n prev).q ≤ r)
+    (hr : zq124 prev.Q n (zq116 φ hφ n prev).q ≤ r)
     {z : ℂ} (hz : ‖z‖ ≤ r) :
-    ‖(nextProductStage φ hφ n prev).Q.eval z‖ ≤
-      Real.exp (2 * (nextProductStage φ hφ n prev).C * (Real.log r) ^ 2) := by
-  let next := nextProductStage φ hφ n prev
-  let p := baseLabyrinthPolynomial n
+    ‖(zq116 φ hφ n prev).Q.eval z‖ ≤
+      Real.exp (2 * (zq116 φ hφ n prev).C * (Real.log r) ^ 2) := by
+  let next := zq116 φ hφ n prev
+  let p := zq67 n
   let A := stageA prev.Q
   let x := Real.log r
-  let R := stageActivation prev.Q n next.q
-  have hspec := nextProductStage_spec φ hφ n prev
-  have hact := nextProductStage_activation_spec φ hφ n prev
+  let R := zq124 prev.Q n next.q
+  have hspec := zq84 φ hφ n prev
+  have hact := zq22 φ hφ n prev
   have hTpos : 0 < next.T := next.T_pos
   have hT1 : 1 < next.T :=
     lt_trans (lt_trans (by norm_num) Real.exp_one_gt_two) hspec.2.1
@@ -1780,12 +1780,12 @@ lemma nextProductStage_growth_from_activation (φ : ℝ → ℝ)
       _ ≤ 2 * A * x := by
         dsimp only [A]
         exact mul_le_mul_of_nonneg_left hlogRle
-          (mul_nonneg (by norm_num) (stageA_pos prev.Q).le)
+          (mul_nonneg (by norm_num) (zq145 prev.Q).le)
   have hmaxz : max 1 ‖z‖ ≤ r := max_le hr1.le hz
-  have hQ := polynomial_eval_norm_le prev.Q z
-  have hQ' : ‖prev.Q.eval z‖ ≤ polynomialBound prev.Q * r ^ prev.Q.natDegree :=
+  have hQ := zq73 prev.Q z
+  have hQ' : ‖prev.Q.eval z‖ ≤ zq125 prev.Q * r ^ prev.Q.natDegree :=
     hQ.trans (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) hmaxz _) (polynomialBound_pos _).le)
+      (pow_le_pow_left₀ (by positivity) hmaxz _) (zq95 _).le)
   have hinvT : next.T⁻¹ ≤ 1 := (inv_le_one₀ hTpos).2 hT1.le
   have hw : ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ r := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hTpos]
@@ -1794,55 +1794,55 @@ lemma nextProductStage_growth_from_activation (φ : ℝ → ℝ)
         mul_le_mul_of_nonneg_right hinvT (norm_nonneg z)
       _ ≤ r := by simpa using hz
   have hmaxw : max 1 ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ r := max_le hr1.le hw
-  have hp := polynomial_eval_norm_le p (((next.T⁻¹ : ℝ) : ℂ) * z)
+  have hp := zq73 p (((next.T⁻¹ : ℝ) : ℂ) * z)
   have hp' : ‖p.eval (((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤
-      polynomialBound p * r ^ p.natDegree :=
+      zq125 p * r ^ p.natDegree :=
     hp.trans (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) hmaxw _) (polynomialBound_pos _).le)
-  have hfactor : ‖(scaledPolynomialFactor p next.T next.q).eval z‖ ≤
-      (polynomialBound p * r ^ p.natDegree) ^ next.q := by
-    rw [scaledPolynomialFactor_eval, norm_pow]
+      (pow_le_pow_left₀ (by positivity) hmaxw _) (zq95 _).le)
+  have hfactor : ‖(zq74 p next.T next.q).eval z‖ ≤
+      (zq125 p * r ^ p.natDegree) ^ next.q := by
+    rw [zq40, norm_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) hp' _
   have hraw : ‖next.Q.eval z‖ ≤
-      polynomialBound prev.Q * r ^ prev.Q.natDegree *
-        (polynomialBound p * r ^ p.natDegree) ^ next.q := by
-    rw [nextProductStage_Q, Polynomial.eval_mul, norm_mul]
+      zq125 prev.Q * r ^ prev.Q.natDegree *
+        (zq125 p * r ^ p.natDegree) ^ next.q := by
+    rw [zq109, Polynomial.eval_mul, norm_mul]
     exact mul_le_mul hQ' hfactor (norm_nonneg _)
-      (mul_nonneg (polynomialBound_pos _).le (pow_nonneg hrpos.le _))
-  let E : ℝ := Real.log (polynomialBound prev.Q) + (prev.Q.natDegree : ℝ) * x +
-    (next.q : ℝ) * Real.log (polynomialBound p) +
+      (mul_nonneg (zq95 _).le (pow_nonneg hrpos.le _))
+  let E : ℝ := Real.log (zq125 prev.Q) + (prev.Q.natDegree : ℝ) * x +
+    (next.q : ℝ) * Real.log (zq125 p) +
       (next.q : ℝ) * (p.natDegree : ℝ) * x
-  have hUeq : polynomialBound prev.Q * r ^ prev.Q.natDegree *
-        (polynomialBound p * r ^ p.natDegree) ^ next.q = Real.exp E := by
-    have hBQ : polynomialBound prev.Q = Real.exp (Real.log (polynomialBound prev.Q)) :=
-      (Real.exp_log (polynomialBound_pos prev.Q)).symm
-    have hBp : polynomialBound p = Real.exp (Real.log (polynomialBound p)) :=
-      (Real.exp_log (polynomialBound_pos p)).symm
+  have hUeq : zq125 prev.Q * r ^ prev.Q.natDegree *
+        (zq125 p * r ^ p.natDegree) ^ next.q = Real.exp E := by
+    have hBQ : zq125 prev.Q = Real.exp (Real.log (zq125 prev.Q)) :=
+      (Real.exp_log (zq95 prev.Q)).symm
+    have hBp : zq125 p = Real.exp (Real.log (zq125 p)) :=
+      (Real.exp_log (zq95 p)).symm
     have hrE : r = Real.exp x := (Real.exp_log hrpos).symm
     rw [hBQ, hBp, hrE]
     simp only [← Real.exp_nat_mul, ← Real.exp_add]
     congr 1
     simp only [E]
     ring
-  have hlQ : 0 ≤ Real.log (polynomialBound prev.Q) :=
-    Real.log_nonneg (one_le_polynomialBound prev.Q)
-  have hlp : 0 ≤ Real.log (polynomialBound p) :=
-    Real.log_nonneg (one_le_polynomialBound p)
-  have hA : 0 ≤ A := (stageA_pos prev.Q).le
+  have hlQ : 0 ≤ Real.log (zq125 prev.Q) :=
+    Real.log_nonneg (zq82 prev.Q)
+  have hlp : 0 ≤ Real.log (zq125 p) :=
+    Real.log_nonneg (zq82 p)
+  have hA : 0 ≤ A := (zq145 prev.Q).le
   have hD : 0 ≤ (prev.Q.natDegree : ℝ) := by positivity
   have hd : 0 ≤ (p.natDegree : ℝ) := by positivity
   have hx0 : 0 ≤ x := le_trans zero_le_one hx1
   have hxx : x ≤ x ^ 2 := by nlinarith
-  have hterm1 : Real.log (polynomialBound prev.Q) ≤
-      2 * Real.log (polynomialBound prev.Q) * x ^ 2 := by nlinarith
+  have hterm1 : Real.log (zq125 prev.Q) ≤
+      2 * Real.log (zq125 prev.Q) * x ^ 2 := by nlinarith
   have hterm2 : (prev.Q.natDegree : ℝ) * x ≤
       2 * (prev.Q.natDegree : ℝ) * x ^ 2 := by nlinarith
-  have hterm3 : (next.q : ℝ) * Real.log (polynomialBound p) ≤
-      (2 * A * Real.log (polynomialBound p)) * x ^ 2 := by
+  have hterm3 : (next.q : ℝ) * Real.log (zq125 p) ≤
+      (2 * A * Real.log (zq125 p)) * x ^ 2 := by
     calc
-      _ ≤ (2 * A * x) * Real.log (polynomialBound p) :=
+      _ ≤ (2 * A * x) * Real.log (zq125 p) :=
         mul_le_mul_of_nonneg_right hqle hlp
-      _ ≤ (2 * A * Real.log (polynomialBound p)) * x ^ 2 := by
+      _ ≤ (2 * A * Real.log (zq125 p)) * x ^ 2 := by
         have := mul_le_mul_of_nonneg_left hxx (mul_nonneg (by positivity) hlp)
         nlinarith
   have hterm4 : (next.q : ℝ) * (p.natDegree : ℝ) * x ≤
@@ -1850,136 +1850,136 @@ lemma nextProductStage_growth_from_activation (φ : ℝ → ℝ)
     have := mul_le_mul_of_nonneg_right hqle (mul_nonneg hd hx0)
     nlinarith
   have hEle : E ≤ 2 * next.C * x ^ 2 := by
-    have hC : next.C = stageGrowthConstant prev.Q p := rfl
+    have hC : next.C = zq97 prev.Q p := rfl
     calc
-      E ≤ 2 * Real.log (polynomialBound prev.Q) * x ^ 2 +
+      E ≤ 2 * Real.log (zq125 prev.Q) * x ^ 2 +
           2 * (prev.Q.natDegree : ℝ) * x ^ 2 +
-          (2 * A * Real.log (polynomialBound p)) * x ^ 2 +
+          (2 * A * Real.log (zq125 p)) * x ^ 2 +
           (2 * A * (p.natDegree : ℝ)) * x ^ 2 :=
         add_le_add (add_le_add (add_le_add hterm1 hterm2) hterm3) hterm4
       _ = 2 * next.C * x ^ 2 := by
         rw [hC]
-        simp only [stageGrowthConstant]
+        simp only [zq97]
         dsimp only [A]
         ring
   exact hraw.trans (by rw [hUeq]; exact Real.exp_le_exp.mpr hEle)
 
 /-! ## The recursive product -/
 
-noncomputable def constructionStages (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+noncomputable def zq107 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
     ℕ → ProductStage
-  | 0 => initialProductStage
-  | n + 1 => nextProductStage φ hφ n (constructionStages φ hφ n)
+  | 0 => zq99
+  | n + 1 => zq116 φ hφ n (zq107 φ hφ n)
 
-noncomputable def constructionStage (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+noncomputable def zq113 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) : ProductStage :=
-  constructionStages φ hφ (n + 1)
+  zq107 φ hφ (n + 1)
 
-noncomputable def constructionFactor (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+noncomputable def zq106 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) : Polynomial ℂ :=
-  let s := constructionStage φ hφ n
-  scaledPolynomialFactor (baseLabyrinthPolynomial n) s.T s.q
+  let s := zq113 φ hφ n
+  zq74 (zq67 n) s.T s.q
 
-noncomputable def constructionActivation (φ : ℝ → ℝ)
+noncomputable def zq75 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) (n : ℕ) : ℝ :=
-  stageActivation (constructionStages φ hφ n).Q n (constructionStage φ hφ n).q
+  zq124 (zq107 φ hφ n).Q n (zq113 φ hφ n).q
 
 @[simp] lemma constructionStages_zero (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    constructionStages φ hφ 0 = initialProductStage := rfl
+    zq107 φ hφ 0 = zq99 := rfl
 
 @[simp] lemma constructionStages_succ (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    constructionStages φ hφ (n + 1) =
-      nextProductStage φ hφ n (constructionStages φ hφ n) := rfl
+    zq107 φ hφ (n + 1) =
+      zq116 φ hφ n (zq107 φ hφ n) := rfl
 
-lemma constructionStage_eq_next (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq49 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    constructionStage φ hφ n =
-      nextProductStage φ hφ n (constructionStages φ hφ n) := rfl
+    zq113 φ hφ n =
+      zq116 φ hφ n (zq107 φ hφ n) := rfl
 
-lemma constructionStages_Q_eq_prod (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq29 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (N : ℕ) :
-    (constructionStages φ hφ N).Q =
-      ∏ n ∈ Finset.range N, constructionFactor φ hφ n := by
+    (zq107 φ hφ N).Q =
+      ∏ n ∈ Finset.range N, zq106 φ hφ n := by
   induction N with
-  | zero => simp [initialProductStage]
+  | zero => simp [zq99]
   | succ N ih =>
-      rw [constructionStages_succ, nextProductStage_Q, ih]
+      rw [constructionStages_succ, zq109, ih]
       simp only [Finset.prod_range_succ]
       rfl
 
-lemma constructionStage_Q_eq_prod (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq37 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    (constructionStage φ hφ n).Q =
-      ∏ i ∈ Finset.range (n + 1), constructionFactor φ hφ i := by
-  exact constructionStages_Q_eq_prod φ hφ (n + 1)
+    (zq113 φ hφ n).Q =
+      ∏ i ∈ Finset.range (n + 1), zq106 φ hφ i := by
+  exact zq29 φ hφ (n + 1)
 
-lemma constructionStage_spec (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq76 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    let prev := constructionStages φ hφ n
-    let next := constructionStage φ hφ n
+    let prev := zq107 φ hφ n
+    let next := zq113 φ hφ n
     0 < next.q ∧ Real.exp 1 < next.T ∧ 3 * prev.T < next.T ∧
       (∀ r ≥ next.T, next.C + 1 ≤ φ r) ∧
-      polynomialBound prev.Q * (3 * next.T) ^ prev.Q.natDegree *
+      zq125 prev.Q * (3 * next.T) ^ prev.Q.natDegree *
           (1 / 4 : ℝ) ^ next.q ≤ 1 / 4 ∧
       Real.exp ((next.q : ℝ) *
-          polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) *
-          (3 * prev.T) * next.T⁻¹) - 1 ≤ stageError n := by
-  simpa only [constructionStage_eq_next] using
-    nextProductStage_spec φ hφ n (constructionStages φ hφ n)
+          zq125 (zq119 (zq67 n)) *
+          (3 * prev.T) * next.T⁻¹) - 1 ≤ zq143 n := by
+  simpa only [zq49] using
+    zq84 φ hφ n (zq107 φ hφ n)
 
-lemma constructionStage_activation_spec (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq21 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    Real.exp 1 < constructionActivation φ hφ n ∧
-    3 * (constructionStages φ hφ n).T < constructionActivation φ hφ n ∧
-    (∀ r ≥ constructionActivation φ hφ n,
-      2 * (constructionStage φ hφ n).C + 1 ≤ φ r) ∧
-    ((constructionStage φ hφ n).q : ℝ) ≤
-      2 * stageA (constructionStages φ hφ n).Q *
-        Real.log (constructionActivation φ hφ n) ∧
-    Real.exp (((constructionStage φ hφ n).q : ℝ) * polynomialBound
-      (polynomialSlope (baseLabyrinthPolynomial n)) * constructionActivation φ hφ n *
-        (constructionStage φ hφ n).T⁻¹) - 1 ≤ stageError n := by
-  simpa only [constructionStage_eq_next, constructionActivation] using
-    nextProductStage_activation_spec φ hφ n (constructionStages φ hφ n)
+    Real.exp 1 < zq75 φ hφ n ∧
+    3 * (zq107 φ hφ n).T < zq75 φ hφ n ∧
+    (∀ r ≥ zq75 φ hφ n,
+      2 * (zq113 φ hφ n).C + 1 ≤ φ r) ∧
+    ((zq113 φ hφ n).q : ℝ) ≤
+      2 * stageA (zq107 φ hφ n).Q *
+        Real.log (zq75 φ hφ n) ∧
+    Real.exp (((zq113 φ hφ n).q : ℝ) * zq125
+      (zq119 (zq67 n)) * zq75 φ hφ n *
+        (zq113 φ hφ n).T⁻¹) - 1 ≤ zq143 n := by
+  simpa only [zq49, zq75] using
+    zq22 φ hφ n (zq107 φ hφ n)
 
-lemma constructionStage_T_growth (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq45 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    3 * (constructionStages φ hφ n).T < (constructionStage φ hφ n).T :=
-  (constructionStage_spec φ hφ n).2.2.1
+    3 * (zq107 φ hφ n).T < (zq113 φ hφ n).T :=
+  (zq76 φ hφ n).2.2.1
 
-lemma constructionStage_factor_close (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq24 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) {z : ℂ}
-    (hz : ‖z‖ ≤ 3 * (constructionStages φ hφ n).T) :
-    ‖(constructionFactor φ hφ n).eval z - 1‖ ≤ stageError n := by
-  simp only [constructionFactor]
-  rw [constructionStage_eq_next]
-  exact nextProductStage_factor_close φ hφ n (constructionStages φ hφ n) hz
+    (hz : ‖z‖ ≤ 3 * (zq107 φ hφ n).T) :
+    ‖(zq106 φ hφ n).eval z - 1‖ ≤ zq143 n := by
+  simp only [zq106]
+  rw [zq49]
+  exact zq25 φ hφ n (zq107 φ hφ n) hz
 
 lemma constructionStage_factor_close_activation (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) (n : ℕ) {z : ℂ}
-    (hz : ‖z‖ ≤ constructionActivation φ hφ n) :
-    ‖(constructionFactor φ hφ n).eval z - 1‖ ≤ stageError n := by
-  let prev := constructionStages φ hφ n
-  let next := constructionStage φ hφ n
-  let R := constructionActivation φ hφ n
-  have hspec := constructionStage_activation_spec φ hφ n
+    (hz : ‖z‖ ≤ zq75 φ hφ n) :
+    ‖(zq106 φ hφ n).eval z - 1‖ ≤ zq143 n := by
+  let prev := zq107 φ hφ n
+  let next := zq113 φ hφ n
+  let R := zq75 φ hφ n
+  have hspec := zq21 φ hφ n
   have hTpos : 0 < next.T := next.T_pos
   have hRpos : 0 < R := lt_trans (Real.exp_pos 1) hspec.1
   have hRT : R < next.T := by
-    unfold R constructionActivation
-    rw [constructionStage_eq_next]
-    exact stageActivation_lt_scale prev.Q n (nextProductStage φ hφ n prev).q
+    unfold R zq75
+    rw [zq49]
+    exact zq56 prev.Q n (zq116 φ hφ n prev).q
   have hw : ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ 1 := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hTpos]
     rw [← div_eq_inv_mul]
     exact (div_le_one hTpos).2 (hz.trans hRT.le)
-  have hbase := polynomial_eval_sub_zero_le (baseLabyrinthPolynomial n) hw
-  rw [baseLabyrinthPolynomial_zero] at hbase
-  have hpow := norm_pow_sub_one_le_exp
-    (a := (baseLabyrinthPolynomial n).eval (((next.T⁻¹ : ℝ) : ℂ) * z)) next.q
-  simp only [constructionFactor]
-  rw [scaledPolynomialFactor_eval]
+  have hbase := zq39 (zq67 n) hw
+  rw [zq30] at hbase
+  have hpow := zq66
+    (a := (zq67 n).eval (((next.T⁻¹ : ℝ) : ℂ) * z)) next.q
+  simp only [zq106]
+  rw [zq40]
   refine hpow.trans (le_trans (sub_le_sub_right (Real.exp_le_exp.mpr ?_) 1) hspec.2.2.2.2)
   have hnormz : ‖(((next.T⁻¹ : ℝ) : ℂ) * z)‖ ≤ R * next.T⁻¹ := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_of_pos hTpos]
@@ -1989,154 +1989,154 @@ lemma constructionStage_factor_close_activation (φ : ℝ → ℝ)
       _ = R * next.T⁻¹ := mul_comm _ _
   have hq0 : 0 ≤ (next.q : ℝ) := by positivity
   change (next.q : ℝ) *
-      ‖(baseLabyrinthPolynomial n).eval (((next.T⁻¹ : ℝ) : ℂ) * z) - 1‖ ≤
-    (next.q : ℝ) * polynomialBound (polynomialSlope (baseLabyrinthPolynomial n)) *
+      ‖(zq67 n).eval (((next.T⁻¹ : ℝ) : ℂ) * z) - 1‖ ≤
+    (next.q : ℝ) * zq125 (zq119 (zq67 n)) *
       R * next.T⁻¹
   calc
-    _ ≤ (next.q : ℝ) * (polynomialBound
-        (polynomialSlope (baseLabyrinthPolynomial n)) * (R * next.T⁻¹)) :=
+    _ ≤ (next.q : ℝ) * (zq125
+        (zq119 (zq67 n)) * (R * next.T⁻¹)) :=
       mul_le_mul_of_nonneg_left
         (hbase.trans (mul_le_mul_of_nonneg_left hnormz
-          (polynomialBound_pos _).le)) hq0
+          (zq95 _).le)) hq0
     _ = _ := by ring
 
-lemma constructionStage_wall (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq81 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) {z : ℂ}
-    (hz : z ∈ labyrinthSet (n + 2) (constructionStage φ hφ n).T) :
-    ‖(constructionStage φ hφ n).Q.eval z‖ ≤ 1 / 4 := by
-  rw [constructionStage_eq_next] at hz ⊢
-  exact nextProductStage_wall φ hφ n (constructionStages φ hφ n) hz
+    (hz : z ∈ zq134 (n + 2) (zq113 φ hφ n).T) :
+    ‖(zq113 φ hφ n).Q.eval z‖ ≤ 1 / 4 := by
+  rw [zq49] at hz ⊢
+  exact zq86 φ hφ n (zq107 φ hφ n) hz
 
-lemma constructionStage_growth_from_activation (φ : ℝ → ℝ)
+lemma zq1 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) (n : ℕ) {r : ℝ}
-    (hr : constructionActivation φ hφ n ≤ r) {z : ℂ} (hz : ‖z‖ ≤ r) :
-    ‖(constructionStage φ hφ n).Q.eval z‖ ≤
-      Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2) := by
-  rw [constructionStage_eq_next] at ⊢
-  exact nextProductStage_growth_from_activation φ hφ n
-    (constructionStages φ hφ n) hr hz
+    (hr : zq75 φ hφ n ≤ r) {z : ℂ} (hz : ‖z‖ ≤ r) :
+    ‖(zq113 φ hφ n).Q.eval z‖ ≤
+      Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2) := by
+  rw [zq49] at ⊢
+  exact zq2 φ hφ n
+    (zq107 φ hφ n) hr hz
 
-lemma constructionActivation_lt_T (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq36 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    constructionActivation φ hφ n < (constructionStage φ hφ n).T := by
-  unfold constructionActivation
-  rw [constructionStage_eq_next]
-  exact stageActivation_lt_scale (constructionStages φ hφ n).Q n
-    (nextProductStage φ hφ n (constructionStages φ hφ n)).q
+    zq75 φ hφ n < (zq113 φ hφ n).T := by
+  unfold zq75
+  rw [zq49]
+  exact zq56 (zq107 φ hφ n).Q n
+    (zq116 φ hφ n (zq107 φ hφ n)).q
 
-lemma constructionActivation_strictMono (φ : ℝ → ℝ)
+lemma zq19 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    StrictMono (constructionActivation φ hφ) := by
+    StrictMono (zq75 φ hφ) := by
   apply strictMono_nat_of_lt_succ
   intro n
-  have hnext := (constructionStage_activation_spec φ hφ (n + 1)).2.1
-  have hltT := constructionActivation_lt_T φ hφ n
-  change constructionActivation φ hφ n < constructionActivation φ hφ (n + 1)
-  have hTpos := (constructionStage φ hφ n).T_pos
-  change 3 * (constructionStage φ hφ n).T < constructionActivation φ hφ (n + 1) at hnext
+  have hnext := (zq21 φ hφ (n + 1)).2.1
+  have hltT := zq36 φ hφ n
+  change zq75 φ hφ n < zq75 φ hφ (n + 1)
+  have hTpos := (zq113 φ hφ n).T_pos
+  change 3 * (zq113 φ hφ n).T < zq75 φ hφ (n + 1) at hnext
   nlinarith
 
 lemma constructionFactor_close_of_activation_le (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) {n m : ℕ} (hnm : n ≤ m) {z : ℂ}
-    (hz : ‖z‖ ≤ constructionActivation φ hφ n) :
-    ‖(constructionFactor φ hφ m).eval z - 1‖ ≤ stageError m := by
+    (hz : ‖z‖ ≤ zq75 φ hφ n) :
+    ‖(zq106 φ hφ m).eval z - 1‖ ≤ zq143 m := by
   apply constructionStage_factor_close_activation φ hφ m
-  exact hz.trans (constructionActivation_strictMono φ hφ |>.monotone hnm)
+  exact hz.trans (zq19 φ hφ |>.monotone hnm)
 
-noncomputable def counterexampleFunction (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+noncomputable def zq79 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
     ℂ → ℂ :=
   fun z ↦ @tprod ℂ ℕ NormedField.toNormedCommRing.toCommRing.toCommMonoid
     PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-    (fun n ↦ (constructionFactor φ hφ n).eval z) (SummationFilter.unconditional ℕ)
+    (fun n ↦ (zq106 φ hφ n).eval z) (SummationFilter.unconditional ℕ)
 
-lemma constructionStages_T_lower (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq41 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    (n + 1 : ℝ) ≤ (constructionStages φ hφ n).T := by
+    (n + 1 : ℝ) ≤ (zq107 φ hφ n).T := by
   induction n with
-  | zero => simp [initialProductStage]
+  | zero => simp [zq99]
   | succ n ih =>
-      have hgrowth := constructionStage_T_growth φ hφ n
+      have hgrowth := zq45 φ hφ n
       rw [Nat.cast_add, Nat.cast_one]
-      change (n : ℝ) + 1 + 1 ≤ (constructionStage φ hφ n).T
+      change (n : ℝ) + 1 + 1 ≤ (zq113 φ hφ n).T
       have hn : (0 : ℝ) ≤ n := by positivity
       nlinarith
 
-lemma constructionActivation_tendsto (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    Tendsto (constructionActivation φ hφ) atTop atTop := by
+lemma zq23 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+    Tendsto (zq75 φ hφ) atTop atTop := by
   rw [tendsto_atTop_atTop]
   intro b
   obtain ⟨N, hN⟩ := eventually_atTop.1
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop b))
   refine ⟨N, fun n hn ↦ ?_⟩
   have hcast := hN n hn
-  have hlarge := (constructionStage_activation_spec φ hφ n).2.1
-  have hstage := constructionStages_T_lower φ hφ n
+  have hlarge := (zq21 φ hφ n).2.1
+  have hstage := zq41 φ hφ n
   nlinarith
 
-lemma constructionStages_T_tendsto (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    Tendsto (fun n ↦ (constructionStages φ hφ n).T) atTop atTop := by
+lemma zq28 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+    Tendsto (fun n ↦ (zq107 φ hφ n).T) atTop atTop := by
   rw [tendsto_atTop_atTop]
   intro b
   obtain ⟨N, hN⟩ := eventually_atTop.1
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop b))
   exact ⟨N, fun n hn ↦
-    (hN n hn).trans (le_trans (by norm_num) (constructionStages_T_lower φ hφ n))⟩
+    (hN n hn).trans (le_trans (by norm_num) (zq41 φ hφ n))⟩
 
-lemma counterexample_hasProdLocallyUniformly (φ : ℝ → ℝ)
+lemma zq8 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
     HasProdLocallyUniformlyOn
-      (fun n z ↦ (constructionFactor φ hφ n).eval z)
-      (counterexampleFunction φ hφ) Set.univ := by
+      (fun n z ↦ (zq106 φ hφ n).eval z)
+      (zq79 φ hφ) Set.univ := by
   apply hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ
   intro K _ hK
   obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
   have hlarge : ∀ᶠ n : ℕ in atTop,
-      R ≤ 3 * (constructionStages φ hφ n).T := by
-    have hthree : Tendsto (fun n ↦ 3 * (constructionStages φ hφ n).T)
+      R ≤ 3 * (zq107 φ hφ n).T := by
+    have hthree : Tendsto (fun n ↦ 3 * (zq107 φ hφ n).T)
         atTop atTop :=
-      Filter.Tendsto.const_mul_atTop (by norm_num) (constructionStages_T_tendsto φ hφ)
+      Filter.Tendsto.const_mul_atTop (by norm_num) (zq28 φ hφ)
     exact hthree.eventually (eventually_ge_atTop R)
   have hclose : ∀ᶠ n : ℕ in atTop, ∀ z ∈ K,
-      ‖(constructionFactor φ hφ n).eval z - 1‖ ≤ stageError n := by
+      ‖(zq106 φ hφ n).eval z - 1‖ ≤ zq143 n := by
     filter_upwards [hlarge] with n hn z hz
-    exact constructionStage_factor_close φ hφ n ((hR z hz).trans hn)
-  have hprod := Summable.hasProdUniformlyOn_nat_one_add hK summable_stageError hclose
-    (fun n ↦ (constructionFactor φ hφ n).differentiable.continuous.continuousOn.sub
+    exact zq24 φ hφ n ((hR z hz).trans hn)
+  have hprod := Summable.hasProdUniformlyOn_nat_one_add hK zq101 hclose
+    (fun n ↦ (zq106 φ hφ n).differentiable.continuous.continuousOn.sub
       continuousOn_const)
   rw [hasProdUniformlyOn_iff_tendstoUniformlyOn] at hprod ⊢
-  unfold counterexampleFunction
+  unfold zq79
   simpa [sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using hprod
 
-lemma counterexample_tendstoLocallyUniformly (φ : ℝ → ℝ)
+lemma zq4 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
     TendstoLocallyUniformlyOn
-      (fun N z ↦ ∏ n ∈ Finset.range N, (constructionFactor φ hφ n).eval z)
-      (counterexampleFunction φ hφ) atTop Set.univ :=
-  (counterexample_hasProdLocallyUniformly φ hφ).tendstoLocallyUniformlyOn_finsetRange
+      (fun N z ↦ ∏ n ∈ Finset.range N, (zq106 φ hφ n).eval z)
+      (zq79 φ hφ) atTop Set.univ :=
+  (zq8 φ hφ).tendstoLocallyUniformlyOn_finsetRange
 
-lemma counterexampleFunction_differentiable (φ : ℝ → ℝ)
+lemma zq9 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    Differentiable ℂ (counterexampleFunction φ hφ) := by
+    Differentiable ℂ (zq79 φ hφ) := by
   rw [← differentiableOn_univ]
-  apply (counterexample_tendstoLocallyUniformly φ hφ).differentiableOn
+  apply (zq4 φ hφ).differentiableOn
   · filter_upwards [] with N
     have heq :
-        (fun z ↦ ∏ n ∈ Finset.range N, (constructionFactor φ hφ n).eval z) =
-          fun z ↦ (constructionStages φ hφ N).Q.eval z := by
+        (fun z ↦ ∏ n ∈ Finset.range N, (zq106 φ hφ n).eval z) =
+          fun z ↦ (zq107 φ hφ N).Q.eval z := by
       funext z
-      rw [constructionStages_Q_eq_prod, Polynomial.eval_prod]
+      rw [zq29, Polynomial.eval_prod]
     rw [heq]
-    exact (constructionStages φ hφ N).Q.differentiableOn
+    exact (zq107 φ hφ N).Q.differentiableOn
   · exact isOpen_univ
 
-lemma constructionFactor_zero (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq72 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) :
-    ∃ z : ℂ, (constructionFactor φ hφ n).eval z = 0 := by
-  let p := baseLabyrinthPolynomial n
+    ∃ z : ℂ, (zq106 φ hφ n).eval z = 0 := by
+  let p := zq67 n
   have hpdeg : 0 < p.degree :=
-    Polynomial.natDegree_pos_iff_degree_pos.mp (baseLabyrinthPolynomial_natDegree_pos n)
+    Polynomial.natDegree_pos_iff_degree_pos.mp (zq10 n)
   obtain ⟨w, hw⟩ := Complex.exists_root hpdeg
-  let s := constructionStage φ hφ n
+  let s := zq113 φ hφ n
   refine ⟨((s.T : ℝ) : ℂ) * w, ?_⟩
   have hTne : s.T ≠ 0 := s.T_pos.ne'
   have harg : (((s.T⁻¹ : ℝ) : ℂ) * (((s.T : ℝ) : ℂ) * w)) = w := by
@@ -2144,114 +2144,114 @@ lemma constructionFactor_zero (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
       (((s.T⁻¹ : ℝ) : ℂ) * (((s.T : ℝ) : ℂ) * w)) =
           ((((s.T⁻¹ * s.T : ℝ) : ℂ)) * w) := by push_cast; ring
       _ = w := by rw [inv_mul_cancel₀ hTne]; simp
-  simp only [constructionFactor, s, scaledPolynomialFactor_eval]
+  simp only [zq106, s, zq40]
   rw [harg, hw.eq_zero, zero_pow]
-  exact (constructionStage_spec φ hφ n).1.ne'
+  exact (zq76 φ hφ n).1.ne'
 
-lemma counterexampleFunction_zero (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    ∃ z : ℂ, counterexampleFunction φ hφ z = 0 := by
-  obtain ⟨z, hz⟩ := constructionFactor_zero φ hφ 0
+lemma zq38 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+    ∃ z : ℂ, zq79 φ hφ z = 0 := by
+  obtain ⟨z, hz⟩ := zq72 φ hφ 0
   refine ⟨z, ?_⟩
-  unfold counterexampleFunction
+  unfold zq79
   exact tprod_of_exists_eq_zero ⟨0, hz⟩
 
 @[simp] lemma counterexampleFunction_zero_value (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    counterexampleFunction φ hφ 0 = 1 := by
-  unfold counterexampleFunction
-  have hfactor : ∀ n : ℕ, (constructionFactor φ hφ n).eval 0 = 1 := by
+    zq79 φ hφ 0 = 1 := by
+  unfold zq79
+  have hfactor : ∀ n : ℕ, (zq106 φ hφ n).eval 0 = 1 := by
     intro n
-    simp [constructionFactor, scaledPolynomialFactor_eval, baseLabyrinthPolynomial_zero]
+    simp [zq106, zq40, zq30]
   simp_rw [hfactor]
   exact tprod_one
 
-lemma counterexampleFunction_nonconstant (φ : ℝ → ℝ)
+lemma zq16 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    ∃ z w : ℂ, counterexampleFunction φ hφ z ≠ counterexampleFunction φ hφ w := by
-  obtain ⟨z, hz⟩ := counterexampleFunction_zero φ hφ
+    ∃ z w : ℂ, zq79 φ hφ z ≠ zq79 φ hφ w := by
+  obtain ⟨z, hz⟩ := zq38 φ hφ
   refine ⟨z, 0, ?_⟩
   rw [hz, counterexampleFunction_zero_value]
   norm_num
 
-lemma counterexampleFunction_range_unbounded (φ : ℝ → ℝ)
+lemma zq6 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    ¬Bornology.IsBounded (Set.range (counterexampleFunction φ hφ)) := by
+    ¬Bornology.IsBounded (Set.range (zq79 φ hφ)) := by
   intro hbounded
-  obtain ⟨z, w, hne⟩ := counterexampleFunction_nonconstant φ hφ
-  exact hne ((counterexampleFunction_differentiable φ hφ).apply_eq_apply_of_bounded
+  obtain ⟨z, w, hne⟩ := zq16 φ hφ
+  exact hne ((zq9 φ hφ).apply_eq_apply_of_bounded
     hbounded z w)
 
-lemma tsum_stageError : ∑' n : ℕ, stageError n = 1 / 4 := by
-  have heq : stageError = fun n : ℕ ↦ (1 / 8 : ℝ) * (1 / 2 : ℝ) ^ n := by
+lemma zq121 : ∑' n : ℕ, zq143 n = 1 / 4 := by
+  have heq : zq143 = fun n : ℕ ↦ (1 / 8 : ℝ) * (1 / 2 : ℝ) ^ n := by
     funext n
-    rw [stageError, pow_add]
+    rw [zq143, pow_add]
     ring
   rw [heq, tsum_mul_left, tsum_geometric_two]
   norm_num
 
-lemma constructionStages_T_mono (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    Monotone (fun n ↦ (constructionStages φ hφ n).T) := by
+lemma zq50 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+    Monotone (fun n ↦ (zq107 φ hφ n).T) := by
   apply monotone_nat_of_le_succ
   intro n
-  have hgrowth := constructionStage_T_growth φ hφ n
-  have hpos := (constructionStages φ hφ n).T_pos
-  change (constructionStages φ hφ n).T ≤ (constructionStage φ hφ n).T
+  have hgrowth := zq45 φ hφ n
+  have hpos := (zq107 φ hφ n).T_pos
+  change (zq107 φ hφ n).T ≤ (zq113 φ hφ n).T
   nlinarith
 
-lemma constructionFactor_close_of_stage_lt (φ : ℝ → ℝ)
+lemma zq12 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) {n m : ℕ} (hnm : n + 1 ≤ m)
-    {z : ℂ} (hz : ‖z‖ ≤ 3 * (constructionStage φ hφ n).T) :
-    ‖(constructionFactor φ hφ m).eval z - 1‖ ≤ stageError m := by
-  apply constructionStage_factor_close φ hφ m
+    {z : ℂ} (hz : ‖z‖ ≤ 3 * (zq113 φ hφ n).T) :
+    ‖(zq106 φ hφ m).eval z - 1‖ ≤ zq143 m := by
+  apply zq24 φ hφ m
   apply hz.trans
   gcongr
-  exact constructionStages_T_mono φ hφ hnm
+  exact zq50 φ hφ hnm
 
-lemma stageError_shift_le (n i : ℕ) : stageError (n + 1 + i) ≤ stageError i := by
-  simp only [stageError]
+lemma zq96 (n i : ℕ) : zq143 (n + 1 + i) ≤ zq143 i := by
+  simp only [zq143]
   exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
 
-lemma counterexampleFunction_wall (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+lemma zq34 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
     (n : ℕ) {z : ℂ}
-    (hz : z ∈ labyrinthSet (n + 2) (constructionStage φ hφ n).T) :
-    ‖counterexampleFunction φ hφ z‖ ≤ 1 := by
-  have hTpos := (constructionStage φ hφ n).T_pos
-  have hznorm := (labyrinthSet_norm_bounds hTpos hz).2
+    (hz : z ∈ zq134 (n + 2) (zq113 φ hφ n).T) :
+    ‖zq79 φ hφ z‖ ≤ 1 := by
+  have hTpos := (zq113 φ hφ n).T_pos
+  have hznorm := (zq55 hTpos hz).2
   have hpartial : ∀ N ≥ n + 1,
-      ‖∏ i ∈ Finset.range N, (constructionFactor φ hφ i).eval z‖ ≤ 1 := by
+      ‖∏ i ∈ Finset.range N, (zq106 φ hφ i).eval z‖ ≤ 1 := by
     intro N hN
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
     rw [Finset.prod_range_add, norm_mul]
     have hfirst :
-        ‖∏ i ∈ Finset.range (n + 1), (constructionFactor φ hφ i).eval z‖ ≤
+        ‖∏ i ∈ Finset.range (n + 1), (zq106 φ hφ i).eval z‖ ≤
           1 / 4 := by
-      rw [← Polynomial.eval_prod, ← constructionStage_Q_eq_prod]
-      exact constructionStage_wall φ hφ n hz
+      rw [← Polynomial.eval_prod, ← zq37]
+      exact zq81 φ hφ n hz
     let d : ℕ → ℂ := fun i ↦
-      (constructionFactor φ hφ (n + 1 + i)).eval z - 1
-    have hd (i : ℕ) : ‖d i‖ ≤ stageError (n + 1 + i) := by
-      exact constructionFactor_close_of_stage_lt φ hφ
+      (zq106 φ hφ (n + 1 + i)).eval z - 1
+    have hd (i : ℕ) : ‖d i‖ ≤ zq143 (n + 1 + i) := by
+      exact zq12 φ hφ
         (n := n) (m := n + 1 + i) (by omega) hznorm.le
     have hsum : ∑ i ∈ Finset.range k, ‖d i‖ ≤ 1 / 4 := by
       calc
-        _ ≤ ∑ i ∈ Finset.range k, stageError (n + 1 + i) :=
+        _ ≤ ∑ i ∈ Finset.range k, zq143 (n + 1 + i) :=
           Finset.sum_le_sum fun i _ ↦ hd i
-        _ ≤ ∑ i ∈ Finset.range k, stageError i :=
-          Finset.sum_le_sum fun i _ ↦ stageError_shift_le n i
-        _ ≤ ∑' i : ℕ, stageError i :=
-          summable_stageError.sum_le_tsum _ fun i _ ↦ (stageError_pos i).le
-        _ = 1 / 4 := tsum_stageError
+        _ ≤ ∑ i ∈ Finset.range k, zq143 i :=
+          Finset.sum_le_sum fun i _ ↦ zq96 n i
+        _ ≤ ∑' i : ℕ, zq143 i :=
+          zq101.sum_le_tsum _ fun i _ ↦ (zq128 i).le
+        _ = 1 / 4 := zq121
     have htailSub := Finset.norm_prod_one_add_sub_one_le (Finset.range k) d
     have hprodEq :
         (∏ i ∈ Finset.range k,
-          (constructionFactor φ hφ (n + 1 + i)).eval z) =
+          (zq106 φ hφ (n + 1 + i)).eval z) =
             ∏ i ∈ Finset.range k, (1 + d i) := by
       apply Finset.prod_congr rfl
       intro i hi
       simp [d, sub_eq_add_neg, add_left_comm, add_comm]
     have htail :
         ‖∏ i ∈ Finset.range k,
-            (constructionFactor φ hφ (n + 1 + i)).eval z‖ ≤ Real.exp (1 / 4) := by
+            (zq106 φ hφ (n + 1 + i)).eval z‖ ≤ Real.exp (1 / 4) := by
       have hnorm :
           ‖∏ i ∈ Finset.range k, (1 + d i)‖ ≤
             ‖(∏ i ∈ Finset.range k, (1 + d i)) - 1‖ + 1 := by
@@ -2271,83 +2271,83 @@ lemma counterexampleFunction_wall (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atT
       exact (Real.exp_lt_exp.mpr (by norm_num : (1 / 4 : ℝ) < 1)).trans
         (Real.exp_one_lt_three.trans (by norm_num))
     nlinarith [mul_le_mul hfirst htail (norm_nonneg _) (by positivity : (0 : ℝ) ≤ 1 / 4)]
-  have hpoint := (counterexample_tendstoLocallyUniformly φ hφ).tendsto_at (Set.mem_univ z)
+  have hpoint := (zq4 φ hφ).tendsto_at (Set.mem_univ z)
   have hnormlim : Tendsto
-      (fun N ↦ ‖∏ i ∈ Finset.range N, (constructionFactor φ hφ i).eval z‖)
-      atTop (𝓝 ‖counterexampleFunction φ hφ z‖) :=
+      (fun N ↦ ‖∏ i ∈ Finset.range N, (zq106 φ hφ i).eval z‖)
+      atTop (𝓝 ‖zq79 φ hφ z‖) :=
     (continuous_norm.tendsto _).comp hpoint
   apply le_of_tendsto hnormlim
   exact eventually_atTop.2 ⟨n + 1, hpartial⟩
 
-lemma exists_activation_interval (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
-    {r : ℝ} (hr : constructionActivation φ hφ 0 ≤ r) :
-    ∃ n : ℕ, constructionActivation φ hφ n ≤ r ∧
-      r < constructionActivation φ hφ (n + 1) := by
-  have hex : ∃ N : ℕ, r < constructionActivation φ hφ N :=
-    (constructionActivation_tendsto φ hφ).eventually (eventually_gt_atTop r) |>.exists
+lemma zq42 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop)
+    {r : ℝ} (hr : zq75 φ hφ 0 ≤ r) :
+    ∃ n : ℕ, zq75 φ hφ n ≤ r ∧
+      r < zq75 φ hφ (n + 1) := by
+  have hex : ∃ N : ℕ, r < zq75 φ hφ N :=
+    (zq23 φ hφ).eventually (eventually_gt_atTop r) |>.exists
   let N := Nat.find hex
-  have hN : r < constructionActivation φ hφ N := Nat.find_spec hex
+  have hN : r < zq75 φ hφ N := Nat.find_spec hex
   have hN0 : N ≠ 0 := by
     intro hzero
-    have : r < constructionActivation φ hφ 0 := by simpa [hzero] using hN
+    have : r < zq75 φ hφ 0 := by simpa [hzero] using hN
     exact (not_lt_of_ge hr) this
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hN0
   refine ⟨n, ?_, ?_⟩
   · exact le_of_not_gt (Nat.find_min hex (by omega))
   · simpa [hn] using hN
 
-lemma counterexampleFunction_pointwise_growth (φ : ℝ → ℝ)
+lemma zq3 (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) {r : ℝ}
-    (hr : constructionActivation φ hφ 0 ≤ r) {z : ℂ} (hz : ‖z‖ ≤ r) :
-    ‖counterexampleFunction φ hφ z‖ ≤
+    (hr : zq75 φ hφ 0 ≤ r) {z : ℂ} (hz : ‖z‖ ≤ r) :
+    ‖zq79 φ hφ z‖ ≤
       Real.exp (φ r * (Real.log r) ^ 2) := by
-  obtain ⟨n, hnR, hrnext⟩ := exists_activation_interval φ hφ hr
-  have hR1 := (constructionStage_activation_spec φ hφ n).1
+  obtain ⟨n, hnR, hrnext⟩ := zq42 φ hφ hr
+  have hR1 := (zq21 φ hφ n).1
   have hr1 : 1 < r :=
     (lt_trans (by norm_num) Real.exp_one_gt_two).trans (hR1.trans_le hnR)
   have hx1 : 1 ≤ Real.log r := by
     rw [← Real.log_exp 1]
     exact (Real.strictMonoOn_log (Real.exp_pos 1) (lt_trans zero_lt_one hr1)
-      ((constructionStage_activation_spec φ hφ n).1.trans_le hnR)).le
-  have hQ := constructionStage_growth_from_activation φ hφ n hnR hz
-  have hphi := (constructionStage_activation_spec φ hφ n).2.2.1 r hnR
+      ((zq21 φ hφ n).1.trans_le hnR)).le
+  have hQ := zq1 φ hφ n hnR hz
+  have hphi := (zq21 φ hφ n).2.2.1 r hnR
   have hpartial : ∀ N ≥ n + 1,
-      ‖∏ i ∈ Finset.range N, (constructionFactor φ hφ i).eval z‖ ≤
+      ‖∏ i ∈ Finset.range N, (zq106 φ hφ i).eval z‖ ≤
         Real.exp (φ r * (Real.log r) ^ 2) := by
     intro N hN
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
     rw [Finset.prod_range_add, norm_mul]
     have hfirst :
-        ‖∏ i ∈ Finset.range (n + 1), (constructionFactor φ hφ i).eval z‖ ≤
-          Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2) := by
-      rw [← Polynomial.eval_prod, ← constructionStage_Q_eq_prod]
+        ‖∏ i ∈ Finset.range (n + 1), (zq106 φ hφ i).eval z‖ ≤
+          Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2) := by
+      rw [← Polynomial.eval_prod, ← zq37]
       exact hQ
     let d : ℕ → ℂ := fun i ↦
-      (constructionFactor φ hφ (n + 1 + i)).eval z - 1
-    have hd (i : ℕ) : ‖d i‖ ≤ stageError (n + 1 + i) := by
+      (zq106 φ hφ (n + 1 + i)).eval z - 1
+    have hd (i : ℕ) : ‖d i‖ ≤ zq143 (n + 1 + i) := by
       apply constructionFactor_close_of_activation_le φ hφ
         (n := n + 1) (m := n + 1 + i) (by omega)
       exact hz.trans hrnext.le
     have hsum : ∑ i ∈ Finset.range k, ‖d i‖ ≤ 1 / 4 := by
       calc
-        _ ≤ ∑ i ∈ Finset.range k, stageError (n + 1 + i) :=
+        _ ≤ ∑ i ∈ Finset.range k, zq143 (n + 1 + i) :=
           Finset.sum_le_sum fun i _ ↦ hd i
-        _ ≤ ∑ i ∈ Finset.range k, stageError i :=
-          Finset.sum_le_sum fun i _ ↦ stageError_shift_le n i
-        _ ≤ ∑' i : ℕ, stageError i :=
-          summable_stageError.sum_le_tsum _ fun i _ ↦ (stageError_pos i).le
-        _ = 1 / 4 := tsum_stageError
+        _ ≤ ∑ i ∈ Finset.range k, zq143 i :=
+          Finset.sum_le_sum fun i _ ↦ zq96 n i
+        _ ≤ ∑' i : ℕ, zq143 i :=
+          zq101.sum_le_tsum _ fun i _ ↦ (zq128 i).le
+        _ = 1 / 4 := zq121
     have htailSub := Finset.norm_prod_one_add_sub_one_le (Finset.range k) d
     have hprodEq :
         (∏ i ∈ Finset.range k,
-          (constructionFactor φ hφ (n + 1 + i)).eval z) =
+          (zq106 φ hφ (n + 1 + i)).eval z) =
             ∏ i ∈ Finset.range k, (1 + d i) := by
       apply Finset.prod_congr rfl
       intro i hi
       simp [d, sub_eq_add_neg, add_left_comm, add_comm]
     have htail :
         ‖∏ i ∈ Finset.range k,
-            (constructionFactor φ hφ (n + 1 + i)).eval z‖ ≤ Real.exp (1 / 4) := by
+            (zq106 φ hφ (n + 1 + i)).eval z‖ ≤ Real.exp (1 / 4) := by
       have hnorm :
           ‖∏ i ∈ Finset.range k, (1 + d i)‖ ≤
             ‖(∏ i ∈ Finset.range k, (1 + d i)) - 1‖ + 1 := by
@@ -2363,41 +2363,41 @@ lemma counterexampleFunction_pointwise_growth (φ : ℝ → ℝ)
         _ = Real.exp (∑ i ∈ Finset.range k, ‖d i‖) := by ring
         _ ≤ Real.exp (1 / 4) := Real.exp_le_exp.mpr hsum
     have hproduct :
-        Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2) *
+        Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2) *
             Real.exp (1 / 4) =
-          Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2 + 1 / 4) := by
+          Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2 + 1 / 4) := by
       rw [← Real.exp_add]
-    have hexponents :
-        2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2 + 1 / 4 ≤
+    have zq142 :
+        2 * (zq113 φ hφ n).C * (Real.log r) ^ 2 + 1 / 4 ≤
           φ r * (Real.log r) ^ 2 := by
       have hx2 : 1 ≤ (Real.log r) ^ 2 := by nlinarith
       nlinarith
     calc
-      _ ≤ Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2) *
+      _ ≤ Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2) *
           Real.exp (1 / 4) :=
         mul_le_mul hfirst htail (norm_nonneg _) (Real.exp_nonneg _)
-      _ = Real.exp (2 * (constructionStage φ hφ n).C * (Real.log r) ^ 2 + 1 / 4) :=
+      _ = Real.exp (2 * (zq113 φ hφ n).C * (Real.log r) ^ 2 + 1 / 4) :=
         hproduct
-      _ ≤ _ := Real.exp_le_exp.mpr hexponents
-  have hpoint := (counterexample_tendstoLocallyUniformly φ hφ).tendsto_at (Set.mem_univ z)
+      _ ≤ _ := Real.exp_le_exp.mpr zq142
+  have hpoint := (zq4 φ hφ).tendsto_at (Set.mem_univ z)
   have hnormlim : Tendsto
-      (fun N ↦ ‖∏ i ∈ Finset.range N, (constructionFactor φ hφ i).eval z‖)
-      atTop (𝓝 ‖counterexampleFunction φ hφ z‖) :=
+      (fun N ↦ ‖∏ i ∈ Finset.range N, (zq106 φ hφ i).eval z‖)
+      atTop (𝓝 ‖zq79 φ hφ z‖) :=
     (continuous_norm.tendsto _).comp hpoint
   apply le_of_tendsto hnormlim
   exact eventually_atTop.2 ⟨n + 1, hpartial⟩
 
-lemma maximumModulus_le_of_forall_sphere {f : ℂ → ℂ} {r B : ℝ}
+lemma zq17 {f : ℂ → ℂ} {r B : ℝ}
     (hr : 0 ≤ r) (hB : ∀ z : ℂ, ‖z‖ = r → ‖f z‖ ≤ B) :
-    maximumModulus f r ≤ B := by
+    zq127 f r ≤ B := by
   let z : {z : ℂ // ‖z‖ = r} := ⟨(r : ℂ), by simp [abs_of_nonneg hr]⟩
   let : Nonempty {z : ℂ // ‖z‖ = r} := ⟨z⟩
-  unfold maximumModulus
+  unfold zq127
   exact ciSup_le fun z ↦ hB z z.property
 
-lemma maximumModulus_nonneg_of_forall_sphere {f : ℂ → ℂ} {r B : ℝ}
+lemma zq7 {f : ℂ → ℂ} {r B : ℝ}
     (hr : 0 ≤ r) (hB : ∀ z : ℂ, ‖z‖ = r → ‖f z‖ ≤ B) :
-    0 ≤ maximumModulus f r := by
+    0 ≤ zq127 f r := by
   let z : {z : ℂ // ‖z‖ = r} :=
     ⟨(r : ℂ), by simp [abs_of_nonneg hr]⟩
   have hbdd : BddAbove (Set.range (fun w : {z : ℂ // ‖z‖ = r} ↦ ‖f w‖)) := by
@@ -2408,36 +2408,36 @@ lemma maximumModulus_nonneg_of_forall_sphere {f : ℂ → ℂ} {r B : ℝ}
 
 lemma counterexampleFunction_maximumModulus_growth (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) {r : ℝ}
-    (hr : constructionActivation φ hφ 0 ≤ r) :
-    Real.log (maximumModulus (counterexampleFunction φ hφ) r) ≤
+    (hr : zq75 φ hφ 0 ≤ r) :
+    Real.log (zq127 (zq79 φ hφ) r) ≤
       φ r * (Real.log r) ^ 2 := by
-  have hR1 := (constructionStage_activation_spec φ hφ 0).1
+  have hR1 := (zq21 φ hφ 0).1
   have hr0 : 0 ≤ r := le_trans (Real.exp_pos 1).le (hR1.le.trans hr)
   have hsphere : ∀ z : ℂ, ‖z‖ = r →
-      ‖counterexampleFunction φ hφ z‖ ≤ Real.exp (φ r * (Real.log r) ^ 2) := by
+      ‖zq79 φ hφ z‖ ≤ Real.exp (φ r * (Real.log r) ^ 2) := by
     intro z hz
-    exact counterexampleFunction_pointwise_growth φ hφ hr hz.le
-  have hM := maximumModulus_le_of_forall_sphere hr0 hsphere
-  have hM0 := maximumModulus_nonneg_of_forall_sphere hr0 hsphere
+    exact zq3 φ hφ hr hz.le
+  have hM := zq17 hr0 hsphere
+  have hM0 := zq7 hr0 hsphere
   have hphi : 0 ≤ φ r := by
-    have hs := (constructionStage_activation_spec φ hφ 0).2.2.1 r hr
-    have hC := stageGrowthConstant_nonneg
-      (constructionStages φ hφ 0).Q (baseLabyrinthPolynomial 0)
-    change 2 * (constructionStage φ hφ 0).C + 1 ≤ φ r at hs
-    have hC' : 0 ≤ (constructionStage φ hφ 0).C := by
-      rw [constructionStage_eq_next]
+    have hs := (zq21 φ hφ 0).2.2.1 r hr
+    have hC := zq44
+      (zq107 φ hφ 0).Q (zq67 0)
+    change 2 * (zq113 φ hφ 0).C + 1 ≤ φ r at hs
+    have hC' : 0 ≤ (zq113 φ hφ 0).C := by
+      rw [zq49]
       exact hC
     linarith
-  by_cases hzero : maximumModulus (counterexampleFunction φ hφ) r = 0
+  by_cases hzero : zq127 (zq79 φ hφ) r = 0
   · rw [hzero, Real.log_zero]
     exact mul_nonneg hphi (sq_nonneg _)
   · exact (Real.log_le_iff_le_exp (lt_of_le_of_ne hM0 (Ne.symm hzero))).2 hM
 
-noncomputable def slowGrowth (φ : ℝ → ℝ) : ℝ → ℝ :=
+noncomputable def zq144 (φ : ℝ → ℝ) : ℝ → ℝ :=
   fun r ↦ min (φ r) r
 
-lemma slowGrowth_tendsto {φ : ℝ → ℝ} (hφ : Tendsto φ atTop atTop) :
-    Tendsto (slowGrowth φ) atTop atTop := by
+lemma zq108 {φ : ℝ → ℝ} (hφ : Tendsto φ atTop atTop) :
+    Tendsto (zq144 φ) atTop atTop := by
   rw [tendsto_atTop_atTop]
   intro b
   obtain ⟨R₁, hR₁⟩ := eventually_atTop.1
@@ -2446,32 +2446,32 @@ lemma slowGrowth_tendsto {φ : ℝ → ℝ} (hφ : Tendsto φ atTop atTop) :
   exact le_min (hR₁ r (le_trans (le_max_left _ _) hr))
     (le_trans (le_max_right _ _) hr)
 
-lemma slowGrowth_le_left (φ : ℝ → ℝ) (r : ℝ) : slowGrowth φ r ≤ φ r := min_le_left _ _
+lemma zq103 (φ : ℝ → ℝ) (r : ℝ) : zq144 φ r ≤ φ r := min_le_left _ _
 
-lemma slowGrowth_le_right (φ : ℝ → ℝ) (r : ℝ) : slowGrowth φ r ≤ r := min_le_right _ _
+lemma zq93 (φ : ℝ → ℝ) (r : ℝ) : zq144 φ r ≤ r := min_le_right _ _
 
 lemma counterexampleFunction_hasGrowth_of_slowGrowth (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    HasGolbergEremenkoGrowth φ
-      (counterexampleFunction (slowGrowth φ) (slowGrowth_tendsto hφ)) := by
-  let ψ := slowGrowth φ
-  let hψ := slowGrowth_tendsto hφ
+    zq62 φ
+      (zq79 (zq144 φ) (zq108 hφ)) := by
+  let ψ := zq144 φ
+  let hψ := zq108 hφ
   refine ⟨1, zero_le_one, ?_⟩
-  filter_upwards [eventually_ge_atTop (constructionActivation ψ hψ 0)] with r hr
+  filter_upwards [eventually_ge_atTop (zq75 ψ hψ 0)] with r hr
   have hg := counterexampleFunction_maximumModulus_growth ψ hψ hr
   have hle : ψ r * (Real.log r) ^ 2 ≤ φ r * (Real.log r) ^ 2 :=
-    mul_le_mul_of_nonneg_right (slowGrowth_le_left φ r) (sq_nonneg _)
+    mul_le_mul_of_nonneg_right (zq103 φ r) (sq_nonneg _)
   simpa only [one_mul] using hg.trans hle
 
 lemma counterexampleFunction_finiteOrder_of_slowGrowth (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    EntireOfFiniteOrder
-      (counterexampleFunction (slowGrowth φ) (slowGrowth_tendsto hφ)) := by
-  let ψ := slowGrowth φ
-  let hψ := slowGrowth_tendsto hφ
-  let a := constructionActivation ψ hψ 0
-  let f := counterexampleFunction ψ hψ
-  refine ⟨counterexampleFunction_differentiable ψ hψ,
+    zq102
+      (zq79 (zq144 φ) (zq108 hφ)) := by
+  let ψ := zq144 φ
+  let hψ := zq108 hφ
+  let a := zq75 ψ hψ 0
+  let f := zq79 ψ hψ
+  refine ⟨zq9 ψ hψ,
     Real.exp (a ^ 3), (Real.exp_pos _).le, 3, by norm_num, ?_⟩
   intro z
   let r := max a ‖z‖
@@ -2479,17 +2479,17 @@ lemma counterexampleFunction_finiteOrder_of_slowGrowth (φ : ℝ → ℝ)
   have hzr : ‖z‖ ≤ r := le_max_right _ _
   have ha1 : 1 < a :=
     (lt_trans (by norm_num) Real.exp_one_gt_two).trans
-      (constructionStage_activation_spec ψ hψ 0).1
+      (zq21 ψ hψ 0).1
   have hr1 : 1 < r := ha1.trans_le har
   have hr0 : 0 ≤ r := (lt_trans zero_lt_one hr1).le
   have ha0 : 0 ≤ a := (lt_trans zero_lt_one ha1).le
   have hg : ‖f z‖ ≤ Real.exp (ψ r * (Real.log r) ^ 2) :=
-    counterexampleFunction_pointwise_growth ψ hψ har hzr
+    zq3 ψ hψ har hzr
   have hψ0 : 0 ≤ ψ r := by
-    have hs := (constructionStage_activation_spec ψ hψ 0).2.2.1 r har
-    have hC : 0 ≤ (constructionStage ψ hψ 0).C := by
-      rw [constructionStage_eq_next]
-      exact stageGrowthConstant_nonneg _ _
+    have hs := (zq21 ψ hψ 0).2.2.1 r har
+    have hC : 0 ≤ (zq113 ψ hψ 0).C := by
+      rw [zq49]
+      exact zq44 _ _
     linarith
   have hlog0 : 0 ≤ Real.log r := Real.log_nonneg hr1.le
   have hlogle : Real.log r ≤ r := Real.log_le_self hr0
@@ -2497,7 +2497,7 @@ lemma counterexampleFunction_finiteOrder_of_slowGrowth (φ : ℝ → ℝ)
     pow_le_pow_left₀ hlog0 hlogle 2
   have hexponent : ψ r * (Real.log r) ^ 2 ≤ r ^ 3 := by
     calc
-      _ ≤ r * r ^ 2 := mul_le_mul (slowGrowth_le_right φ r) hsquare
+      _ ≤ r * r ^ 2 := mul_le_mul (zq93 φ r) hsquare
         (sq_nonneg _) hr0
       _ = r ^ 3 := by ring
   have hrpow : r ^ 3 ≤ a ^ 3 + ‖z‖ ^ 3 := by
@@ -2514,29 +2514,29 @@ lemma counterexampleFunction_finiteOrder_of_slowGrowth (φ : ℝ → ℝ)
       rw [Real.exp_add]
       norm_num
 
-lemma constructionStage_T_tendsto (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
-    Tendsto (fun n ↦ (constructionStage φ hφ n).T) atTop atTop := by
-  exact (constructionStages_T_tendsto φ hφ).comp (tendsto_add_atTop_nat 1)
+lemma zq35 (φ : ℝ → ℝ) (hφ : Tendsto φ atTop atTop) :
+    Tendsto (fun n ↦ (zq113 φ hφ n).T) atTop atTop := by
+  exact (zq28 φ hφ).comp (tendsto_add_atTop_nat 1)
 
 lemma counterexampleFunction_hasEscapingBarriers (φ : ℝ → ℝ)
     (hφ : Tendsto φ atTop atTop) :
-    HasEscapingBarriers (counterexampleFunction φ hφ) := by
-  let T : ℕ → ℝ := fun n ↦ (constructionStage φ hφ n).T
-  refine ⟨(fun n ↦ labyrinthSet (n + 2) (T n)),
+    zq92 (zq79 φ hφ) := by
+  let T : ℕ → ℝ := fun n ↦ (zq113 φ hφ n).T
+  refine ⟨(fun n ↦ zq134 (n + 2) (T n)),
     (fun n ↦ 2 * T n), (fun n ↦ 3 * T n),
     (fun n ↦ 2 * (n + 2 - 1 : ℕ) * T n), ?_, ?_, ?_, ?_, ?_⟩
   · intro n
-    exact mul_pos (by norm_num) (constructionStage φ hφ n).T_pos
-  · exact Filter.Tendsto.const_mul_atTop (by norm_num) (constructionStage_T_tendsto φ hφ)
-  · exact Filter.Tendsto.const_mul_atTop (by norm_num) (constructionStage_T_tendsto φ hφ)
+    exact mul_pos (by norm_num) (zq113 φ hφ n).T_pos
+  · exact Filter.Tendsto.const_mul_atTop (by norm_num) (zq35 φ hφ)
+  · exact Filter.Tendsto.const_mul_atTop (by norm_num) (zq35 φ hφ)
   · have hnat : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)) atTop atTop :=
       by simpa [Function.comp_def, Nat.cast_add, Nat.cast_one] using
         tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)
     have hlim := Filter.Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 2 / 3) hnat
     apply hlim.congr'
     filter_upwards with n
-    have hTne : T n ≠ 0 := (constructionStage φ hφ n).T_pos.ne'
-    change (constructionStage φ hφ n).T ≠ 0 at hTne
+    have hTne : T n ≠ 0 := (zq113 φ hφ n).T_pos.ne'
+    change (zq113 φ hφ n).T ≠ 0 at hTne
     simp only [T]
     rw [show n + 2 - 1 = n + 1 by omega]
     push_cast
@@ -2544,16 +2544,16 @@ lemma counterexampleFunction_hasEscapingBarriers (φ : ℝ → ℝ)
   · intro n
     constructor
     · intro z hz
-      exact counterexampleFunction_wall φ hφ n hz
-    · exact labyrinth_isLengthBarrier (n + 2) (constructionStage φ hφ n).T_pos
+      exact zq34 φ hφ n hz
+    · exact zq48 (n + 2) (zq113 φ hφ n).T_pos
 
-lemma lengthInDisc_nonneg (γ : ℝ → ℂ) (r : ℝ) :
+lemma zq100 (γ : ℝ → ℂ) (r : ℝ) :
     0 ≤ lengthInDisc γ r := ENNReal.toReal_nonneg
 
 /-- The purely geometric last step of the counterexample: increasingly expensive bounded-value
 walls rule out every linear-length asymptotic curve. -/
 theorem not_hasLinearLength_of_hasEscapingBarriers {f : ℂ → ℂ}
-    (hf : HasEscapingBarriers f) {γ : ℝ → ℂ} (hγ : IsAsymptoticPath f γ) :
+    (hf : zq92 f) {γ : ℝ → ℂ} (hγ : IsAsymptoticPath f γ) :
     ¬HasLinearLength γ := by
   rintro hlinear
   unfold HasLinearLength at hlinear
@@ -2575,7 +2575,7 @@ theorem not_hasLinearLength_of_hasEscapingBarriers {f : ℂ → ℂ}
     hwall n |>.2 γ hγ.1 hγ.2.1 t₀' (le_max_right _ _) hninside (by
       intro t ht hmem
       exact (not_lt_of_ge (hwall n |>.1 _ hmem)) (ht₀ t ht))
-  rw [Real.norm_of_nonneg (lengthInDisc_nonneg γ (outer n)),
+  rw [Real.norm_of_nonneg (zq100 γ (outer n)),
     Real.norm_of_nonneg (houterpos n).le] at hnO
   have hstrict : c * outer n < cost n :=
     (lt_div_iff₀ (houterpos n)).mp hnlarge
@@ -2591,18 +2591,18 @@ theorem not_erdos_1115 :
       ∃ f : ℂ → ℂ,
         (∃ z w : ℂ, f z ≠ f w) ∧
         ¬Bornology.IsBounded (Set.range f) ∧
-        EntireOfFiniteOrder f ∧
-        HasGolbergEremenkoGrowth φ f ∧
-        HasEscapingBarriers f ∧
+        zq102 f ∧
+        zq62 φ f ∧
+        zq92 f ∧
         ∀ γ : ℝ → ℂ, IsAsymptoticPath f γ → ¬HasLinearLength γ := by
   intro φ hφ
-  let ψ := slowGrowth φ
-  let hψ : Tendsto ψ atTop atTop := slowGrowth_tendsto hφ
-  let f := counterexampleFunction ψ hψ
-  have hbarriers : HasEscapingBarriers f :=
+  let ψ := zq144 φ
+  let hψ : Tendsto ψ atTop atTop := zq108 hφ
+  let f := zq79 ψ hψ
+  have hbarriers : zq92 f :=
     counterexampleFunction_hasEscapingBarriers ψ hψ
-  refine ⟨f, counterexampleFunction_nonconstant ψ hψ,
-    counterexampleFunction_range_unbounded ψ hψ,
+  refine ⟨f, zq16 ψ hψ,
+    zq6 ψ hψ,
     counterexampleFunction_finiteOrder_of_slowGrowth φ hφ,
     counterexampleFunction_hasGrowth_of_slowGrowth φ hφ,
     hbarriers, ?_⟩
@@ -2616,27 +2616,27 @@ namespace OMA1115Bridge
 
 open Filter MeasureTheory
 
-theorem dist_le_of_arc {γ : ℝ → ℂ} (hγ : Erdos1115.IsArcLengthParam γ) {a b : ℝ}
+theorem zq130 {γ : ℝ → ℂ} (hγ : Erdos1115.IsArcLengthParam γ) {a b : ℝ}
     (ha : 0 ≤ a) (hab : a ≤ b) : dist (γ a) (γ b) ≤ b - a := by
   have h1 : edist (γ a) (γ b) ≤ eVariationOn γ (Set.Icc a b) :=
     eVariationOn.edist_le γ ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩
   rw [hγ a b ha hab, edist_dist] at h1
   exact (ENNReal.ofReal_le_ofReal_iff (by linarith)).1 h1
 
-theorem lipschitz_clamp {γ : ℝ → ℂ} (hγ : Erdos1115.IsArcLengthParam γ) :
+theorem zq123 {γ : ℝ → ℂ} (hγ : Erdos1115.IsArcLengthParam γ) :
     LipschitzWith 1 (fun t : ℝ => γ (max t 0)) := by
   apply LipschitzWith.of_dist_le_mul
   intro x y
   simp only [NNReal.coe_one, one_mul, Real.dist_eq]
   rcases le_total (max x 0) (max y 0) with h | h
-  · have := dist_le_of_arc hγ (le_max_right x 0) h
+  · have := zq130 hγ (le_max_right x 0) h
     have h2 : max y 0 - max x 0 ≤ |x - y| := by
       rcases le_total x 0 with hx | hx <;> rcases le_total y 0 with hy | hy <;>
         simp [hx, hy] <;> (try rw [abs_of_nonneg (by linarith)]) <;>
         (try rw [abs_of_nonpos (by linarith)]) <;> (try rw [abs_le]) <;>
         (try constructor) <;> linarith [le_abs_self (x - y), neg_abs_le (x - y)]
     linarith
-  · have := dist_le_of_arc hγ (le_max_right y 0) h
+  · have := zq130 hγ (le_max_right y 0) h
     rw [dist_comm] at this
     have h2 : max x 0 - max y 0 ≤ |x - y| := by
       rcases le_total x 0 with hx | hx <;> rcases le_total y 0 with hy | hy <;>
@@ -2685,7 +2685,7 @@ theorem bridge : type_of% @Erdos1115.erdos_1115 := by
     push Not at hlt
     have := hM (γ' t) (by rw [Metric.mem_closedBall, dist_zero_right]; exact hlt.le)
     linarith
-  have hpath : E1115P.IsAsymptoticPath f γ' := ⟨lipschitz_clamp harc, hγ', hfγ'⟩
+  have hpath : E1115P.IsAsymptoticPath f γ' := ⟨zq123 harc, hγ', hfγ'⟩
   apply hno γ' hpath
   unfold E1115P.HasLinearLength
   rw [Asymptotics.isBigO_iff]

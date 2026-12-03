@@ -4,6 +4,8 @@ import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.OfFn
+import Mathlib.NumberTheory.LucasPrimality
+import Mathlib.Tactic.ReduceModChar
 
 namespace A245211New
 
@@ -28,265 +30,14 @@ def walkOK (q : Nat) (d : Nat → Nat) : Nat → Nat → Nat → Bool
       decide (Nat.Coprime x q) &&
         walkOK q d fuel (j + 1) (nextResidue q (d j) x)
 
-/-- A walk whose final residue must return to its starting residue. -/
-def closedWalk (q : Nat) (d : Nat → Nat) : Nat → Nat → Nat → Nat → Bool
-  | 0, _, x, start => x == start
-  | fuel + 1, j, x, start =>
-      decide (Nat.Coprime x q) &&
-        closedWalk q d fuel (j + 1) (nextResidue q (d j) x) start
-
-/-- A zero coefficient fixes the next residue, so the test can begin there
-without first calculating the seed for the original origin. -/
-def anchorPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  match (List.range r).find? (fun j => decide (coefficient q spec j % q = 0)) with
-  | none => true
-  | some a =>
-      walkOK q (fun j => coefficient q spec (j % r)) r (a + 1)
-        (nextResidue q 0 0)
-
-/-- At a small modulus, trying every starting residue often rejects an
-assignment after just a few transitions. -/
-def closedPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  (List.range q).any fun x => closedWalk q (coefficient q spec) r 0 x x
-
-/-- The inexpensive checks are used only at moduli with measured benefits. -/
-def legacyFastPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  if q = 3 then anchorPrefix r q spec
-  else if q = 5 then closedPrefix r q spec
-  else true
-
-/-- A bounded minimum computed from a short list of candidate positions. -/
-def minChoice (r : Nat) (P : Nat → Bool) (xs : List Nat) : Nat :=
-  xs.foldr (fun j acc => if P j then Nat.min j acc else acc) r
-
-theorem minChoice_le (r : Nat) (P : Nat → Bool) (xs : List Nat) :
-    minChoice r P xs ≤ r := by
-  induction xs with
-  | nil => exact Nat.le_refl _
-  | cons x xs ih =>
-      simp only [minChoice, List.foldr_cons]
-      split
-      · exact Nat.le_trans (Nat.min_le_right _ _) ih
-      · exact ih
-
-theorem minChoice_le_mem (r : Nat) (P : Nat → Bool) (xs : List Nat) :
-    ∀ j ∈ xs, P j = true → minChoice r P xs ≤ j := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-      intro j hj hP
-      simp only [List.mem_cons] at hj
-      change (if P x then Nat.min x (minChoice r P xs) else minChoice r P xs) ≤ j
-      by_cases hx : P x = true
-      · simp only [hx, ite_true]
-        rcases hj with rfl | hj
-        · exact Nat.min_le_left _ _
-        · exact Nat.le_trans (Nat.min_le_right _ _) (ih j hj hP)
-      · simp only [hx, Bool.false_eq_true, ite_false]
-        rcases hj with rfl | hj
-        · exact False.elim (hx hP)
-        · exact ih j hj hP
-
-theorem minChoice_selected (r : Nat) (P : Nat → Bool) (xs : List Nat) :
-    minChoice r P xs = r ∨
-      minChoice r P xs ∈ xs ∧ P (minChoice r P xs) = true := by
-  induction xs with
-  | nil => exact Or.inl rfl
-  | cons x xs ih =>
-      have hstep : minChoice r P (x :: xs) =
-          if P x then Nat.min x (minChoice r P xs) else minChoice r P xs := rfl
-      simp only [hstep]
-      by_cases hx : P x = true
-      · simp only [hx, ite_true]
-        by_cases hle : x ≤ minChoice r P xs
-        · simpa only [Nat.min_eq_left hle] using
-            (Or.inr ⟨List.mem_cons_self, hx⟩ :
-              x = r ∨ x ∈ x :: xs ∧ P x = true)
-        · have hge : minChoice r P xs ≤ x := by omega
-          have he : Nat.min x (minChoice r P xs) = minChoice r P xs :=
-            Nat.min_eq_right hge
-          rw [he]
-          exact ih.imp_right (fun h => ⟨List.mem_cons_of_mem x h.1, h.2⟩)
-      · simp only [hx, ite_false]
-        exact ih.imp_right (fun h => ⟨List.mem_cons_of_mem x h.1, h.2⟩)
-
-theorem coefficient_one_of_absent (q : Nat) (spec : List (Nat × Nat)) (j : Nat)
-    (habs : ∀ tp ∈ spec, tp.2 ≠ j) : coefficient q spec j = 1 := by
-  revert habs
-  induction spec with
-  | nil => intro _; rfl
-  | cons tp spec ih =>
-      intro habs
-      have ht : tp.2 ≠ j := habs tp (by simp)
-      have hs : ∀ u ∈ spec, u.2 ≠ j := by
-        intro u hu
-        exact habs u (by simp [hu])
-      change (if tp.2 = j then (tp.1 % q * coefficient q spec j) % q
-        else coefficient q spec j) = 1
-      simpa only [ht, ite_false] using ih hs
-
-theorem zero_coefficient_mem_positions (q : Nat) (hq : 1 < q)
-    (spec : List (Nat × Nat)) (j : Nat)
-    (hz : coefficient q spec j % q = 0) : j ∈ spec.map Prod.snd := by
-  by_cases hm : j ∈ spec.map Prod.snd
-  · exact hm
-  · have hone : coefficient q spec j = 1 := coefficient_one_of_absent q spec j (by
-      intro tp ht heq
-      apply hm
-      exact List.mem_map.mpr ⟨tp, ht, heq⟩)
-    rw [hone, Nat.mod_eq_of_lt hq] at hz
-    omega
-
-def canonicalAnchor (r q : Nat) (spec : List (Nat × Nat)) : Nat :=
-  minChoice r (fun j => decide (j < r ∧ coefficient q spec j % q = 0))
-    (spec.map Prod.snd)
-
-theorem canonicalAnchor_le (r q : Nat) (spec : List (Nat × Nat)) :
-    canonicalAnchor r q spec ≤ r := minChoice_le _ _ _
-
-theorem canonicalAnchor_valid (r q : Nat) (spec : List (Nat × Nat))
-    (h : canonicalAnchor r q spec < r) :
-    coefficient q spec (canonicalAnchor r q spec) % q = 0 := by
-  rcases minChoice_selected r
-      (fun j => decide (j < r ∧ coefficient q spec j % q = 0))
-      (spec.map Prod.snd) with heq | hmem
-  · change canonicalAnchor r q spec = r at heq
-    omega
-  · exact (of_decide_eq_true hmem.2).2
-
-theorem canonicalAnchor_le_zero (r q : Nat) (hq : 1 < q)
-    (spec : List (Nat × Nat)) (j : Nat) (hj : j < r)
-    (hz : coefficient q spec j % q = 0) : canonicalAnchor r q spec ≤ j := by
-  apply minChoice_le_mem
-  · exact zero_coefficient_mem_positions q hq spec j hz
-  · exact decide_eq_true ⟨hj, hz⟩
-
-/-- The short-list minimum depends only on the coefficient function. -/
-theorem canonicalAnchor_congr (r q : Nat) (hq : 1 < q)
-    (spec spec' : List (Nat × Nat))
-    (hcoef : ∀ j, coefficient q spec j = coefficient q spec' j) :
-    canonicalAnchor r q spec = canonicalAnchor r q spec' := by
-  have hle : canonicalAnchor r q spec ≤ canonicalAnchor r q spec' := by
-    by_cases hlt : canonicalAnchor r q spec' < r
-    · apply canonicalAnchor_le_zero r q hq spec _ hlt
-      rw [hcoef]
-      exact canonicalAnchor_valid r q spec' hlt
-    · have heq : canonicalAnchor r q spec' = r := by
-        have hbound := canonicalAnchor_le r q spec'
-        omega
-      rw [heq]
-      exact canonicalAnchor_le r q spec
-  have hge : canonicalAnchor r q spec' ≤ canonicalAnchor r q spec := by
-    by_cases hlt : canonicalAnchor r q spec < r
-    · apply canonicalAnchor_le_zero r q hq spec' _ hlt
-      rw [← hcoef]
-      exact canonicalAnchor_valid r q spec hlt
-    · have heq : canonicalAnchor r q spec = r := by
-        have hbound := canonicalAnchor_le r q spec
-        omega
-      rw [heq]
-      exact canonicalAnchor_le r q spec'
-  omega
-
-theorem range_find_min (r : Nat) (P : Nat → Bool) (a : Nat)
-    (ha : (List.range r).find? P = some a) :
-    ∀ j < r, P j = true → a ≤ j := by
-  intro j _ hj
-  by_cases h : a ≤ j
-  · exact h
-  · have hnot := (List.find?_range_eq_some.mp ha).2.2 j (by omega)
-    simp [hj] at hnot
-
-/-- The short candidate scan returns precisely the old increasing-range scan. -/
-theorem canonicalAnchor_find (r q : Nat) (hq : 1 < q)
-    (spec : List (Nat × Nat)) :
-    (List.range r).find? (fun j => decide (coefficient q spec j % q = 0)) =
-      if canonicalAnchor r q spec < r then some (canonicalAnchor r q spec) else none := by
-  cases hf : (List.range r).find?
-      (fun j => decide (coefficient q spec j % q = 0)) with
-  | none =>
-      have hnot : ¬ canonicalAnchor r q spec < r := by
-        intro hlt
-        have hz := canonicalAnchor_valid r q spec hlt
-        have hnone := List.find?_eq_none.mp hf
-        exact hnone _ (List.mem_range.mpr hlt) (decide_eq_true hz)
-      simp only [hnot, ite_false]
-  | some a =>
-      have ha : a < r := List.mem_range.mp (List.mem_of_find?_eq_some hf)
-      have hz : coefficient q spec a % q = 0 :=
-        of_decide_eq_true (List.find?_some
-          (p := fun j => decide (coefficient q spec j % q = 0)) hf)
-      have hma := canonicalAnchor_le_zero r q hq spec a ha hz
-      have hm : canonicalAnchor r q spec < r := Nat.lt_of_le_of_lt hma ha
-      have ham : a ≤ canonicalAnchor r q spec :=
-        range_find_min r (fun j => decide (coefficient q spec j % q = 0)) a hf
-          _ hm (decide_eq_true (canonicalAnchor_valid r q spec hm))
-      have heq : canonicalAnchor r q spec = a := Nat.le_antisymm hma ham
-      simp only [heq, ha, ite_true]
-
-def fastAnchorPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  let a := canonicalAnchor r q spec
-  if a < r then
-    walkOK q (fun j => coefficient q spec (j % r)) r (a + 1)
-      (nextResidue q 0 0)
-  else true
-
-/-- Exact equality, not only soundness: the selected anchor is unchanged. -/
-theorem fastAnchorPrefix_eq (r q : Nat) (hq : 1 < q)
-    (spec : List (Nat × Nat)) :
-    fastAnchorPrefix r q spec = anchorPrefix r q spec := by
-  unfold fastAnchorPrefix anchorPrefix
-  rw [canonicalAnchor_find r q hq spec]
-  by_cases h : canonicalAnchor r q spec < r
-  · simp only [h, ite_true]
-  · simp only [h, ite_false]
-
-def fastPrefix (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  if q = 3 then fastAnchorPrefix r q spec
-  else if q = 5 then closedPrefix r q spec
-  else true
-
-/-- The full prefix remains equal to the previous prefix for every modulus. -/
-theorem fastPrefix_eq_legacy (r q : Nat) (spec : List (Nat × Nat)) :
-    fastPrefix r q spec = legacyFastPrefix r q spec := by
-  unfold fastPrefix legacyFastPrefix
-  by_cases hq : q = 3
-  · subst q
-    simp only [ite_true]
-    exact fastAnchorPrefix_eq r 3 (by decide) spec
-  · simp only [hq, ite_false]
-
+/-- Check the forced seed and walk directly; no auxiliary prefix filters. -/
 def positionTest (r q : Nat) (spec : List (Nat × Nat)) : Bool :=
-  fastPrefix r q spec &&
   walkOK q (coefficient q spec) r 0
     (seedStep q (coefficient q spec) r).1
 
 def exactSeed (d : Nat → Nat) : Nat → Nat
   | 0 => 0
   | k + 1 => d k * exactSeed d k + 2 ^ k
-
-/-- Reordering tokens leaves every modular coefficient unchanged. -/
-theorem coefficient_perm (q : Nat) {spec spec' : List (Nat × Nat)}
-    (hperm : List.Perm spec spec') (j : Nat) :
-    coefficient q spec j = coefficient q spec' j := by
-  induction hperm with
-  | nil => rfl
-  | cons tp h ih =>
-      simpa only [coefficient, List.foldr_cons] using
-        congrArg (fun acc : Nat =>
-          if tp.2 = j then (tp.1 % q * acc) % q else acc) ih
-  | swap a b spec =>
-      by_cases ha : a.2 = j <;> by_cases hb : b.2 = j <;>
-        simp [coefficient, ha, hb, Nat.mul_comm, Nat.mul_left_comm]
-  | trans h₁ h₂ ih₁ ih₂ => exact ih₁.trans ih₂
-
-/-- The complete modular test depends only on the multiset of tokens. -/
-theorem positionTest_perm (r q : Nat) {spec spec' : List (Nat × Nat)}
-    (hperm : List.Perm spec spec') :
-    positionTest r q spec = positionTest r q spec' := by
-  have hcoef : coefficient q spec = coefficient q spec' :=
-    funext (coefficient_perm q hperm)
-  simp only [positionTest, fastPrefix_eq_legacy, legacyFastPrefix, anchorPrefix, closedPrefix, hcoef]
 
 end A245211New
 
@@ -740,145 +491,6 @@ theorem walkOK_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
       simp only [hunit, Bool.true_and, hnext]
       exact ih (j + 1) (by omega)
 
-/- The same cyclic recurrence also closes the checked modular walk. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem closedWalk_correct (r q : Nat) (hq : 1 < q) (hodd : Odd q)
-    (p c d : Nat → Nat)
-    (hc : ∀ j < r, c j % q = d j % q)
-    (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
-    (hclose : p r = p 0)
-    (hcop : ∀ j < r, Nat.Coprime (p j) q) :
-    ∀ fuel j, j + fuel = r →
-      closedWalk q c fuel j (p j % q) (p 0 % q) = true := by
-  intro fuel
-  induction fuel with
-  | zero =>
-      intro j hj
-      have hjeq : j = r := by omega
-      subst j
-      simp [closedWalk, hclose]
-  | succ fuel ih =>
-      intro j hj
-      have hlt : j < r := by omega
-      have hunit : decide (Nat.Coprime (p j % q) q) = true := by
-        apply decide_eq_true
-        change Nat.gcd (p j % q) q = 1
-        rw [← Nat.gcd_rec q (p j), Nat.gcd_comm q (p j)]
-        exact hcop j hlt
-      have hnext : nextResidue q (c j) (p j % q) = p (j + 1) % q := by
-        calc
-          nextResidue q (c j) (p j % q) = nextResidue q (d j % q) (p j % q) := by
-            simp only [nextResidue, Nat.add_mod, Nat.mul_mod, Nat.mod_mod]
-            rw [hc j hlt]
-          _ = p (j + 1) % q := nextResidue_correct q _ _ _ hq hodd (hrec j hlt)
-      rw [closedWalk]
-      simp only [hunit, Bool.true_and, hnext]
-      exact ih (j + 1) (by omega)
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem closedPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
-    (spec : List (Nat × Nat)) (p d : Nat → Nat)
-    (hc : ∀ j < r, coefficient q spec j % q = d j % q)
-    (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
-    (hclose : p r = p 0)
-    (hcop : ∀ j < r, Nat.Coprime (p j) q) :
-    closedPrefix r q spec = true := by
-  unfold closedPrefix
-  apply List.any_eq_true.mpr
-  refine ⟨p 0 % q, List.mem_range.mpr (Nat.mod_lt _ (by omega)), ?_⟩
-  exact closedWalk_correct r q hq hodd p _ d hc hrec hclose hcop r 0 (by omega)
-
-/- The original value at the last endpoint agrees with the cyclic extension. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem nat_cycle_value_mod (r : Nat) (_hr : 0 < r) (p : Nat → Nat)
-    (hclose : p r = p 0) (k : Nat) (hk : k ≤ r) :
-    p (k % r) = p k := by
-  by_cases hlt : k < r
-  · rw [Nat.mod_eq_of_lt hlt]
-  · have heq : k = r := by omega
-    subst k
-    simp [hclose]
-
-/- Extending the finite recurrence periodically makes it valid at every
-natural index, including across the original endpoint. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem nat_cycle_mod_recurrence (r : Nat) (hr : 0 < r) (p d : Nat → Nat)
-    (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
-    (hclose : p r = p 0) (j : Nat) :
-    2 * p ((j + 1) % r) + 1 = d (j % r) * p (j % r) := by
-  have hj : j % r < r := Nat.mod_lt j hr
-  have hnext : p ((j + 1) % r) = p (j % r + 1) := by
-    rw [show (j + 1) % r = (j % r + 1) % r by simp [Nat.add_mod]]
-    exact nat_cycle_value_mod r hr p hclose _ (by omega)
-  rw [hnext]
-  exact hrec (j % r) hj
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem anchorPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
-    (spec : List (Nat × Nat)) (p d : Nat → Nat)
-    (hc : ∀ j < r, coefficient q spec j % q = d j % q)
-    (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
-    (hclose : p r = p 0)
-    (hcop : ∀ j < r, Nat.Coprime (p j) q) :
-    anchorPrefix r q spec = true := by
-  unfold anchorPrefix
-  cases hfind : (List.range r).find?
-      (fun j => decide (coefficient q spec j % q = 0)) with
-  | none => rfl
-  | some a =>
-      have ha : a < r := List.mem_range.mp (List.mem_of_find?_eq_some hfind)
-      have hzero : coefficient q spec a % q = 0 :=
-        of_decide_eq_true (List.find?_some
-          (p := fun j => decide (coefficient q spec j % q = 0)) hfind)
-      have hr : 0 < r := by omega
-      have hnext : nextResidue q (coefficient q spec a) (p a % q) =
-          p (a + 1) % q := by
-        calc
-          nextResidue q (coefficient q spec a) (p a % q) =
-              nextResidue q (d a % q) (p a % q) := by
-                simp only [nextResidue, Nat.add_mod, Nat.mul_mod, Nat.mod_mod]
-                rw [hc a ha]
-          _ = p (a + 1) % q := nextResidue_correct q _ _ _ hq hodd (hrec a ha)
-      have hconstant : nextResidue q (coefficient q spec a) (p a % q) =
-          nextResidue q 0 0 := by
-        simp [nextResidue, Nat.add_mod, Nat.mul_mod, hzero]
-      have hanchor : p ((a + 1) % r) % q = nextResidue q 0 0 := by
-        rw [nat_cycle_value_mod r hr p hclose (a + 1) (by omega)]
-        exact hnext.symm.trans hconstant
-      have hw := walkOK_correct (a + 1 + r) q hq hodd
-        (fun j => p (j % r))
-        (fun j => coefficient q spec (j % r))
-        (fun j => d (j % r))
-        (fun j _ => hc (j % r) (Nat.mod_lt j hr))
-        (fun j _ => nat_cycle_mod_recurrence r hr p d hrec hclose j)
-        (fun j _ => hcop (j % r) (Nat.mod_lt j hr))
-        r (a + 1) (by omega)
-      simpa only [hanchor] using hw
-
-/- Every genuine prime cycle passes the inexpensive necessary prefix.
-This uses no product equation; it follows from the cyclic recurrence alone. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem fastPrefix_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
-    (spec : List (Nat × Nat)) (p d : Nat → Nat)
-    (hc : ∀ j < r, coefficient q spec j % q = d j % q)
-    (hrec : ∀ j < r, 2 * p (j + 1) + 1 = d j * p j)
-    (hclose : p r = p 0)
-    (hcop : ∀ j < r, Nat.Coprime (p j) q) :
-    fastPrefix r q spec = true := by
-  rw [fastPrefix_eq_legacy]
-  unfold legacyFastPrefix
-  split
-  · exact anchorPrefix_of_nat_cycle r q hq hodd spec p d hc hrec hclose hcop
-  · split
-    · exact closedPrefix_of_nat_cycle r q hq hodd spec p d hc hrec hclose hcop
-    · rfl
-
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
@@ -890,12 +502,9 @@ theorem positionTest_of_nat_cycle (r q : Nat) (hq : 1 < q) (hodd : Odd q)
     (hcop : ∀ j < r, Nat.Coprime (p j) q) :
     positionTest r q spec = true := by
   unfold positionTest
-  apply Bool.and_eq_true_iff.mpr
-  constructor
-  · exact fastPrefix_of_nat_cycle r q hq hodd spec p d hc hrec hclose hcop
-  · rw [seedStep_correct r q hq _ d hc r le_rfl]
-    rw [exactSeed_closed r p d hrec hclose hprod]
-    exact walkOK_correct r q hq hodd p _ d hc hrec hcop r 0 (by omega)
+  rw [seedStep_correct r q hq _ d hc r le_rfl]
+  rw [exactSeed_closed r p d hrec hclose hprod]
+  exact walkOK_correct r q hq hodd p _ d hc hrec hcop r 0 (by omega)
 
 def cyclicValue {r : Nat} (hr : 0 < r) (f : Fin r → Nat) (j : Nat) : Nat :=
   f ⟨j % r, Nat.mod_lt j hr⟩
@@ -1002,35 +611,6 @@ theorem coefficient_tokenSpec_mod {r : ℕ} (q : ℕ) (hq : 1 < q)
     coefficient q (tokenSpec L pos) i.val % q = tokenMultiplier L pos i % q := by
   rw [coefficient_mod q hq, coefficient_tokenSpec q hq]
 
-/-- A token with residue one can be deleted, regardless of its position. -/
-theorem coefficient_cons_mod_one (q : ℕ) (hq : 1 < q)
-    (tp : ℕ × ℕ) (spec : List (ℕ × ℕ)) (j : ℕ)
-    (htp : tp.1 % q = 1) :
-    coefficient q (tp :: spec) j = coefficient q spec j := by
-  rw [coefficient_cons, htp]
-  simp [coefficient_mod q hq]
-
-/-- A neutral token may also be removed from the middle of a specification. -/
-theorem coefficient_append_mod_one (q : ℕ) (hq : 1 < q)
-    (before after : List (ℕ × ℕ)) (tp : ℕ × ℕ) (j : ℕ)
-    (htp : tp.1 % q = 1) :
-    coefficient q (before ++ tp :: after) j =
-      coefficient q (before ++ after) j := by
-  induction before with
-  | nil => exact coefficient_cons_mod_one q hq tp after j htp
-  | cons head before ih =>
-      simp only [List.cons_append, coefficient_cons, ih]
-
-/-- Reducing each token value before building the specification changes
-neither its positions nor the resulting coefficient. -/
-theorem coefficient_map_mod (q : ℕ) (spec : List (ℕ × ℕ)) (j : ℕ) :
-    coefficient q (spec.map (fun tp => (tp.1 % q, tp.2))) j =
-      coefficient q spec j := by
-  induction spec with
-  | nil => rfl
-  | cons tp spec ih =>
-      simp only [List.map_cons, coefficient_cons, Nat.mod_mod, ih]
-
 /-- All neutral tokens can be filtered out in one step. -/
 theorem coefficient_filter_ne_one (q : ℕ) (hq : 1 < q)
     (spec : List (ℕ × ℕ)) (j : ℕ) :
@@ -1049,19 +629,12 @@ def projectedTokenSpec {r : ℕ} (q : ℕ) (L : List ℕ)
     (pos : Fin L.length → Fin r) : List (ℕ × ℕ) :=
   (tokenSpec L pos).filter fun tp => decide (tp.1 % q ≠ 1)
 
-theorem coefficient_projectedTokenSpec {r : ℕ} (q : ℕ) (hq : 1 < q)
-    (L : List ℕ) (pos : Fin L.length → Fin r) (i : Fin r) :
-    coefficient q (projectedTokenSpec q L pos) i.val =
-      tokenMultiplier L pos i % q := by
-  unfold projectedTokenSpec
-  rw [coefficient_filter_ne_one q hq, coefficient_tokenSpec q hq]
-
 /-- Specifications with the same coefficient function give the same test. -/
 theorem positionTest_congr (r q : ℕ) (spec spec' : List (ℕ × ℕ))
     (h : ∀ j, coefficient q spec j = coefficient q spec' j) :
     positionTest r q spec = positionTest r q spec' := by
   have hfun : coefficient q spec = coefficient q spec' := funext h
-  simp only [positionTest, fastPrefix_eq_legacy, legacyFastPrefix, anchorPrefix, closedPrefix, hfun]
+  simp only [positionTest, hfun]
 
 theorem positionTest_filter_ne_one (r q : ℕ) (hq : 1 < q)
     (spec : List (ℕ × ℕ)) :
@@ -1070,14 +643,6 @@ theorem positionTest_filter_ne_one (r q : ℕ) (hq : 1 < q)
   apply positionTest_congr
   intro j
   exact coefficient_filter_ne_one q hq spec j
-
-theorem positionTest_append_mod_one (r q : ℕ) (hq : 1 < q)
-    (before after : List (ℕ × ℕ)) (tp : ℕ × ℕ) (htp : tp.1 % q = 1) :
-    positionTest r q (before ++ tp :: after) =
-      positionTest r q (before ++ after) := by
-  apply positionTest_congr
-  intro j
-  exact coefficient_append_mod_one q hq before after tp j htp
 
 /-- A real prime-token cycle passes the checker's full specification. -/
 theorem positionTest_of_token_cycle {r : ℕ} (hr : 0 < r)
@@ -1109,43 +674,125 @@ theorem positionTest_of_projected_token_cycle {r : ℕ} (hr : 0 < r)
 end A245211New
 
 /-!
-# Excluding squarefree fixed points with exactly 69 prime factors
+# Finite modular obstructions for 69 prime factors
 
-The general machinery above (cycles of large primes, allocation of prime
-tokens, and the modular position checker) is reused verbatim from the merged
-proof of the 65-factor case, `proofs/OeisA245211.conjecture.R2.H3.R1.H1.lean`.
-Only this final section is new.
+The two occurrences of 3 are distinct tokens. The first is at position zero;
+the other four positions may coincide. Every finite implication is proved by
+Lean's kernel, including the completeness of the three modulo-3 cases.
 
-Here 2^69 + 1 = 3 * 3 * 2796203 * 139 * 168749965921.  Four projections settle
-every allocation of these five tokens.  The first three is rotated to
-position zero.
-
-* Modulo 23 every factor other than the two threes is congruent to one, so
-  only the position of the second three matters; 28 of its 69 positions
-  survive.
-* Modulo 3 the factors 139 and 168749965921 are congruent to one; adding the
-  position of 2796203 leaves two allocations.
-* Modulo 5 the factor 168749965921 is congruent to one; adding the position
-  of 139 again leaves two allocations.
-* Modulo 11 no factor is congruent to one; every position of the last token
-  is rejected.
+Verification status and reproducibility records are documented in count69/README.md.
 -/
 
 namespace A245211New
 
-abbrev factors69 : List Nat := [3, 3, 2796203, 139, 168749965921]
+abbrev test69_3 (a c : Nat) : Bool :=
+  positionTest 69 3 [(3, 0), (3, a), (2796203, c)]
+
+abbrev test69_5 (a b c : Nat) : Bool :=
+  positionTest 69 5 [(3, 0), (3, a), (139, b), (2796203, c)]
+
+abbrev test69 (q a b c d : Nat) : Bool :=
+  positionTest 69 q
+    [(3, 0), (3, a), (139, b), (2796203, c), (168749965921, d)]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
-private theorem count69_rejected :
-    ∀ a : Fin 69, positionTest 69 23 [(3, 0), (3, a.val)] = true →
-    ∀ b : Fin 69, positionTest 69 3 [(3, 0), (3, a.val), (2796203, b.val)] = true →
-    ∀ c : Fin 69,
-      positionTest 69 5 [(3, 0), (3, a.val), (2796203, b.val), (139, c.val)] = true →
-    ∀ d : Fin 69,
-      positionTest 69 11 [(3, 0), (3, a.val), (2796203, b.val), (139, c.val),
-        (168749965921, d.val)] = true → False := by
+private def classify69_3 :
+    ∀ a c : Fin 69, test69_3 a.val c.val = true →
+      (a.val = 0 ∧ c.val = 1) ∨
+      (a.val = 1 ∧ c.val = 2) ∨
+      (a.val = 68 ∧ c.val = 1) := by
   decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private def reject69_5_zero :
+    ∀ b : Fin 69, test69_5 0 b.val 1 = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private def classify69_5_one :
+    ∀ b : Fin 69, test69_5 1 b.val 2 = true → b.val = 4 := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private def classify69_5_last :
+    ∀ b : Fin 69, test69_5 68 b.val 1 = true → b.val = 3 := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private def reject69_one :
+    ∀ d : Fin 69,
+      test69 7 1 4 2 d.val = true →
+      test69 11 1 4 2 d.val = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private def reject69_last :
+    ∀ d : Fin 69,
+      test69 7 68 3 1 d.val = true →
+      test69 11 68 3 1 d.val = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem exclude69 (a b c d : Fin 69)
+    (h3 : test69_3 a.val c.val = true)
+    (h5 : test69_5 a.val b.val c.val = true)
+    (h7 : test69 7 a.val b.val c.val d.val = true)
+    (h11 : test69 11 a.val b.val c.val d.val = true) : False := by
+  rcases classify69_3 a c h3 with ⟨ha, hc⟩ | ⟨ha, hc⟩ | ⟨ha, hc⟩
+  · exact reject69_5_zero b (by simpa only [ha, hc] using h5)
+  · have hb := classify69_5_one b (by simpa only [ha, hc] using h5)
+    exact reject69_one d
+      (by simpa only [ha, hb, hc] using h7)
+      (by simpa only [ha, hb, hc] using h11)
+  · have hb := classify69_5_last b (by simpa only [ha, hc] using h5)
+    exact reject69_last d
+      (by simpa only [ha, hb, hc] using h7)
+      (by simpa only [ha, hb, hc] using h11)
+
+end A245211New
+
+/-!
+# Excluding squarefree fixed points with exactly 69 prime factors
+
+This reuses the existing prime-cycle, token-allocation and modular-checker
+soundness theorems. Modulo 3 and 5 leave two position patterns, hence only
+138 possibilities for the fifth token; modulo 7 and 11 exclude all of them.
+
+Verification status and reproducibility records are documented in count69/README.md.
+-/
+
+namespace A245211New
+
+abbrev factors69 : List Nat := [3, 3, 139, 2796203, 168749965921]
+
+/- A short Lucas certificate avoids trial division of the 38-bit factor.
+Its predecessor is `2^5 * 3 * 5 * 23 * 15285323` and 17 is a witness. -/
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem prime168749965921 : Nat.Prime 168749965921 := by
+  apply lucas_primality 168749965921 (17 : ZMod 168749965921)
+  · reduce_mod_char <;> norm_num
+  · intro q hq hdiv
+    have hsmall : Nat.Prime 15285323 := by norm_num
+    have hfactor : (168749965921 : Nat) - 1 =
+        2 * 2 * 2 * 2 * 2 * 3 * 5 * 23 * 15285323 := by norm_num
+    rw [hfactor] at hdiv
+    have hcases : q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 23 ∨ q = 15285323 := by
+      simpa only [hq.dvd_mul,
+        Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
+        Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 3),
+        Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 5),
+        Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 23),
+        Nat.prime_dvd_prime_iff_eq hq hsmall, or_self, or_assoc] using hdiv
+    rcases hcases with rfl | rfl | rfl | rfl | rfl <;>
+      reduce_mod_char <;> decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
@@ -1153,57 +800,61 @@ theorem no_fixed_count69 {n : Nat} (hs : Squarefree n)
     (hr : n.primeFactors.card = 69) : OeisA245211.a n ≠ n := by
   intro ha
   have hprime : ∀ q ∈ factors69, Nat.Prime q := by
-    norm_num [factors69]
+    simp only [factors69, List.mem_cons, List.not_mem_nil, or_false]
+    rintro q (rfl | rfl | rfl | rfl | rfl)
+    · norm_num
+    · norm_num
+    · norm_num
+    · norm_num
+    · exact prime168749965921
   have hfactor : factors69.prod = 2 ^ 69 + 1 := by
     norm_num [factors69]
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors69 hprime hfactor (0 : Fin 5)
-  have hlarge (q : Nat) (hq : q ≤ 23) (i : Fin 69) : q < p i :=
-    lt_of_le_of_lt hq (lt_trans (by norm_num : (23 : Nat) < 2 ^ (69 - 1)) (hp i).2)
+  have hlarge (i : Fin 69) : 11 < p i := by
+    exact lt_trans (by norm_num : 11 < 2 ^ (69 - 1)) (hp i).2
   have hspec : tokenSpec factors69 pos =
-      [(3, 0), (3, (pos 1).val), (2796203, (pos 2).val), (139, (pos 3).val),
-        (168749965921, (pos 4).val)] := by
-    have hunfold : tokenSpec factors69 pos =
-        [(3, (pos 0).val), (3, (pos 1).val), (2796203, (pos 2).val),
-          (139, (pos 3).val), (168749965921, (pos 4).val)] := rfl
-    rw [hunfold, hzero]
-    rfl
-  have h23 : projectedTokenSpec 23 factors69 pos = [(3, 0), (3, (pos 1).val)] := by
-    change (tokenSpec factors69 pos).filter
-      (fun tp => decide (tp.1 % 23 ≠ 1)) = _
-    rw [hspec]
-    norm_num [List.filter_cons, List.filter_nil]
-  have h3 : projectedTokenSpec 3 factors69 pos =
-      [(3, 0), (3, (pos 1).val), (2796203, (pos 2).val)] := by
-    change (tokenSpec factors69 pos).filter
-      (fun tp => decide (tp.1 % 3 ≠ 1)) = _
-    rw [hspec]
-    norm_num [List.filter_cons, List.filter_nil]
-  have h5 : projectedTokenSpec 5 factors69 pos =
-      [(3, 0), (3, (pos 1).val), (2796203, (pos 2).val), (139, (pos 3).val)] := by
-    change (tokenSpec factors69 pos).filter
-      (fun tp => decide (tp.1 % 5 ≠ 1)) = _
-    rw [hspec]
-    norm_num [List.filter_cons, List.filter_nil]
-  have t23 := positionTest_of_projected_token_cycle (by decide)
-    23 (by decide) (by decide) factors69 pos p hfactor hrec
-      (fun i => (hp i).1) (hlarge 23 le_rfl)
-  have t3 := positionTest_of_projected_token_cycle (by decide)
-    3 (by decide) (by decide) factors69 pos p hfactor hrec
-      (fun i => (hp i).1) (hlarge 3 (by norm_num))
-  have t5 := positionTest_of_projected_token_cycle (by decide)
-    5 (by decide) (by decide) factors69 pos p hfactor hrec
-      (fun i => (hp i).1) (hlarge 5 (by norm_num))
-  have t11 := positionTest_of_token_cycle (by decide)
-    11 (by decide) (by decide) factors69 pos p hfactor hrec
-      (fun i => (hp i).1) (hlarge 11 (by norm_num))
-  rw [h23] at t23
-  rw [h3] at t3
-  rw [h5] at t5
-  rw [hspec] at t11
-  exact count69_rejected (pos 1) t23 (pos 2) t3 (pos 3) t5 (pos 4) t11
+      [(3, 0), (3, (pos 1).val), (139, (pos 2).val),
+        (2796203, (pos 3).val), (168749965921, (pos 4).val)] := by
+    simp [tokenSpec, factors69, List.ofFn_succ, hzero]
+  have hprojected (q : Nat) (hq : 1 < q) (ho : Odd q) (hb : q ≤ 11) :
+      positionTest 69 q (projectedTokenSpec q factors69 pos) = true :=
+    positionTest_of_projected_token_cycle (by decide) q hq ho
+      factors69 pos p hfactor hrec (fun i => (hp i).1)
+      (fun i => lt_of_le_of_lt hb (hlarge i))
+  have hfull (q : Nat) (hq : 1 < q) (ho : Odd q) (hb : q ≤ 11) :
+      positionTest 69 q (tokenSpec factors69 pos) = true :=
+    positionTest_of_token_cycle (by decide) q hq ho
+      factors69 pos p hfactor hrec (fun i => (hp i).1)
+      (fun i => lt_of_le_of_lt hb (hlarge i))
+  apply exclude69 (pos 1) (pos 2) (pos 3) (pos 4)
+  · have hfiltered : projectedTokenSpec 3 factors69 pos =
+        [(3, 0), (3, (pos 1).val), (2796203, (pos 3).val)] := by
+      change (tokenSpec factors69 pos).filter
+        (fun tp => decide (tp.1 % 3 ≠ 1)) = _
+      rw [hspec]
+      norm_num [List.filter_cons, List.filter_nil]
+    have hh := hprojected 3 (by decide) (by decide) (by decide)
+    rw [hfiltered] at hh
+    exact hh
+  · have hfiltered : projectedTokenSpec 5 factors69 pos =
+        [(3, 0), (3, (pos 1).val), (139, (pos 2).val),
+          (2796203, (pos 3).val)] := by
+      change (tokenSpec factors69 pos).filter
+        (fun tp => decide (tp.1 % 5 ≠ 1)) = _
+      rw [hspec]
+      norm_num [List.filter_cons, List.filter_nil]
+    have hh := hprojected 5 (by decide) (by decide) (by decide)
+    rw [hfiltered] at hh
+    exact hh
+  · simpa only [test69, hspec] using
+      hfull 7 (by decide) (by decide) (by decide)
+  · simpa only [test69, hspec] using
+      hfull 11 (by decide) (by decide) (by decide)
 
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
 theorem squarefree_no_fixed_count69 :
     ∀ n : Nat, Squarefree n → n.primeFactors.card = 69 →
       OeisA245211.a n ≠ n := by

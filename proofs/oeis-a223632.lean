@@ -643,19 +643,6 @@ theorem rows_fin :
     simp only [Fin.lt_iff_val_lt_val, hX]
     exact this
 
-theorem colnd_fin :
-    (∀ i1 i2 : Fin n, ∀ j : Fin k, i1 ≤ i2 → x i1 j ≤ x i2 j) ↔ ColND n k X := by
-  constructor
-  · intro h i1 i2 j h12 h2 hj
-    have := h ⟨i1, by omega⟩ ⟨i2, h2⟩ ⟨j, hj⟩ (Fin.mk_le_mk.2 (le_of_lt h12))
-    simp only [Fin.le_iff_val_le_val, hX] at this
-    exact this
-  · intro h i1 i2 j h12
-    simp only [Fin.le_iff_val_le_val, hX]
-    rcases lt_or_eq_of_le h12 with h' | h'
-    · exact h i1 i2 j h' i2.isLt j.isLt
-    · rw [h']
-
 theorem colu_fin :
     (∀ i1 i2 i3 : Fin n, ∀ j : Fin k, i1 < i2 → i2 < i3 → ¬ (x i2 j < x i1 j ∧ x i2 j < x i3 j)) ↔
       Uni 0 n k X := by
@@ -670,34 +657,6 @@ theorem colu_fin :
   · intro h i1 i2 i3 j h12 h23
     simp only [Fin.lt_iff_val_lt_val, hX]
     exact h i1 i2 i3 j j j h12 h23 i3.isLt j.isLt j.isLt j.isLt (by simp) (by simp)
-
-theorem anti_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (i1 : ℕ) + j1 = i2 + j2 →
-      (i2 : ℕ) + j2 = i3 + j3 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni 1 n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show i1 + j1 = i2 + j2; omega)
-      (by show i2 + j2 = i3 + j3; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
-
-theorem diag_fin :
-    (∀ i1 i2 i3 : Fin n, ∀ j1 j2 j3 : Fin k, i1 < i2 → i2 < i3 → (j1 : ℕ) + i2 = j2 + i1 →
-      (j2 : ℕ) + i3 = j3 + i2 → ¬ (x i2 j2 < x i1 j1 ∧ x i2 j2 < x i3 j3)) ↔ Uni (-1) n k X := by
-  constructor
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have := h ⟨i1, by omega⟩ ⟨i2, by omega⟩ ⟨i3, h3⟩ ⟨j1, hj1⟩ ⟨j2, hj2⟩ ⟨j3, hj3⟩
-      (Fin.mk_lt_mk.2 h12) (Fin.mk_lt_mk.2 h23) (by show j1 + i2 = j2 + i1; omega)
-      (by show j2 + i3 = j3 + i2; omega)
-    simp only [Fin.lt_iff_val_lt_val, hX] at this
-    exact this
-  · intro h i1 i2 i3 j1 j2 j3 h12 h23 e1 e2
-    simp only [Fin.lt_iff_val_lt_val, hX]
-    exact h i1 i2 i3 j1 j2 j3 h12 h23 i3.isLt j1.isLt j2.isLt j3.isLt (by omega) (by omega)
 
 end finlemmas
 
@@ -869,28 +828,6 @@ theorem colsU_pb (x : Fin n → Fin k → Fin b) (X : ℕ → ℕ → ℕ)
   · intro h i1 i2 i3 j h12 h23; exact h j i1 i2 i3 h12 h23
   · intro h j i1 i2 i3 h12 h23; exact h i1 i2 i3 j h12 h23
 
-theorem chain_pb (x : Fin n → Fin k → Fin b) :
-    (List.ofFn x).IsChain (fun r s => ∀ j : Fin k, r j ≤ s j) ↔
-      ∀ i1 i2 : Fin n, ∀ j : Fin k, i1 ≤ i2 → x i1 j ≤ x i2 j := by
-  rw [List.isChain_iff_getElem]
-  simp only [List.length_ofFn, List.getElem_ofFn]
-  constructor
-  · intro h i1 i2 j h12
-    obtain ⟨d, hd⟩ : ∃ d, i2.val = i1.val + d := ⟨i2.val - i1.val, by rw [Fin.le_def] at h12; omega⟩
-    induction d generalizing i2 with
-    | zero =>
-      have : i2 = i1 := Fin.ext (by omega)
-      rw [this]
-    | succ d ih =>
-      have hlt : i1.val + d < n := by omega
-      have h1 := ih ⟨i1.val + d, hlt⟩ (by rw [Fin.le_def]; simp) rfl
-      have h2 := h (i1.val + d) (by omega) j
-      have e : (⟨i1.val + d + 1, by omega⟩ : Fin n) = i2 := Fin.ext (by simp; omega)
-      rw [e] at h2
-      exact le_trans h1 h2
-  · intro h i hi j
-    exact h ⟨i, by omega⟩ ⟨i + 1, hi⟩ j (by rw [Fin.le_def]; simp)
-
 end rows
 
 section lines
@@ -906,10 +843,6 @@ def XL (l : List (Fin k → Fin b)) (i j : ℕ) : ℕ :=
 def adiagG (k b : ℕ) : List (Fin k → Fin b) → ℕ → List ℕ
   | [], _ => []
   | r :: l, j => if h : j < k then (r ⟨j, h⟩ : ℕ) :: (if j = 0 then [] else adiagG k b l (j - 1)) else []
-
-def diagG (k b : ℕ) : List (Fin k → Fin b) → ℕ → List ℕ
-  | [], _ => []
-  | r :: l, j => if h : j < k then (r ⟨j, h⟩ : ℕ) :: diagG k b l (j + 1) else []
 
 theorem XL_cons_zero (r : Fin k → Fin b) (l : List (Fin k → Fin b)) (j : ℕ) (h : j < k) :
     XL (r :: l) 0 j = (r ⟨j, h⟩ : ℕ) := by
@@ -956,34 +889,6 @@ theorem adiag_get (l : List (Fin k → Fin b)) :
           congr 1
           omega
     · simp [adiagG, hj] at h
-
-theorem diag_len (l : List (Fin k → Fin b)) :
-    ∀ j, (diagG k b l j).length = if j < k then min (k - j) l.length else 0 := by
-  induction l with
-  | nil => intro j; simp [diagG]
-  | cons r l ih =>
-    intro j
-    by_cases hj : j < k
-    · simp only [diagG, dif_pos hj, List.length_cons, ih (j + 1), if_pos hj]
-      by_cases hj1 : j + 1 < k
-      · rw [if_pos hj1]; omega
-      · rw [if_neg hj1]; omega
-    · simp [diagG, hj]
-
-theorem diag_get (l : List (Fin k → Fin b)) :
-    ∀ j t, t < (diagG k b l j).length → (diagG k b l j).getD t 0 = XL l t (j + t) := by
-  induction l with
-  | nil => intro j t h; simp [diagG] at h
-  | cons r l ih =>
-    intro j t h
-    by_cases hj : j < k
-    · rcases t with _ | t
-      · simp [diagG, hj, XL_cons_zero r l j hj]
-      · simp only [diagG, dif_pos hj, List.length_cons] at h ⊢
-        rw [List.getD_cons_succ, ih (j + 1) t (by omega), XL_cons_succ]
-        congr 1
-        omega
-    · simp [diagG, hj] at h
 
 variable (l : List (Fin k → Fin b)) (X : ℕ → ℕ → ℕ)
   (hX : ∀ i < l.length, ∀ j < k, XL l i j = X i j)
@@ -1037,55 +942,6 @@ theorem anti_pb (e : ℕ) (he : e + 1 = k) :
         hX (i + t3) (by omega) (e - t3) (by omega)]
       exact hU (i + t1) (i + t2) (i + t3) (e - t1) (e - t2) (e - t3) (by omega) (by omega) (by omega)
         (by omega) (by omega) (by omega) (by omega) (by omega)
-
-theorem diag_pb (hk : 0 < k) :
-    ((∀ j < k, UniL (diagG k b l j)) ∧ (∀ i, UniL (diagG k b (l.drop i) 0))) ↔
-      Uni (-1) l.length k X := by
-  simp only [uniL_iff]
-  constructor
-  · rintro ⟨hA, hB⟩ i1 i2 i3 j1 j2 j3 h12 h23 h3 hj1 hj2 hj3 e1 e2
-    have c1 : j1 + i2 = j2 + i1 := by omega
-    have c2 : j2 + i3 = j3 + i2 := by omega
-    by_cases hc : i1 ≤ j1
-    · set j := j1 - i1 with hjdef
-      have hjk : j < k := by omega
-      have hlen := diag_len l j
-      rw [if_pos hjk] at hlen
-      have := hA j hjk i1 i2 i3 h12 h23 (by rw [hlen]; omega)
-      rw [diag_get l j i1 (by rw [hlen]; omega), diag_get l j i2 (by rw [hlen]; omega),
-        diag_get l j i3 (by rw [hlen]; omega)] at this
-      rw [show j + i1 = j1 by omega, show j + i2 = j2 by omega, show j + i3 = j3 by omega,
-        hX i1 (by omega) j1 hj1, hX i2 (by omega) j2 hj2, hX i3 h3 j3 hj3] at this
-      exact this
-    · set i := i1 - j1 with hidef
-      have hlen := diag_len (l.drop i) 0
-      rw [if_pos (by omega), List.length_drop] at hlen
-      have := hB i j1 j2 j3 (by omega) (by omega) (by rw [hlen]; omega)
-      rw [diag_get _ 0 j1 (by rw [hlen]; omega), diag_get _ 0 j2 (by rw [hlen]; omega),
-        diag_get _ 0 j3 (by rw [hlen]; omega), XL_drop, XL_drop, XL_drop] at this
-      rw [show i + j1 = i1 by omega, show i + j2 = i2 by omega, show i + j3 = i3 by omega,
-        show 0 + j1 = j1 by omega, show 0 + j2 = j2 by omega, show 0 + j3 = j3 by omega,
-        hX i1 (by omega) j1 hj1, hX i2 (by omega) j2 hj2, hX i3 h3 j3 hj3] at this
-      exact this
-  · intro hU
-    refine ⟨fun j hj t1 t2 t3 h12 h23 h3 => ?_, fun i t1 t2 t3 h12 h23 h3 => ?_⟩
-    · have hlen := diag_len l j
-      rw [if_pos hj] at hlen
-      rw [hlen] at h3
-      rw [diag_get l j t1 (by rw [hlen]; omega), diag_get l j t2 (by rw [hlen]; omega),
-        diag_get l j t3 (by rw [hlen]; omega), hX t1 (by omega) (j + t1) (by omega),
-        hX t2 (by omega) (j + t2) (by omega), hX t3 (by omega) (j + t3) (by omega)]
-      exact hU t1 t2 t3 (j + t1) (j + t2) (j + t3) h12 h23 (by omega) (by omega) (by omega)
-        (by omega) (by omega) (by omega)
-    · have hlen := diag_len (l.drop i) 0
-      rw [if_pos hk, List.length_drop] at hlen
-      rw [hlen] at h3
-      rw [diag_get _ 0 t1 (by rw [hlen]; omega), diag_get _ 0 t2 (by rw [hlen]; omega),
-        diag_get _ 0 t3 (by rw [hlen]; omega), XL_drop, XL_drop, XL_drop,
-        hX (i + t1) (by omega) (0 + t1) (by omega), hX (i + t2) (by omega) (0 + t2) (by omega),
-        hX (i + t3) (by omega) (0 + t3) (by omega)]
-      exact hU (i + t1) (i + t2) (i + t3) (0 + t1) (0 + t2) (0 + t3) (by omega) (by omega)
-        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
 
 end lines
 

@@ -35,6 +35,8 @@ class H(BaseHTTPRequestHandler):
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
             log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status")})
+            err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
+            if err: return self.send(409, {"error": err})
             return self.send(200, {"ok": True})
         if u.path != "/api/queue": return self.send(404, {"error": "mock: unknown path"})
         a = b.get("action")

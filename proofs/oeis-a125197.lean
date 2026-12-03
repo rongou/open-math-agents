@@ -8,8 +8,6 @@ Disproof: the primes `3 < 7 < 13` with `n = 1` work. The six concatenations
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a125197.main) := by
   intro h
-  have := h 3 7 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    ⟨1, by norm_num, by norm_num [OMA.S_oeis_a125197.cat], by norm_num [OMA.S_oeis_a125197.cat],
-      by norm_num [OMA.S_oeis_a125197.cat], by norm_num [OMA.S_oeis_a125197.cat],
-      by norm_num [OMA.S_oeis_a125197.cat], by norm_num [OMA.S_oeis_a125197.cat]⟩
-  omega
+  have impossible := h 3 7 13 (by decide) (by decide) (by decide) (by decide) (by decide)
+    ⟨1, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  exact (by decide : (3 : ℕ) ≠ 7) impossible.1

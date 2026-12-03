@@ -11,7 +11,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_500133.main := by
     apply IsHomogeneous.sum
     intro i hi
     exact (isHomogeneous_X K i).pow 3
-  have hs (v : V K) (hv : v ≠ 0) : ∃ i, eval v (pderiv i p) ≠ 0 := by
+  let f : SmoothCubic K := ⟨p, hp, by
+    intro v hv _
     have hn : ∃ i, v i ≠ 0 := by
       by_contra! h
       exact hv (funext h)
@@ -20,8 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_500133.main := by
     have hd : pderiv i p = 3 * X i ^ 2 := by
       simp [p, map_sum, pderiv_X, Pi.single_apply, mul_ite, Finset.sum_ite_eq']
     rw [hd]
-    simp [hi]
-  let f : SmoothCubic K := ⟨p, hp, fun v hv _ => hs v hv⟩
+    simp [hi]⟩
   let mk (s : Equiv.Perm (Fin 4)) : CubicArrow f f :=
     ⟨LinearEquiv.funCongrLeft K K s, 1, by
       intro v
@@ -42,8 +42,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_500133.main := by
   let v : V K := fun i => if i = 1 then 1 else 0
   have h := congrFun (hc v) 0
   change v (s (t 0)) = (c : K) * v (t (s 0)) at h
-  have h₁ : s (t 0) = 1 := by decide
-  have h₂ : t (s 0) = 2 := by decide
-  rw [h₁, h₂] at h
-  have hne : (2 : Fin 4) ≠ 1 := by decide
-  simpa [v, hne] using h
+  simpa [v, show s (t 0) = 1 by decide, show t (s 0) ≠ 1 by decide] using h

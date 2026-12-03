@@ -516,16 +516,6 @@ theorem sum_dig (b : ℕ) (hb : 0 < b) (g : (Fin 6 → Fin b) → ℕ) :
 /-- The position of a row of deficits in the tables. -/
 def code (r : Fin 6 → Fin 3) : ℕ := (r 0 : ℕ) + (r 1 : ℕ) * 3 + (r 2 : ℕ) * 9 + (r 3 : ℕ) * 27 + (r 4 : ℕ) * 81 + (r 5 : ℕ) * 243
 
-theorem code_lt (r : Fin 6 → Fin 3) : code r < 3 ^ 6 := by
-  simp only [code]
-  have := (r 0).isLt
-  have := (r 1).isLt
-  have := (r 2).isLt
-  have := (r 3).isLt
-  have := (r 4).isLt
-  have := (r 5).isLt
-  omega
-
 theorem dig_code (r : Fin 6 → Fin 3) : dig 3 (by norm_num) (code r) = r := by
   funext j
   apply Fin.ext
@@ -884,75 +874,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 14 = 12 by omega, show ¬ q + 14 = 13 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Controls: the entry's data a(1..28). -/
-theorem controls : a 1 = 10 ∧ a 2 = 49 ∧ a 3 = 263 ∧ a 4 = 1249 ∧ a 5 = 3568 ∧ a 6 = 3568 ∧
-    a 7 = 47698 ∧ a 8 = 213155 ∧ a 9 = 538444 ∧ a 10 = 1039060 ∧ a 11 = 1719174 ∧ a 12 = 2579462 ∧
-    a 13 = 3619974 ∧ a 14 = 4840710 ∧ a 15 = 6241670 ∧ a 16 = 7822854 ∧ a 17 = 9584262 ∧
-    a 18 = 11525894 ∧ a 19 = 13647750 ∧ a 20 = 15949830 ∧ a 21 = 18432134 ∧ a 22 = 21094662 ∧
-    a 23 = 23937414 ∧ a 24 = 26960390 ∧ a 25 = 30163590 ∧ a 26 = 33547014 ∧ a 27 = 37110662 ∧
-    a 28 = 40854534 := by
-  have v14 : a 14 = 4840710 := by
-    have h : (a 14 : ℤ) = 3 * a 13 - 3 * a 12 + a 11 := a_rec 0
-    rw [v13, v12, v11] at h
-    omega
-  have v15 : a 15 = 6241670 := by
-    have h : (a 15 : ℤ) = 3 * a 14 - 3 * a 13 + a 12 := a_rec 1
-    rw [v14, v13, v12] at h
-    omega
-  have v16 : a 16 = 7822854 := by
-    have h : (a 16 : ℤ) = 3 * a 15 - 3 * a 14 + a 13 := a_rec 2
-    rw [v15, v14, v13] at h
-    omega
-  have v17 : a 17 = 9584262 := by
-    have h : (a 17 : ℤ) = 3 * a 16 - 3 * a 15 + a 14 := a_rec 3
-    rw [v16, v15, v14] at h
-    omega
-  have v18 : a 18 = 11525894 := by
-    have h : (a 18 : ℤ) = 3 * a 17 - 3 * a 16 + a 15 := a_rec 4
-    rw [v17, v16, v15] at h
-    omega
-  have v19 : a 19 = 13647750 := by
-    have h : (a 19 : ℤ) = 3 * a 18 - 3 * a 17 + a 16 := a_rec 5
-    rw [v18, v17, v16] at h
-    omega
-  have v20 : a 20 = 15949830 := by
-    have h : (a 20 : ℤ) = 3 * a 19 - 3 * a 18 + a 17 := a_rec 6
-    rw [v19, v18, v17] at h
-    omega
-  have v21 : a 21 = 18432134 := by
-    have h : (a 21 : ℤ) = 3 * a 20 - 3 * a 19 + a 18 := a_rec 7
-    rw [v20, v19, v18] at h
-    omega
-  have v22 : a 22 = 21094662 := by
-    have h : (a 22 : ℤ) = 3 * a 21 - 3 * a 20 + a 19 := a_rec 8
-    rw [v21, v20, v19] at h
-    omega
-  have v23 : a 23 = 23937414 := by
-    have h : (a 23 : ℤ) = 3 * a 22 - 3 * a 21 + a 20 := a_rec 9
-    rw [v22, v21, v20] at h
-    omega
-  have v24 : a 24 = 26960390 := by
-    have h : (a 24 : ℤ) = 3 * a 23 - 3 * a 22 + a 21 := a_rec 10
-    rw [v23, v22, v21] at h
-    omega
-  have v25 : a 25 = 30163590 := by
-    have h : (a 25 : ℤ) = 3 * a 24 - 3 * a 23 + a 22 := a_rec 11
-    rw [v24, v23, v22] at h
-    omega
-  have v26 : a 26 = 33547014 := by
-    have h : (a 26 : ℤ) = 3 * a 25 - 3 * a 24 + a 23 := a_rec 12
-    rw [v25, v24, v23] at h
-    omega
-  have v27 : a 27 = 37110662 := by
-    have h : (a 27 : ℤ) = 3 * a 26 - 3 * a 25 + a 24 := a_rec 13
-    rw [v26, v25, v24] at h
-    omega
-  have v28 : a 28 = 40854534 := by
-    have h : (a 28 : ℤ) = 3 * a 27 - 3 * a 26 + a 25 := a_rec 14
-    rw [v27, v26, v25] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

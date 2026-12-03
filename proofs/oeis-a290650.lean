@@ -1,25 +1,22 @@
 import OMAStatements.S_oeis_a290650
-import Mathlib.Tactic
+import Mathlib
 
 open OMA.S_oeis_a290650
 
--- Follow the halving steps until the next multiplication.
-private theorem exceed (i : ℕ) (hp : 0 < term i) : ∃ j, i < term j := by
-  by_cases he : term i % 2 = 0
-  · have h : term (i + 1) = term i / 2 := by rw [term, if_pos he]
-    obtain ⟨j, hj⟩ := exceed (i + 1) (by omega)
-    exact ⟨j, by omega⟩
-  · exact ⟨i + 1, by rw [term, if_neg he]; nlinarith⟩
-termination_by term i
-decreasing_by omega
-
+-- A bounded tail would halve forever, giving a strictly decreasing sequence of naturals.
 theorem OMA.solution : type_of% @OMA.S_oeis_a290650.main := by
   intro B
-  apply exceed
-  induction B with
-  | zero => decide
-  | succ i ih =>
-    rw [term]
-    split
-    · omega
-    · positivity
+  by_contra! h
+  have pos (i : ℕ) : 0 < term i := by
+    induction i <;> grind [term, Nat.mul_pos]
+  refine not_strictAnti_of_wellFoundedLT (fun i => term (B + i))
+    (strictAnti_nat_of_succ_lt fun i => ?_)
+  have hp := pos (B + i)
+  have hb := h (B + i + 1)
+  change term (B + i + 1) < _
+  rw [term] at hb
+  split at hb
+  · rename_i he
+    rw [term, if_pos he]
+    omega
+  · nlinarith

@@ -32,7 +32,7 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture23.conjecture
   have claim := h (Fin 19) G hconn
   dsimp only at claim
   have hmax : {v : Fin 19 | G.degree v = G.maxDegree} = ({0, 10} : Set (Fin 19)) := by
-    ext v; exact (by decide : ∀ x : Fin 19, G.degree x = G.maxDegree ↔ x = 0 ∨ x = 10) v
+    ext v; fin_cases v <;> decide +kernel
   rw [hmax] at claim
   have hdist : 10 ≤ G.dist 0 10 := by
     obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist 0 10
@@ -45,16 +45,11 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture23.conjecture
     simpa [layer, hp] using hw p
   have havg : 10 ≤ distAvgSet G ({0, 10} : Set (Fin 19)) := by
     classical
-    unfold distAvgSet; extract_lets q
-    have he : q = {((0 : Fin 19), 10), (10, 0)} := by
-      ext ⟨x, y⟩; simp [q, Finset.mem_product, Prod.mk.injEq]; grind
-    rw [he]
-    simp [show ((0 : Fin 19), (10 : Fin 19)) ≠ (10, 0) by decide, G.dist_comm (u := 10) (v := 0)]
-    exact hdist
+    simpa [distAvgSet, Finset.product_eq_biUnion, Finset.filter_insert, Finset.filter_singleton, G.dist_comm, ← two_mul]
+      using hdist
   have hi : (11 : ℝ) ≤ G.indepNum := by
     let I : Finset (Fin 19) := {2,5,8,11,12,13,14,15,16,17,18}
-    have hI : G.IsIndepSet I := fun x hx y hy hxy =>
-      (by decide : ∀ x ∈ I, ∀ y ∈ I, x ≠ y → ¬ G.Adj x y) x hx y hy hxy
+    have hI : G.IsIndepSet I := by decide +kernel
     exact_mod_cast hI.card_le_indepNum
   have hbip : b G ≤ 15 := by
     unfold b

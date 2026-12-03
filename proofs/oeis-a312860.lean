@@ -87,12 +87,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 11 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 11 × Fin 11 × ℤ × ℤ) (j : Fin 10) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1564,13 +1558,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 88) = b n + 11 * dv (n - 1) :=
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 8)]
   ring
 
-/-- b on the residue class of 1 + j mod 8. -/
-theorem b_res (k j : ℕ) (hj : j < 8) : b (8 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (8 * k + (1 + j) < 1) by omega),
-    show 8 * k + (1 + j) - 1 = j + 8 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 8), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 4 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 88 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1842,62 +1829,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 8) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 8) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 34 ∧ tblV 0 = 4 ∧ dv 1 = 34 ∧ tblV 1 = 9 ∧ dv 2 = 32 ∧ tblV 2 = 12 ∧ dv 3 = 34 ∧ tblV 3 = 17 ∧ dv 4 = 34 ∧ tblV 4 = 21 ∧ dv 5 = 34 ∧ tblV 5 = 25 ∧ dv 6 = 34 ∧ tblV 6 = 30 ∧ dv 7 = 32 ∧ tblV 7 = 32) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (8 * k + 1) = 34 * k + 4 ∧
-    a (8 * k + 2) = 34 * k + 9 ∧
-    a (8 * k + 3) = 32 * k + 12 ∧
-    a (8 * k + 4) = 34 * k + 17 ∧
-    a (8 * k + 5) = 34 * k + 21 ∧
-    a (8 * k + 6) = 34 * k + 25 ∧
-    a (8 * k + 7) = 34 * k + 30 ∧
-    a (8 * k + 8) = 32 * k + 32 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 8 * k + 1 = 8 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 8 * k + 2 = 8 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 8 * k + 3 = 8 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 8 * k + 4 = 8 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 8 * k + 5 = 8 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 8 * k + 6 = 8 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 8 * k + 7 = 8 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 8 * k + 8 = 8 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-/-- The closed form per residue of n mod 8, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (8 * k + 1) = 34 * k + 4 ∧
-    a (8 * k + 2) = 34 * k + 9 ∧
-    a (8 * k + 3) = 32 * k + 12 ∧
-    a (8 * k + 4) = 34 * k + 17 ∧
-    a (8 * k + 5) = 34 * k + 21 ∧
-    a (8 * k + 6) = 34 * k + 25 ∧
-    a (8 * k + 7) = 34 * k + 30 ∧
-    a (8 * k + 8) = 32 * k + 32 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 4, 9, 12, 17, 21, 25, 30, 32, 38, 43, 44, 51, 55, 59, 64, 64, 72, 77, 76, 85, 89, 93, 98, 96, 106, 111, 108, 119, 123, 127, 132, 128, 140, 145, 140, 153, 157, 161, 166, 160, 174, 179, 172, 187, 191, 195, 200, 192, 208]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 9, 12, 17, 21, 25, 30, 32, 38, 43, 44, 51, 55, 59, 64, 64, 72, 77, 76, 85, 89, 93, 98, 96, 106, 111, 108, 119, 123, 127, 132, 128, 140, 145, 140, 153, 157, 161, 166, 160, 174, 179, 172, 187, 191, 195, 200, 192, 208] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
-
-/-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
-
 def drec_baseK : PLift (∀ t : ℕ, t < 8 → dv (t + 15) + dv (t + 13) + dv (t + 11) + dv (t + 9) + dv (t + 6) + dv (t + 4) + dv (t + 2) + dv (t + 0) = dv (t + 14) + dv (t + 12) + dv (t + 10) + dv (t + 8) + dv (t + 7) + dv (t + 5) + dv (t + 3) + dv (t + 1)) :=
   ⟨by decide +kernel⟩
 
@@ -2070,7 +2001,7 @@ theorem gf_high (q : ℕ) :
   have h : (b (q + 16) : ℤ) = b (q + 15) - b (q + 14) + b (q + 13) - b (q + 12) + b (q + 11) - b (q + 10) + b (q + 9) + b (q + 8) - b (q + 7) + b (q + 6) - b (q + 5) + b (q + 4) - b (q + 3) + b (q + 2) - b (q + 1) := b_recur (q + 0)
   have hq := congrArg (fun z : ℤ => (z : ℚ)) h
   push_cast at hq
-  simp only [show q + 16 - 1 = q + 15 from Nat.add_sub_assoc (by decide : 1 ≤ 16) q, show q + 16 - 2 = q + 14 from Nat.add_sub_assoc (by decide : 2 ≤ 16) q, show q + 16 - 3 = q + 13 from Nat.add_sub_assoc (by decide : 3 ≤ 16) q, show q + 16 - 4 = q + 12 from Nat.add_sub_assoc (by decide : 4 ≤ 16) q, show q + 16 - 5 = q + 11 from Nat.add_sub_assoc (by decide : 5 ≤ 16) q, show q + 16 - 6 = q + 10 from Nat.add_sub_assoc (by decide : 6 ≤ 16) q, show q + 16 - 7 = q + 9 from Nat.add_sub_assoc (by decide : 7 ≤ 16) q, show q + 16 - 8 = q + 8 from Nat.add_sub_assoc (by decide : 8 ≤ 16) q, show q + 16 - 9 = q + 7 from Nat.add_sub_assoc (by decide : 9 ≤ 16) q, show q + 16 - 10 = q + 6 from Nat.add_sub_assoc (by decide : 10 ≤ 16) q, show q + 16 - 11 = q + 5 from Nat.add_sub_assoc (by decide : 11 ≤ 16) q, show q + 16 - 12 = q + 4 from Nat.add_sub_assoc (by decide : 12 ≤ 16) q, show q + 16 - 13 = q + 3 from Nat.add_sub_assoc (by decide : 13 ≤ 16) q, show q + 16 - 14 = q + 2 from Nat.add_sub_assoc (by decide : 14 ≤ 16) q, show q + 16 - 15 = q + 1 from Nat.add_sub_assoc (by decide : 15 ≤ 16) q, show 1 ≤ q + 16 from le_trans (by decide : 1 ≤ 16) (Nat.le_add_left 16 q), show 2 ≤ q + 16 from le_trans (by decide : 2 ≤ 16) (Nat.le_add_left 16 q), show 3 ≤ q + 16 from le_trans (by decide : 3 ≤ 16) (Nat.le_add_left 16 q), show 4 ≤ q + 16 from le_trans (by decide : 4 ≤ 16) (Nat.le_add_left 16 q), show 5 ≤ q + 16 from le_trans (by decide : 5 ≤ 16) (Nat.le_add_left 16 q), show 6 ≤ q + 16 from le_trans (by decide : 6 ≤ 16) (Nat.le_add_left 16 q), show 7 ≤ q + 16 from le_trans (by decide : 7 ≤ 16) (Nat.le_add_left 16 q), show 8 ≤ q + 16 from le_trans (by decide : 8 ≤ 16) (Nat.le_add_left 16 q), show 9 ≤ q + 16 from le_trans (by decide : 9 ≤ 16) (Nat.le_add_left 16 q), show 10 ≤ q + 16 from le_trans (by decide : 10 ≤ 16) (Nat.le_add_left 16 q), show 11 ≤ q + 16 from le_trans (by decide : 11 ≤ 16) (Nat.le_add_left 16 q), show 12 ≤ q + 16 from le_trans (by decide : 12 ≤ 16) (Nat.le_add_left 16 q), show 13 ≤ q + 16 from le_trans (by decide : 13 ≤ 16) (Nat.le_add_left 16 q), show 14 ≤ q + 16 from le_trans (by decide : 14 ≤ 16) (Nat.le_add_left 16 q), show 15 ≤ q + 16 from le_trans (by decide : 15 ≤ 16) (Nat.le_add_left 16 q), show ¬ q + 16 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 13 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 13 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 14 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 14 < 16) (Nat.le_add_left 16 q)), show ¬ q + 16 = 15 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 15 < 16) (Nat.le_add_left 16 q)), if_true, if_false]
+  simp only [show q + 16 - 1 = q + 15 from by omega, show q + 16 - 2 = q + 14 from by omega, show q + 16 - 3 = q + 13 from by omega, show q + 16 - 4 = q + 12 from by omega, show q + 16 - 5 = q + 11 from by omega, show q + 16 - 6 = q + 10 from by omega, show q + 16 - 7 = q + 9 from by omega, show q + 16 - 8 = q + 8 from by omega, show q + 16 - 9 = q + 7 from by omega, show q + 16 - 10 = q + 6 from by omega, show q + 16 - 11 = q + 5 from by omega, show q + 16 - 12 = q + 4 from by omega, show q + 16 - 13 = q + 3 from by omega, show q + 16 - 14 = q + 2 from by omega, show q + 16 - 15 = q + 1 from by omega, show 1 ≤ q + 16 from by omega, show 2 ≤ q + 16 from by omega, show 3 ≤ q + 16 from by omega, show 4 ≤ q + 16 from by omega, show 5 ≤ q + 16 from by omega, show 6 ≤ q + 16 from by omega, show 7 ≤ q + 16 from by omega, show 8 ≤ q + 16 from by omega, show 9 ≤ q + 16 from by omega, show 10 ≤ q + 16 from by omega, show 11 ≤ q + 16 from by omega, show 12 ≤ q + 16 from by omega, show 13 ≤ q + 16 from by omega, show 14 ≤ q + 16 from by omega, show 15 ≤ q + 16 from by omega, show ¬ q + 16 = 0 from by omega, show ¬ q + 16 = 1 from by omega, show ¬ q + 16 = 2 from by omega, show ¬ q + 16 = 3 from by omega, show ¬ q + 16 = 4 from by omega, show ¬ q + 16 = 5 from by omega, show ¬ q + 16 = 6 from by omega, show ¬ q + 16 = 7 from by omega, show ¬ q + 16 = 8 from by omega, show ¬ q + 16 = 9 from by omega, show ¬ q + 16 = 10 from by omega, show ¬ q + 16 = 11 from by omega, show ¬ q + 16 = 12 from by omega, show ¬ q + 16 = 13 from by omega, show ¬ q + 16 = 14 from by omega, show ¬ q + 16 = 15 from by omega, if_true, if_false]
   linear_combination (1) * hq
 
 open PowerSeries in
@@ -2108,24 +2039,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X + 1) * (X
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 15 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) - a (n - 4) + a (n - 5) - a (n - 6) + a (n - 7) + a (n - 8) - a (n - 9) + a (n - 10) - a (n - 11) + a (n - 12) - a (n - 13) + a (n - 14) - a (n - 15) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 9, 12, 17, 21, 25, 30, 32, 38, 43, 44, 51, 55, 59, 64, 64, 72, 77, 76, 85, 89, 93, 98, 96, 106, 111, 108, 119, 123, 127, 132, 128, 140, 145, 140, 153, 157, 161, 166, 160, 174, 179, 172, 187, 191, 195, 200, 192, 208] := Count.controls
-
-/-- The step a(n + 8) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 8) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 8, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (8 * k + 1) = 34 * k + 4 ∧
-    a (8 * k + 2) = 34 * k + 9 ∧
-    a (8 * k + 3) = 32 * k + 12 ∧
-    a (8 * k + 4) = 34 * k + 17 ∧
-    a (8 * k + 5) = 34 * k + 21 ∧
-    a (8 * k + 6) = 34 * k + 25 ∧
-    a (8 * k + 7) = 34 * k + 30 ∧
-    a (8 * k + 8) = 32 * k + 32 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

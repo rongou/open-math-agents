@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_100712
 import Mathlib
-
+open Finset.HasAntidiagonal
 /- Peter Mueller gave the coefficient induction in his answer to MathOverflow 100712. -/
 
 namespace OMA.P100712
@@ -49,7 +49,7 @@ lemma stepB (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (d r s : ℕ) :
   field_simp
 
 lemma key (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (a : ℕ) : ∀ d : ℕ,
-    ∑ p ∈ Finset.HasAntidiagonal.antidiagonal a, h q d p = 1 / (poch q a * poch q (a + d)) := by
+    ∑ p ∈ antidiagonal a, h q d p = 1 / (poch q a * poch q (a + d)) := by
   induction a with
   | zero =>
     intro d
@@ -62,28 +62,28 @@ lemma key (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (a : ℕ) : ∀ d : ℕ,
     have hne2 := one_sub_ne q hq (a + d)
     have hPa := poch_ne_zero q hq a
     have hPad := poch_ne_zero q hq (a + d)
-    have hS1 : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (a + 1), q ^ p.2 * (1 - q ^ p.1) * h q d p
-        = q ^ (a + d + 1) * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal a, h q (d + 1) p := by
+    have hS1 : ∑ p ∈ antidiagonal (a + 1), q ^ p.2 * (1 - q ^ p.1) * h q d p
+        = q ^ (a + d + 1) * ∑ p ∈ antidiagonal a, h q (d + 1) p := by
       rw [Finset.Nat.sum_antidiagonal_succ, Finset.mul_sum]
       simp only [pow_zero, sub_self, mul_zero, zero_mul, zero_add]
       apply Finset.sum_congr rfl
       intro p hp
-      have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+      have hp' := mem_antidiagonal.mp hp
       rw [stepA q hq, hp']
-    have hS2 : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (a + 1), (1 - q ^ p.2) * h q d p
-        = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal a, h q d p := by
+    have hS2 : ∑ p ∈ antidiagonal (a + 1), (1 - q ^ p.2) * h q d p
+        = ∑ p ∈ antidiagonal a, h q d p := by
       rw [Finset.Nat.sum_antidiagonal_succ']
       simp only [pow_zero, sub_self, zero_mul, zero_add]
       apply Finset.sum_congr rfl
       intro p _
       rw [stepB q hq]
-    have hsplit : (1 - q ^ (a + 1)) * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (a + 1), h q d p
-        = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (a + 1), q ^ p.2 * (1 - q ^ p.1) * h q d p
-          + ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (a + 1), (1 - q ^ p.2) * h q d p := by
+    have hsplit : (1 - q ^ (a + 1)) * ∑ p ∈ antidiagonal (a + 1), h q d p
+        = ∑ p ∈ antidiagonal (a + 1), q ^ p.2 * (1 - q ^ p.1) * h q d p
+          + ∑ p ∈ antidiagonal (a + 1), (1 - q ^ p.2) * h q d p := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro p hp
-      have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+      have hp' := mem_antidiagonal.mp hp
       rw [← hp']
       ring
     rw [hS1, hS2, hA, hB] at hsplit
@@ -101,11 +101,11 @@ lemma coef_le (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (a d : ℕ) :
           (poch q p.1 * poch q p.2.1 * poch q p.2.2)
       = q ^ (a ^ 2 + (a + d) ^ 2 - a * (a + d)) / (poch q a * poch q (a + d)) := by
   have hbij : Set.BijOn (fun x : ℕ × ℕ => ((x.1, x.2, d + x.1) : ℕ × ℕ × ℕ))
-      (↑(Finset.HasAntidiagonal.antidiagonal a) : Set (ℕ × ℕ))
+      (↑(antidiagonal a) : Set (ℕ × ℕ))
       {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = a ∧ p.2.1 + p.2.2 = a + d} := by
     refine ⟨?_, ?_, ?_⟩
     · intro x hx
-      have hx' : x.1 + x.2 = a := Finset.HasAntidiagonal.mem_antidiagonal.mp (Finset.mem_coe.mp hx)
+      have hx' : x.1 + x.2 = a := mem_antidiagonal.mp (Finset.mem_coe.mp hx)
       simp only [Set.mem_ofPred_eq]
       omega
     · intro x _ y _ hxy
@@ -113,7 +113,7 @@ lemma coef_le (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (a d : ℕ) :
       exact Prod.ext hxy.1 hxy.2.1
     · rintro ⟨r, s, t⟩ ⟨h1, h2⟩
       simp only at h1 h2
-      refine ⟨(r, s), Finset.mem_coe.mpr (Finset.HasAntidiagonal.mem_antidiagonal.mpr h1), ?_⟩
+      refine ⟨(r, s), Finset.mem_coe.mpr (mem_antidiagonal.mpr h1), ?_⟩
       have : d + r = t := by omega
       simp only [this]
   have hE : ∀ r s : ℕ, (r + s) ^ 2 + (r + s + d) ^ 2 - (r + s) * (r + s + d)
@@ -127,18 +127,18 @@ lemma coef_le (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (a d : ℕ) :
       = ∑ᶠ p ∈ {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = a ∧ p.2.1 + p.2.2 = a + d},
         q ^ (p.1 ^ 2 + p.1 * p.2.1 + p.2.1 ^ 2 + p.2.1 * p.2.2 + p.2.2 ^ 2) /
           (poch q p.1 * poch q p.2.1 * poch q p.2.2) := rfl
-    _ = ∑ᶠ x ∈ (↑(Finset.HasAntidiagonal.antidiagonal a) : Set (ℕ × ℕ)),
+    _ = ∑ᶠ x ∈ (↑(antidiagonal a) : Set (ℕ × ℕ)),
         q ^ (x.1 ^ 2 + x.1 * x.2 + x.2 ^ 2 + x.2 * (d + x.1) + (d + x.1) ^ 2) /
           (poch q x.1 * poch q x.2 * poch q (d + x.1)) :=
         (finsum_mem_eq_of_bijOn _ hbij (fun x _ => rfl)).symm
-    _ = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal a,
+    _ = ∑ x ∈ antidiagonal a,
         q ^ (x.1 ^ 2 + x.1 * x.2 + x.2 ^ 2 + x.2 * (d + x.1) + (d + x.1) ^ 2) /
           (poch q x.1 * poch q x.2 * poch q (d + x.1)) := finsum_mem_coe_finset _ _
-    _ = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal a,
+    _ = ∑ x ∈ antidiagonal a,
         q ^ (a ^ 2 + (a + d) ^ 2 - a * (a + d)) * h q d x := by
         apply Finset.sum_congr rfl
         intro x hx
-        have hx' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+        have hx' := mem_antidiagonal.mp hx
         rw [← hx', hE]
         simp only [h]
         rw [mul_div_assoc', ← pow_add]
@@ -153,11 +153,11 @@ lemma coef_ge (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (b d : ℕ) :
           (poch q p.1 * poch q p.2.1 * poch q p.2.2)
       = q ^ ((b + d) ^ 2 + b ^ 2 - (b + d) * b) / (poch q (b + d) * poch q b) := by
   have hbij : Set.BijOn (fun x : ℕ × ℕ => ((d + x.1, x.2, x.1) : ℕ × ℕ × ℕ))
-      (↑(Finset.HasAntidiagonal.antidiagonal b) : Set (ℕ × ℕ))
+      (↑(antidiagonal b) : Set (ℕ × ℕ))
       {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b} := by
     refine ⟨?_, ?_, ?_⟩
     · intro x hx
-      have hx' : x.1 + x.2 = b := Finset.HasAntidiagonal.mem_antidiagonal.mp (Finset.mem_coe.mp hx)
+      have hx' : x.1 + x.2 = b := mem_antidiagonal.mp (Finset.mem_coe.mp hx)
       simp only [Set.mem_ofPred_eq]
       omega
     · intro x _ y _ hxy
@@ -165,7 +165,7 @@ lemma coef_ge (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (b d : ℕ) :
       exact Prod.ext hxy.2.2 hxy.2.1
     · rintro ⟨r, s, t⟩ ⟨h1, h2⟩
       simp only at h1 h2
-      refine ⟨(t, s), Finset.mem_coe.mpr (Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega)), ?_⟩
+      refine ⟨(t, s), Finset.mem_coe.mpr (mem_antidiagonal.mpr (by omega)), ?_⟩
       have : d + t = r := by omega
       simp only [this]
   have hE : ∀ r s : ℕ, (r + s + d) ^ 2 + (r + s) ^ 2 - (r + s + d) * (r + s)
@@ -179,18 +179,18 @@ lemma coef_ge (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (b d : ℕ) :
       = ∑ᶠ p ∈ {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b},
         q ^ (p.1 ^ 2 + p.1 * p.2.1 + p.2.1 ^ 2 + p.2.1 * p.2.2 + p.2.2 ^ 2) /
           (poch q p.1 * poch q p.2.1 * poch q p.2.2) := rfl
-    _ = ∑ᶠ x ∈ (↑(Finset.HasAntidiagonal.antidiagonal b) : Set (ℕ × ℕ)),
+    _ = ∑ᶠ x ∈ (↑(antidiagonal b) : Set (ℕ × ℕ)),
         q ^ ((d + x.1) ^ 2 + (d + x.1) * x.2 + x.2 ^ 2 + x.2 * x.1 + x.1 ^ 2) /
           (poch q (d + x.1) * poch q x.2 * poch q x.1) :=
         (finsum_mem_eq_of_bijOn _ hbij (fun x _ => rfl)).symm
-    _ = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal b,
+    _ = ∑ x ∈ antidiagonal b,
         q ^ ((d + x.1) ^ 2 + (d + x.1) * x.2 + x.2 ^ 2 + x.2 * x.1 + x.1 ^ 2) /
           (poch q (d + x.1) * poch q x.2 * poch q x.1) := finsum_mem_coe_finset _ _
-    _ = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal b,
+    _ = ∑ x ∈ antidiagonal b,
         q ^ ((b + d) ^ 2 + b ^ 2 - (b + d) * b) * h q d x := by
         apply Finset.sum_congr rfl
         intro x hx
-        have hx' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+        have hx' := mem_antidiagonal.mp hx
         rw [← hx', hE]
         simp only [h]
         rw [mul_div_assoc', ← pow_add]

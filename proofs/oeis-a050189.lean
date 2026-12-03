@@ -172,18 +172,13 @@ lemma a_small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 ∧ a 5 
     a 7 = 35 ∧ a 8 = 64 ∧ a 9 = 126 ∧ a 10 = 200 ∧ a 11 = 330 := by
   simp only [a_eq]; decide
 
-theorem prove_main : (∀ n : ℕ, 12 ≤ n → (a n : ℤ) = 2 * a (n - 1) + 2 * a (n - 2) - 6 * a (n - 3) +
-      6 * a (n - 5) - 2 * a (n - 6) - 2 * a (n - 7) + a (n - 8)) ∧
-    PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - PowerSeries.X) ^ 5 * (1 + PowerSeries.X) ^ 3) =
-      PowerSeries.X ^ 5 * (5 + 2 * PowerSeries.X + PowerSeries.X ^ 2) := by
+end OMA.P_oeis_a050189
+
+open OMA.P_oeis_a050189 OMA.S_oeis_a050189 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a050189.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    rw [show m + 12 - 1 = m + 11 by omega, show m + 12 - 2 = m + 10 by omega,
-      show m + 12 - 3 = m + 9 by omega, show m + 12 - 5 = m + 7 by omega,
-      show m + 12 - 6 = m + 6 by omega, show m + 12 - 7 = m + 5 by omega,
-      show m + 12 - 8 = m + 4 by omega]
-    have := recQ m
-    exact_mod_cast this
+    exact_mod_cast recQ m
   · set s := PowerSeries.mk (fun n => (a n : ℚ)) with hs
     have hL : s * ((1 - PowerSeries.X) ^ 5 * (1 + PowerSeries.X) ^ 3) =
         s - 2 • (s * PowerSeries.X ^ 1) - 2 • (s * PowerSeries.X ^ 2) +
@@ -214,7 +209,3 @@ theorem prove_main : (∀ n : ℕ, 12 ≤ n → (a n : ℤ) = 2 * a (n - 1) + 2 
       push_cast
       linarith
 
-end OMA.P_oeis_a050189
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a050189.main :=
-  OMA.P_oeis_a050189.prove_main

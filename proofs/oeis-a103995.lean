@@ -46,13 +46,7 @@ theorem key (T : ℕ → ℕ → ℚ)
     T (m + 1) 0 = -∑ i ∈ Icc 1 (m + 1), T (i - 1) 0 * fibonomial (m + 1) (i - 1) := by
   have h := hright (m + 1) 0
   rw [sum_range_succ, if_neg (show ¬ (m + 1 = 0) by omega), fib_diag, one_mul] at h
-  have hb : ∑ i ∈ Icc 1 (m + 1), T (i - 1) 0 * fibonomial (m + 1) (i - 1) =
-      ∑ k ∈ range (m + 1), T k 0 * fibonomial (m + 1) k :=
-    bridge (fun k => T k 0 * fibonomial (m + 1) k) (m + 1)
-  have hc : ∑ k ∈ range (m + 1), T k 0 * fibonomial (m + 1) k =
-      ∑ k ∈ range (m + 1), fibonomial (m + 1) k * T k 0 :=
-    sum_congr rfl (fun k _ => mul_comm (T k 0) (fibonomial (m + 1) k))
-  rw [hb, hc]
+  rw [(bridge (fun k => T k 0 * fibonomial (m + 1) k) (m + 1)), (sum_congr rfl (fun k _ => mul_comm (T k 0) (fibonomial (m + 1) k)))]
   linarith
 
 end R10A103995

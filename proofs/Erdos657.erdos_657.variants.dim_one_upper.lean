@@ -58,12 +58,8 @@ theorem OMA.solution : type_of% @Erdos657.erdos_657.variants.dim_one_upper := by
       obtain ⟨⟨_, _⟩, ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, -⟩, rfl⟩ := hd
       have V := mem_range.1 (L (P ha))
       have W := mem_range.1 (L (P hb))
-      refine mem_image.2 ?_
-      rcases le_total a b with h | h
-      · exact ⟨b - a, mem_range.2 (by omega), by
-          rw [Nat.cast_sub h, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Nat.cast_le.2 h))]⟩
-      · exact ⟨a - b, mem_range.2 (by omega), by
-          rw [Nat.cast_sub h, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (Nat.cast_le.2 h))]⟩
+      exact mem_image.2 ⟨((a : ℤ) - b).natAbs, mem_range.2 (by omega), by
+        simp [Nat.cast_natAbs, Real.dist_eq]⟩
     have T : (distinctDistances (u.image (Nat.cast : ℕ → ℝ)) : ℝ) ≤ N := by
       exact_mod_cast (card_le_card S).trans (card_image_le.trans (by simp))
     have U : 2 * exp (8 * s) ≤ (2 : ℝ) ^ (14 * s) := by

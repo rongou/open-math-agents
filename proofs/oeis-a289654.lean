@@ -1,1480 +1,1197 @@
 import OMAStatements.S_oeis_a289654
 import Mathlib
 
-namespace Mesh443
+-- Problem: A289654, mesh patterns of length 2 and the pattern 321.
+-- Credit: @sonuishaq67 (shorter replacement of the proof merged earlier)
+-- The Dyck-function count and the bijection between 123-avoiding permutations and Dyck
+-- functions (section Reused) are taken from proofs/oeis-a220097.lean by Michael Siebert
+-- (merged in this repository, Apache License 2.0). The mesh-pattern part was written for this file.
 
-def cell {n : ℕ} (a b z : Fin n) : ℕ := if z < a then 0 else if z < b then 1 else 2
+namespace OMA.S_oeis_a289654.Proof
 
-def occurs {n : ℕ} (p : Equiv.Perm (Fin n)) : Prop :=
-  ∃ i j, i < j ∧ p i < p j ∧ ∀ z, z ≠ i → z ≠ j →
-    Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false
+open scoped BigOperators Classical
+open Finset
 
-lemma no_middle {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    {z : Fin n} (hz : i < z ∧ z < j) : False := by
-  have hzi : z ≠ i := by omega
-  have hzj : z ≠ j := by omega
-  have hh := h z hzi hzj
-  have hc : cell i j z = 1 := by simp [cell, show ¬ z < i by omega, hz.2]
-  rw [hc] at hh
-  by_cases ha : p z < p i
-  · simp only [cell, if_pos ha] at hh
-    exact (by decide : Nat.testBit 443 (3 * 1 + 0) ≠ false) hh
-  · by_cases hb : p z < p j
-    · simp only [cell, if_neg ha, if_pos hb] at hh
-      exact (by decide : Nat.testBit 443 (3 * 1 + 1) ≠ false) hh
-    · simp only [cell, if_neg ha, if_neg hb] at hh
-      exact (by decide : Nat.testBit 443 (3 * 1 + 2) ≠ false) hh
+section Reused
 
-lemma adjacent {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (hij : i < j) (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    j.val = i.val + 1 := by
-  by_contra hn
-  have hlt : i.val + 1 < j.val := by omega
-  let z : Fin n := ⟨i.val + 1, by omega⟩
-  apply no_middle p i j h (z := z)
-  constructor <;> simp only [Fin.lt_def, z] <;> omega
+/-!
+## Part 1: Dyck functions and Catalan numbers
 
-lemma no_middle_value {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    {z : Fin n} (hz : p i < p z ∧ p z < p j) : False := by
-  have hzi : z ≠ i := by intro he; subst z; exact (lt_irrefl _) hz.1
-  have hzj : z ≠ j := by intro he; subst z; exact (lt_irrefl _) hz.2
-  have hh := h z hzi hzj
-  have hc : cell (p i) (p j) (p z) = 1 := by
-    simp [cell, show ¬ p z < p i by omega, hz.2]
-  rw [hc] at hh
-  by_cases ha : z < i
-  · simp only [cell, if_pos ha] at hh
-    exact (by decide : Nat.testBit 443 (3 * 0 + 1) ≠ false) hh
-  · by_cases hb : z < j
-    · simp only [cell, if_neg ha, if_pos hb] at hh
-      exact (by decide : Nat.testBit 443 (3 * 1 + 1) ≠ false) hh
-    · simp only [cell, if_neg ha, if_neg hb] at hh
-      exact (by decide : Nat.testBit 443 (3 * 2 + 1) ≠ false) hh
+A Dyck function of size `m` is a monotone map `g : Fin m → Fin m` with `g k ≤ k`.
+-/
 
-lemma adjacent_values {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (hij : p i < p j) (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    (p j).val = (p i).val + 1 := by
-  by_contra hn
-  have hlt : (p i).val + 1 < (p j).val := by omega
-  let y : Fin n := ⟨(p i).val + 1, by omega⟩
-  let z := p.symm y
-  apply no_middle_value p i j h (z := z)
-  have hpz : p z = y := by simp [z]
-  rw [hpz]
-  constructor <;> simp only [Fin.lt_def, y] <;> omega
+private def Dyck (m : ℕ) : Finset (Fin m → Fin m) :=
+  Finset.univ.filter fun g => Monotone g ∧ ∀ k : Fin m, g k ≤ k
 
-lemma left_above {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hzi : z < i)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    p j < p z := by
-  have hzi' : z ≠ i := by omega
-  have hzj' : z ≠ j := by omega
-  have hh := h z hzi' hzj'
-  have hc : cell i j z = 0 := by simp [cell, hzi]
-  rw [hc] at hh
-  have hpi : p z ≠ p i := by
-    intro he
-    exact hzi' (p.injective he)
-  have hpj : p z ≠ p j := by
-    intro he
-    exact hzj' (p.injective he)
-  by_contra ht
-  have hlt : p z < p j := by omega
-  by_cases ha : p z < p i
-  · simp only [cell, if_pos ha] at hh
-    exact (by decide : Nat.testBit 443 (3 * 0 + 0) ≠ false) hh
-  · simp only [cell, if_neg ha, if_pos hlt] at hh
-    exact (by decide : Nat.testBit 443 (3 * 0 + 1) ≠ false) hh
+private lemma card_dyck_zero : (Dyck 0).card = catalan 0 := by
+  have h1 : Dyck 0 = Finset.univ := by
+    ext g; simp only [Dyck, mem_filter, mem_univ, true_and, iff_true]
+    exact ⟨fun a b _ => a.elim0, fun k => k.elim0⟩
+  rw [h1, Finset.card_univ, Fintype.card_fun, Fintype.card_fin]
+  simp [catalan]
 
-lemma right_below {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hjz : j < z)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    p z < p i := by
-  have hzi : z ≠ i := by omega
-  have hzj : z ≠ j := by omega
-  have hh := h z hzi hzj
-  have hc : cell i j z = 2 := by simp [cell, show ¬ z < i by omega, show ¬ z < j by omega]
-  rw [hc] at hh
-  by_contra ht
-  by_cases hb : p z < p j
-  · simp only [cell, if_neg ht, if_pos hb] at hh
-    exact (by decide : Nat.testBit 443 (3 * 2 + 1) ≠ false) hh
-  · simp only [cell, if_neg ht, if_neg hb] at hh
-    exact (by decide : Nat.testBit 443 (3 * 2 + 2) ≠ false) hh
-
-def avoids321 {n : ℕ} (p : Equiv.Perm (Fin n)) : Prop :=
-  ¬ ∃ i j k, i < j ∧ j < k ∧ p k < p j ∧ p j < p i
-
-lemma no_both_sides {n : ℕ} (p : Equiv.Perm (Fin n)) (i j l r : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hli : l < i) (hjr : j < r)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : False := by
-  have hl := left_above p i j l hij hpij hli h
-  have hr := right_below p i j r hij hpij hjr h
-  apply ha
-  exact ⟨l, i, r, hli, lt_trans hij hjr, hr, lt_trans hpij hl⟩
-
-lemma at_an_end {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (hij : i < j) (hpij : p i < p j)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : i.val = 0 ∨ j.val + 1 = n := by
-  by_cases hi : i.val = 0
-  · exact Or.inl hi
-  · by_cases hj : j.val + 1 = n
-    · exact Or.inr hj
-    · have hn : 0 < n := by omega
-      let l : Fin n := ⟨0, hn⟩
-      let r : Fin n := ⟨n-1, by omega⟩
-      exfalso
-      apply no_both_sides p i j l r hij hpij
-      · simp only [Fin.lt_def, l]; omega
-      · simp only [Fin.lt_def, r]; omega
-      · exact h
-      · exact ha
-
-lemma increasing_left {n : ℕ} (p : Equiv.Perm (Fin n)) (i j x y : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hxy : x < y) (hyi : y < i)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : p x < p y := by
-  have hneq : p x ≠ p y := fun he => (ne_of_lt hxy) (p.injective he)
-  by_contra hn
-  have hdesc : p y < p x := by omega
-  have hy := left_above p i j y hij hpij hyi h
-  apply ha
-  exact ⟨x, y, i, hxy, hyi, lt_trans hpij hy, hdesc⟩
-
-lemma increasing_right {n : ℕ} (p : Equiv.Perm (Fin n)) (i j x y : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hjx : j < x) (hxy : x < y)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : p x < p y := by
-  have hneq : p x ≠ p y := fun he => (ne_of_lt hxy) (p.injective he)
-  by_contra hn
-  have hdesc : p y < p x := by omega
-  have hx := right_below p i j x hij hpij hjx h
-  apply ha
-  exact ⟨i, x, y, lt_trans hij hjx, hxy, hdesc, hx⟩
-
-lemma front_has_largest {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hi : i.val = 0)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    (p j).val + 1 = n := by
-  have hn : 0 < n := by omega
-  by_contra ht
-  have hj := adjacent p i j hij h
-  let y : Fin n := ⟨n - 1, by omega⟩
-  let z := p.symm y
-  have hpz : p z = y := by simp [z]
-  have hzi : z ≠ i := by
-    intro he
-    have hh := congrArg Fin.val hpz
-    rw [he] at hh
-    simp only [y] at hh
-    have hpj := (p j).isLt
-    omega
-  have hzj : z ≠ j := by
-    intro he
-    have hh := congrArg Fin.val hpz
-    rw [he] at hh
-    simp only [y] at hh
-    have hpj := (p j).isLt
-    omega
-  have hjz : j < z := by
-    have hziVal : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-    have hzjVal : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-    simp only [Fin.lt_def]
-    omega
-  have hb := right_below p i j z hij hpij hjz h
-  have hh := congrArg Fin.val hpz
-  simp only [y] at hh
-  have hpj := (p j).isLt
-  omega
-
-lemma back_has_smallest {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hj : j.val + 1 = n)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false) :
-    (p i).val = 0 := by
-  have hn : 0 < n := by omega
-  by_contra ht
-  have hadj := adjacent p i j hij h
-  let y : Fin n := ⟨0, hn⟩
-  let z := p.symm y
-  have hpz : p z = y := by simp [z]
-  have hzi : z ≠ i := by
-    intro he
-    have hh := congrArg Fin.val hpz
-    rw [he] at hh
-    simp only [y] at hh
-    omega
-  have hzj : z ≠ j := by
-    intro he
-    have hh := congrArg Fin.val hpz
-    rw [he] at hh
-    simp only [y] at hh
-    omega
-  have hzl : z < i := by
-    have hziVal : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-    have hzjVal : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-    have hzBound := z.isLt
-    simp only [Fin.lt_def]
-    omega
-  have hb := left_above p i j z hij hpij hzl h
-  have hh := congrArg Fin.val hpz
-  simp only [y] at hh
-  omega
-
-lemma front_rest {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hi : i.val = 0) (hjz : j < z)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : (p z).val + 2 = z.val := by
-  have hidx := adjacent p i j hij h
-  have hval := adjacent_values p i j hpij h
-  have htop := front_has_largest p i j hij hpij hi h
-  have hpi : (p i).val = n - 2 := by omega
-  have hn : 2 ≤ n := by have := j.isLt; omega
-  let shift (x : Fin (n - 2)) : Fin n := ⟨x.val + 2, by have := x.isLt; omega⟩
-  have hshift (x : Fin (n - 2)) : j < shift x := by
-    simp only [Fin.lt_def, shift]; omega
-  let f (x : Fin (n - 2)) : Fin (n - 2) :=
-    ⟨(p (shift x)).val, by
-      have hb := right_below p i j (shift x) hij hpij (hshift x) h
-      simp only [Fin.lt_def] at hb
-      omega⟩
-  have hf : StrictMono f := by
-    intro x y hxy
-    have hxy' : shift x < shift y := by
-      simp only [Fin.lt_def, shift]
-      exact Nat.add_lt_add_right hxy 2
-    have hh := increasing_right p i j (shift x) (shift y) hij hpij (hshift x) hxy' h ha
-    exact hh
-  have hz : 2 ≤ z.val := by simp only [Fin.lt_def] at hjz; omega
-  let x : Fin (n - 2) := ⟨z.val - 2, by have := z.isLt; omega⟩
-  have hx : shift x = z := by apply Fin.ext; simp only [shift, x]; omega
-  have he := congrArg Fin.val (hf.apply_eq (x := x))
-  simp only [f] at he
-  rw [hx] at he
-  simp only [x] at he
-  omega
-
-lemma back_rest {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hj : j.val + 1 = n) (hzi : z < i)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) : (p z).val = z.val + 2 := by
-  have hidx := adjacent p i j hij h
-  have hval := adjacent_values p i j hpij h
-  have hbot := back_has_smallest p i j hij hpij hj h
-  have hpi : (p j).val = 1 := by omega
-  have hn : 2 ≤ n := by have := j.isLt; omega
-  let shift (x : Fin (n - 2)) : Fin n := ⟨x.val, by have := x.isLt; omega⟩
-  have hshift (x : Fin (n - 2)) : shift x < i := by
-    have := x.isLt
-    simp only [Fin.lt_def, shift]; omega
-  have hsmall (x : Fin (n - 2)) : 2 ≤ (p (shift x)).val := by
-    have hb := left_above p i j (shift x) hij hpij (hshift x) h
-    simp only [Fin.lt_def] at hb
-    omega
-  let f (x : Fin (n - 2)) : Fin (n - 2) :=
-    ⟨(p (shift x)).val - 2, by have := (p (shift x)).isLt; omega⟩
-  have hf : StrictMono f := by
-    intro x y hxy
-    have hxy' : shift x < shift y := by simpa only [Fin.lt_def, shift] using hxy
-    have hh := increasing_left p i j (shift x) (shift y) hij hpij hxy' (hshift y) h ha
-    have hx := hsmall x
-    have hy := hsmall y
-    simp only [Fin.lt_def] at hh ⊢
-    dsimp [f]
-    omega
-  let x : Fin (n - 2) := ⟨z.val, by have := z.isLt; simp only [Fin.lt_def] at hzi; omega⟩
-  have hx : shift x = z := by apply Fin.ext; rfl
-  have he := congrArg Fin.val (hf.apply_eq (x := x))
-  have hlow := hsmall x
-  rw [hx] at hlow
-  simp only [f] at he
-  rw [hx] at he
-  simp only [x] at he
-  omega
-
-lemma front_formula {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hi : i.val = 0)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) :
-    (p z).val = if z.val < 2 then z.val + (n - 2) else z.val - 2 := by
-  have hn : 2 ≤ n := by have := j.isLt; omega
-  have idx := adjacent p i j hij h
-  have hp := adjacent_values p i j hpij h
-  have ht := front_has_largest p i j hij hpij hi h
-  by_cases hzi : z = i
-  · subst z
-    split_ifs <;> omega
-  · by_cases hzj : z = j
-    · subst z
-      split_ifs <;> omega
-    · have hzival : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-      have hzjval : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-      have hz : j < z := by simp only [Fin.lt_def]; omega
-      have hr := front_rest p i j z hij hpij hi hz h ha
-      split_ifs <;> omega
-
-lemma back_formula {n : ℕ} (p : Equiv.Perm (Fin n)) (i j z : Fin n)
-    (hij : i < j) (hpij : p i < p j) (hj : j.val + 1 = n)
-    (h : ∀ z, z ≠ i → z ≠ j →
-      Nat.testBit 443 (3 * cell i j z + cell (p i) (p j) (p z)) = false)
-    (ha : avoids321 p) :
-    (p z).val = if z.val + 2 < n then z.val + 2 else z.val - (n - 2) := by
-  have hn : 2 ≤ n := by have := j.isLt; omega
-  have idx := adjacent p i j hij h
-  have hp := adjacent_values p i j hpij h
-  have ht := back_has_smallest p i j hij hpij hj h
-  by_cases hzi : z = i
-  · subst z
-    split_ifs <;> omega
-  · by_cases hzj : z = j
-    · subst z
-      split_ifs <;> omega
-    · have hzival : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-      have hzjval : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-      have zb := z.isLt
-      have hz : z < i := by simp only [Fin.lt_def]; omega
-      have hr := back_rest p i j z hij hpij hj hz h ha
-      split_ifs <;> omega
-
-def front {n : ℕ} (p : Equiv.Perm (Fin n)) : Prop :=
-  ∀ z, (p z).val = if z.val < 2 then z.val + (n - 2) else z.val - 2
-
-def back {n : ℕ} (p : Equiv.Perm (Fin n)) : Prop :=
-  ∀ z, (p z).val = if z.val + 2 < n then z.val + 2 else z.val - (n - 2)
-
-lemma classification {n : ℕ} (p : Equiv.Perm (Fin n))
-    (ha : avoids321 p) (ho : occurs p) : front p ∨ back p := by
-  obtain ⟨i, j, hij, hpij, h⟩ := ho
-  rcases at_an_end p i j hij hpij h ha with hi | hj
-  · left
-    intro z
-    exact front_formula p i j z hij hpij hi h ha
-  · right
-    intro z
-    exact back_formula p i j z hij hpij hj h ha
-
-lemma front_back_disjoint {n : ℕ} (hn : 5 ≤ n) (p : Equiv.Perm (Fin n))
-    (hf : front p) (hb : back p) : False := by
-  let z : Fin n := ⟨0, by omega⟩
-  have h1 := hf z
-  have h2 := hb z
-  simp only [z] at h1 h2
-  simp only [if_pos (by omega : (0 : ℕ) < 2), if_pos (by omega : (0 : ℕ) + 2 < n)] at h1 h2
-  omega
-
-lemma same_front {n : ℕ} (p q : Equiv.Perm (Fin n)) (hp : front p) (hq : front q) : p = q := by
-  ext z
-  rw [hp z, hq z]
-
-lemma same_back {n : ℕ} (p q : Equiv.Perm (Fin n)) (hp : back p) (hq : back q) : p = q := by
-  ext z
-  rw [hp z, hq z]
-
-lemma count_at_most_two (n : ℕ) (hn : 5 ≤ n) :
-    Nat.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} ≤ 2 := by
-  classical
-  let tag (p : {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p}) : Bool := decide (front p.val)
-  have hinj : Function.Injective tag := by
-    intro p q he
-    rcases classification p.val p.property.1 p.property.2 with hp | hp <;>
-    rcases classification q.val q.property.1 q.property.2 with hq | hq
-    · apply Subtype.ext
-      exact same_front _ _ hp hq
-    · have ht : tag p = true := by simp [tag, hp]
-      have hf : tag q = false := by
-        have hqf : ¬ front q.val := fun hf => front_back_disjoint hn q.val hf hq
-        simp [tag, hqf]
-      rw [ht, hf] at he
-      contradiction
-    · have hf : tag p = false := by
-        have hpf : ¬ front p.val := fun hf => front_back_disjoint hn p.val hf hp
-        simp [tag, hpf]
-      have ht : tag q = true := by simp [tag, hq]
-      rw [hf, ht] at he
-      contradiction
-    · apply Subtype.ext
-      exact same_back _ _ hp hq
-  have hc := Fintype.card_le_of_injective tag hinj
-  simpa only [Nat.card_eq_fintype_card, Fintype.card_bool] using hc
-
-lemma back_avoids {n : ℕ} (hn : 5 ≤ n) (p : Equiv.Perm (Fin n)) (hb : back p) : avoids321 p := by
-  intro h
-  obtain ⟨i,j,k,hij,hjk,hki,hji⟩ := h
-  have hi := hb i
-  have hj := hb j
-  have hk := hb k
-  split_ifs at hi hj hk <;> simp only [Fin.lt_def] at * <;> omega
-
-lemma back_occurs {n : ℕ} (hn : 5 ≤ n) (p : Equiv.Perm (Fin n)) (hb : back p) : occurs p := by
-  let i : Fin n := ⟨n-2, by omega⟩
-  let j : Fin n := ⟨n-1, by omega⟩
-  have hij : i < j := by simp only [Fin.lt_def, i, j]; omega
-  have hpi : (p i).val = 0 := by
-    have hv := hb i
-    change (p i).val = (if (n-2)+2 < n then (n-2)+2 else (n-2)-(n-2)) at hv
-    split_ifs at hv <;> omega
-  have hpj : (p j).val = 1 := by
-    have hv := hb j
-    change (p j).val = (if (n-1)+2 < n then (n-1)+2 else (n-1)-(n-2)) at hv
-    split_ifs at hv <;> omega
-  have hpij : p i < p j := by simp only [Fin.lt_def]; omega
-  refine ⟨i,j,hij,hpij,?_⟩
-  intro z hzi hzj
-  have hzival : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-  have hzjval : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-  have hzlt : z < i := by have := z.isLt; simp only [Fin.lt_def, i, j] at *; omega
-  have hpz : p j < p z := by
-    have hv := hb z
-    simp only [Fin.lt_def] at hzlt ⊢
-    simp only [i] at hzlt
-    split_ifs at hv <;> omega
-  have hcell : cell i j z = 0 := by simp [cell, hzlt]
-  have hvcell : cell (p i) (p j) (p z) = 2 := by
-    simp [cell, show ¬ p z < p i by omega, show ¬ p z < p j by omega]
-  rw [hcell, hvcell]
-  decide
-
-lemma front_avoids {n : ℕ} (hn : 5 ≤ n) (p : Equiv.Perm (Fin n)) (hf : front p) : avoids321 p := by
-  intro h
-  obtain ⟨i,j,k,hij,hjk,hki,hji⟩ := h
-  have hi := hf i
-  have hj := hf j
-  have hk := hf k
-  split_ifs at hi hj hk <;> simp only [Fin.lt_def] at * <;> omega
-
-lemma front_occurs {n : ℕ} (hn : 5 ≤ n) (p : Equiv.Perm (Fin n)) (hf : front p) : occurs p := by
-  let i : Fin n := ⟨0, by omega⟩
-  let j : Fin n := ⟨1, by omega⟩
-  have hij : i < j := by simp only [Fin.lt_def, i, j]; omega
-  have hpi : (p i).val = n-2 := by
-    have hv := hf i
-    change (p i).val = (if 0 < 2 then 0+(n-2) else 0-2) at hv
-    split_ifs at hv <;> omega
-  have hpj : (p j).val = n-1 := by
-    have hv := hf j
-    change (p j).val = (if 1 < 2 then 1+(n-2) else 1-2) at hv
-    split_ifs at hv <;> omega
-  have hpij : p i < p j := by simp only [Fin.lt_def]; omega
-  refine ⟨i,j,hij,hpij,?_⟩
-  intro z hzi hzj
-  have hzival : z.val ≠ i.val := fun he => hzi (Fin.ext he)
-  have hzjval : z.val ≠ j.val := fun he => hzj (Fin.ext he)
-  have hzlt : j < z := by simp only [Fin.lt_def, i, j] at *; omega
-  have hpz : p z < p i := by
-    have hv := hf z
-    simp only [Fin.lt_def] at hzlt ⊢
-    simp only [j] at hzlt
-    split_ifs at hv <;> omega
-  have hcell : cell i j z = 2 := by
-    simp [cell, show ¬ z < i by omega, show ¬ z < j by omega]
-  have hvcell : cell (p i) (p j) (p z) = 0 := by simp [cell, hpz]
-  rw [hcell, hvcell]
-  decide
-
-def shiftTwo (n : ℕ) : Equiv.Perm (Fin n) := (finRotate n).trans (finRotate n)
-
-lemma shiftTwo_val {n : ℕ} (hn : 5 ≤ n) (z : Fin n) :
-    (shiftTwo n z).val = if z.val + 2 < n then z.val + 2 else z.val - (n - 2) := by
-  haveI : NeZero n := ⟨by omega⟩
-  have hone : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
-  simp only [shiftTwo, Equiv.trans_apply, finRotate_apply, Fin.val_add_eq_ite, Fin.val_one', hone]
-  have hz := z.isLt
-  split_ifs <;> omega
-
-lemma shiftTwo_inv_val {n : ℕ} (hn : 5 ≤ n) (z : Fin n) :
-    ((shiftTwo n).symm z).val = if z.val < 2 then z.val + (n - 2) else z.val - 2 := by
-  let w := (shiftTwo n).symm z
-  have hw := shiftTwo_val hn w
-  have hrew : shiftTwo n w = z := by simp [w]
-  rw [hrew] at hw
-  have hwlt := w.isLt
-  have hzlt := z.isLt
-  split_ifs at hw ⊢ <;> omega
-
-lemma count_exactly_two (n : ℕ) (hn : 5 ≤ n) :
-    Nat.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} = 2 := by
-  classical
-  let p := shiftTwo n
-  let q := (shiftTwo n).symm
-  have hp : back p := fun z => shiftTwo_val hn z
-  have hq : front q := fun z => shiftTwo_inv_val hn z
-  have hpq : p ≠ q := by
-    intro he
-    have hpf : front p := he ▸ hq
-    exact front_back_disjoint hn p hpf hp
-  let a : {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} :=
-    ⟨p, back_avoids hn p hp, back_occurs hn p hp⟩
-  let b : {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} :=
-    ⟨q, front_avoids hn q hq, front_occurs hn q hq⟩
-  have hab : a ≠ b := by
-    intro he
-    exact hpq (congrArg Subtype.val he)
-  have hl : 1 < Fintype.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} :=
-    Fintype.one_lt_card_iff.mpr ⟨a,b,hab⟩
-  have hu := count_at_most_two n hn
-  rw [Nat.card_eq_fintype_card] at hu ⊢
-  omega
-
-lemma avoiding_count (n : ℕ) (hn : 5 ≤ n) :
-    Nat.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ ¬ occurs p} =
-      Nat.card {p : Equiv.Perm (Fin n) // avoids321 p} - 2 := by
-  classical
-  let A := {p : Equiv.Perm (Fin n) // avoids321 p}
-  let e1 : {x : A // ¬ occurs x.val} ≃ {p : Equiv.Perm (Fin n) // avoids321 p ∧ ¬ occurs p} :=
-    ⟨fun x => ⟨x.val.val, x.val.property, x.property⟩,
-     fun x => ⟨⟨x.val, x.property.1⟩, x.property.2⟩,
-     by rintro ⟨⟨p,hp⟩,hq⟩; rfl,
-     by rintro ⟨p,hp,hq⟩; rfl⟩
-  let e2 : {x : A // occurs x.val} ≃ {p : Equiv.Perm (Fin n) // avoids321 p ∧ occurs p} :=
-    ⟨fun x => ⟨x.val.val, x.val.property, x.property⟩,
-     fun x => ⟨⟨x.val, x.property.1⟩, x.property.2⟩,
-     by rintro ⟨⟨p,hp⟩,hq⟩; rfl,
-     by rintro ⟨p,hp,hq⟩; rfl⟩
-  have hc := Fintype.card_subtype_compl (fun x : A => occurs x.val)
-  have h1 := Fintype.card_congr e1
-  have h2 := Fintype.card_congr e2
-  have htwo := count_exactly_two n hn
-  simp only [Nat.card_eq_fintype_card] at htwo ⊢
-  change Fintype.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ ¬ occurs p} = Fintype.card A - 2
-  omega
-
-def record {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) : Prop :=
-  ∀ j, j < i → p j < p i
-
-lemma avoids_iff_nonrecords {n : ℕ} (p : Equiv.Perm (Fin n)) :
-    avoids321 p ↔ ∀ i j, i < j → ¬record p i → ¬record p j → p i < p j := by
-  constructor
-  · intro ha i j hij hni hnj
-    by_contra hnot
-    have hneq : p i ≠ p j := fun he => (ne_of_lt hij) (p.injective he)
-    have hji : p j < p i := by omega
-    have hk : ∃ k, k < i ∧ p i < p k := by
-      unfold record at hni
-      push_neg at hni
-      obtain ⟨k,hki,hik⟩ := hni
-      have hne : p i ≠ p k := fun he => (ne_of_gt hki) (p.injective he)
-      exact ⟨k,hki,by omega⟩
-    obtain ⟨k,hki,hik⟩ := hk
-    exact ha ⟨k,i,j,hki,hij,hji,hik⟩
-  · intro h ⟨i,j,k,hij,hjk,hkj,hji⟩
-    have hnj : ¬record p j := by
-      intro hr
-      have hlt := hr i hij
+private lemma card_dyck_succ (m : ℕ) :
+    (Dyck (m + 1)).card = ∑ j ∈ Finset.range (m + 1), (Dyck j).card * (Dyck (m - j)).card := by
+  -- Partition Dyck (m + 1) by the largest fixed point j : Fin (m + 1) with g j = j
+  let maxFix (g : Fin (m + 1) → Fin (m + 1)) (hg : g ∈ Dyck (m + 1)) : Fin (m + 1) :=
+    (Finset.univ.filter fun i : Fin (m + 1) => g i = i).max' (by
+      refine ⟨⟨0, Nat.succ_pos m⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
+      have hle := (mem_filter.mp hg).2.2 ⟨0, Nat.succ_pos m⟩
+      exact Fin.ext (Nat.eq_zero_of_le_zero hle))
+  have hmaxFix_eq : ∀ g hg, g (maxFix g hg) = maxFix g hg := fun g hg =>
+    (mem_filter.mp (Finset.max'_mem (Finset.univ.filter fun i : Fin (m + 1) => g i = i) _)).2
+  have hmaxFix_gt : ∀ g hg (i : Fin (m + 1)), maxFix g hg < i → g i < i := by
+    intro g hg i hi
+    have hle := (mem_filter.mp hg).2.2 i
+    refine lt_of_le_of_ne hle ?_
+    intro heq
+    have hmem : i ∈ Finset.univ.filter (fun k : Fin (m + 1) => g k = k) :=
+      mem_filter.mpr ⟨mem_univ _, heq⟩
+    exact not_le_of_gt hi (Finset.le_max' _ i hmem)
+  -- Express RHS as a sum over Sigma type
+  have hrhs : ∑ j ∈ Finset.range (m + 1), (Dyck j).card * (Dyck (m - j)).card =
+      ((Finset.univ : Finset (Fin (m + 1))).sigma fun j => (Dyck j.val) ×ˢ (Dyck (m - j.val))).card := by
+    rw [Finset.card_sigma]
+    simp_rw [Finset.card_product]
+    rw [Fin.sum_univ_eq_sum_range (fun j => (Dyck j).card * (Dyck (m - j)).card)]
+  rw [hrhs]
+  refine Finset.card_bij
+    (fun (g : Fin (m + 1) → Fin (m + 1)) (hg : g ∈ Dyck (m + 1)) =>
+      let j := maxFix g hg
+      ⟨j,
+        (fun i : Fin j.val => ⟨(g ⟨i.val, by omega⟩).val,
+          lt_of_le_of_lt ((mem_filter.mp hg).2.2 ⟨i.val, by omega⟩) i.isLt⟩,
+         fun t : Fin (m - j.val) => ⟨(g ⟨j.val + 1 + t.val, by omega⟩).val - j.val, by
+           have hlt := hmaxFix_gt g hg ⟨j.val + 1 + t.val, by omega⟩ (by
+             change j.val < j.val + 1 + t.val; omega)
+           change (g ⟨j.val + 1 + t.val, _⟩).val < j.val + 1 + t.val at hlt
+           omega⟩)⟩)
+    ?_ ?_ ?_
+  · intro g hg
+    have hmon := (mem_filter.mp hg).2.1
+    have hle := (mem_filter.mp hg).2.2
+    simp only [mem_sigma, mem_univ, mem_product, true_and, Dyck, mem_filter]
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+    · intro a b hab
+      exact hmon (show (⟨a.val, by omega⟩ : Fin (m + 1)) ≤ ⟨b.val, by omega⟩ from hab)
+    · intro k; exact hle ⟨k.val, by omega⟩
+    · intro a b hab
+      change (g ⟨(maxFix g hg).val + 1 + a.val, _⟩).val - (maxFix g hg).val ≤
+        (g ⟨(maxFix g hg).val + 1 + b.val, _⟩).val - (maxFix g hg).val
+      exact Nat.sub_le_sub_right
+        (hmon (show (⟨(maxFix g hg).val + 1 + a.val, by omega⟩ : Fin (m + 1)) ≤
+          ⟨(maxFix g hg).val + 1 + b.val, by omega⟩ by
+            show (maxFix g hg).val + 1 + a.val ≤ (maxFix g hg).val + 1 + b.val
+            change a.val ≤ b.val at hab; omega)) _
+    · intro t
+      have hlt := hmaxFix_gt g hg ⟨(maxFix g hg).val + 1 + t.val, by omega⟩ (by
+        show (maxFix g hg).val < (maxFix g hg).val + 1 + t.val; omega)
+      have hlt' : (g ⟨(maxFix g hg).val + 1 + t.val, by omega⟩).val < (maxFix g hg).val + 1 + t.val := hlt
+      show (g ⟨(maxFix g hg).val + 1 + t.val, by omega⟩).val - (maxFix g hg).val ≤ t.val
       omega
-    have hnk : ¬record p k := by
-      intro hr
-      have hlt := hr j hjk
-      omega
-    have hlt := h j k hjk hnj hnk
-    omega
-
-noncomputable def prefixMax {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) : ℕ :=
-  Finset.univ.sup (fun j : Fin n => if j ≤ i then (p j).val else 0)
-
-lemma val_le_prefixMax {n : ℕ} (p : Equiv.Perm (Fin n)) (i j : Fin n) (h : j ≤ i) :
-    (p j).val ≤ prefixMax p i := by
-  unfold prefixMax
-  have hh := Finset.le_sup (f := fun x : Fin n => if x ≤ i then (p x).val else 0) (Finset.mem_univ j)
-  simpa only [if_pos h] using hh
-
-lemma prefixMax_lt {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) : prefixMax p i < n := by
-  have hn : 0 < n := by have := i.isLt; omega
-  unfold prefixMax
-  apply (Finset.sup_lt_iff hn).2
-  intro j hj
-  split_ifs
-  · exact (p j).isLt
-  · exact hn
-
-lemma prefixMax_monotone {n : ℕ} (p : Equiv.Perm (Fin n)) : Monotone (prefixMax p) := by
-  intro i j hij
-  unfold prefixMax
-  apply Finset.sup_le
-  intro k hk
-  by_cases hki : k ≤ i
-  · simp only [if_pos hki]
-    have hkj : k ≤ j := le_trans hki hij
-    have hh := Finset.le_sup (f := fun x : Fin n => if x ≤ j then (p x).val else 0) (Finset.mem_univ k)
-    simpa only [if_pos hkj] using hh
-  · simp only [if_neg hki, zero_le]
-
-lemma index_le_prefixMax {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) : i.val ≤ prefixMax p i := by
-  let f (j : Fin (i.val + 1)) : Fin (prefixMax p i + 1) :=
-    ⟨(p ⟨j.val, by have := j.isLt; have := i.isLt; omega⟩).val, by
-      have hj : (⟨j.val, by have := j.isLt; have := i.isLt; omega⟩ : Fin n) ≤ i := by
-        simp only [Fin.le_def]; have := j.isLt; omega
-      have hh := val_le_prefixMax p i _ hj
-      omega⟩
-  have hf : Function.Injective f := by
-    intro x y he
-    apply Fin.ext
-    have hval : (f x).val = (f y).val := congrArg (fun t : Fin (prefixMax p i + 1) => t.val) he
-    have hp : p ⟨x.val, by have := x.isLt; have := i.isLt; omega⟩ =
-        p ⟨y.val, by have := y.isLt; have := i.isLt; omega⟩ := Fin.ext hval
-    have hh := p.injective hp
-    exact congrArg (fun t : Fin n => t.val) hh
-  have hc := Fintype.card_le_of_injective f hf
-  simp only [Fintype.card_fin] at hc
-  omega
-
-lemma prefixMax_eq_at_record {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n)
-    (hr : record p i) : prefixMax p i = (p i).val := by
-  apply le_antisymm
-  · unfold prefixMax
-    apply Finset.sup_le
-    intro j hj
-    by_cases hji : j ≤ i
-    · simp only [if_pos hji]
-      rcases hji.lt_or_eq with hlt | rfl
-      · exact Nat.le_of_lt (hr j hlt)
-      · exact le_rfl
-    · simp only [if_neg hji, zero_le]
-  · exact val_le_prefixMax p i i le_rfl
-
-lemma record_iff_prefix_below {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
-    record p i ↔ ∀ j, j < i → prefixMax p j < (p i).val := by
-  constructor
-  · intro hr j hji
-    have hpi : 0 < (p i).val := by have hh := hr j hji; omega
-    unfold prefixMax
-    apply (Finset.sup_lt_iff hpi).2
-    intro k hk
-    by_cases hkj : k ≤ j
-    · simp only [if_pos hkj]
-      exact hr k (lt_of_le_of_lt hkj hji)
-    · simp only [if_neg hkj]
-      exact hpi
-  · intro hr j hji
-    change (p j).val < (p i).val
-    exact lt_of_le_of_lt (val_le_prefixMax p j j le_rfl) (hr j hji)
-
-lemma record_iff_eq_prefixMax {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
-    record p i ↔ prefixMax p i = (p i).val := by
-  constructor
-  · exact prefixMax_eq_at_record p i
-  · intro he j hji
-    have hle := val_le_prefixMax p i j hji.le
-    have hneq : p j ≠ p i := fun hh => (ne_of_lt hji) (p.injective hh)
-    rw [he] at hle
-    have hv : (p j).val ≠ (p i).val := fun hh => hneq (Fin.ext hh)
-    change (p j).val < (p i).val
-    exact lt_of_le_of_ne hle hv
-
-lemma prefixMax_attained {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
-    ∃ j, j ≤ i ∧ prefixMax p i = (p j).val := by
-  let f (j : Fin n) := if j ≤ i then (p j).val else 0
-  obtain ⟨j,hj,he⟩ := (Finset.univ : Finset (Fin n)).exists_mem_eq_sup
-    ⟨i, Finset.mem_univ i⟩ f
-  by_cases hji : j ≤ i
-  · exact ⟨j,hji,by simpa only [prefixMax, f, if_pos hji] using he⟩
-  · have hzero : prefixMax p i = 0 := by simpa only [prefixMax, f, if_neg hji] using he
-    have hle := val_le_prefixMax p i i le_rfl
-    refine ⟨i,le_rfl,?_⟩
-    omega
-
-lemma record_iff_new_max {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
-    record p i ↔ ∀ j, j < i → prefixMax p j < prefixMax p i := by
-  constructor
-  · intro hr j hji
-    rw [prefixMax_eq_at_record p i hr]
-    exact (record_iff_prefix_below p i).1 hr j hji
-  · intro hr
-    apply (record_iff_eq_prefixMax p i).2
-    obtain ⟨j,hji,he⟩ := prefixMax_attained p i
-    by_cases h : j = i
-    · simpa only [h] using he
-    · have hjlt : j < i := lt_of_le_of_ne hji h
-      have hlt := hr j hjlt
-      have hge := val_le_prefixMax p j j le_rfl
-      omega
-
-lemma no_smaller_nonrecord {n : ℕ} (p q : Equiv.Perm (Fin n)) (i : Fin n)
-    (hq : avoids321 q)
-    (hrec : ∀ j, record p j ↔ record q j)
-    (hrecords : ∀ j, record p j → p j = q j)
-    (hprior : ∀ j, j < i → p j = q j)
-    (hni : ¬ record p i) : ¬ p i < q i := by
-  intro hlt
-  let j := q.symm (p i)
-  have hqj : q j = p i := by simp [j]
-  have hnj : ¬ record q j := by
-    intro hqrec
-    have hprec : record p j := (hrec j).2 hqrec
-    have heq := hrecords j hprec
-    have hpji : p j = p i := heq.trans hqj
-    have hji : j = i := p.injective hpji
-    exact hni (hji ▸ hprec)
-  have hij : i < j := by
-    rcases lt_trichotomy j i with hji | hji | hji
-    · have hpji : p j = p i := (hprior j hji).trans hqj
-      have he : j = i := p.injective hpji
-      exact (ne_of_lt hji he).elim
-    · have heqi : q i = p i := by simpa only [hji] using hqj
-      exact (ne_of_lt hlt heqi.symm).elim
-    · exact hji
-  have hniq : ¬ record q i := fun hqi => hni ((hrec i).2 hqi)
-  have hqinc := (avoids_iff_nonrecords q).1 hq i j hij hniq hnj
-  rw [hqj] at hqinc
-  exact (lt_asymm hlt) hqinc
-
-lemma equal_of_equal_records {n : ℕ} (p q : Equiv.Perm (Fin n))
-    (hp : avoids321 p) (hq : avoids321 q)
-    (hrec : ∀ i, record p i ↔ record q i)
-    (hrecords : ∀ i, record p i → p i = q i) : p = q := by
-  have hall : ∀ k : ℕ, ∀ i : Fin n, i.val = k → p i = q i := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro i hi
-      by_cases hir : record p i
-      · exact hrecords i hir
-      · have hprior : ∀ j, j < i → p j = q j := by
-          intro j hji
-          exact ih j.val (by simp only [Fin.lt_def] at hji; omega) j rfl
-        have hniq : ¬ record q i := fun hqi => hir ((hrec i).2 hqi)
-        have ha := no_smaller_nonrecord p q i hq hrec hrecords hprior hir
-        have hb := no_smaller_nonrecord q p i hp (fun j => (hrec j).symm)
-          (fun j hj => (hrecords j ((hrec j).2 hj)).symm)
-          (fun j hj => (hprior j hj).symm) hniq
-        exact le_antisymm (le_of_not_gt hb) (le_of_not_gt ha)
-  ext i
-  exact congrArg Fin.val (hall i.val i rfl)
-
-lemma eq_of_equal_prefixMax {n : ℕ} (p q : Equiv.Perm (Fin n))
-    (hp : avoids321 p) (hq : avoids321 q)
-    (hmax : prefixMax p = prefixMax q) : p = q := by
-  have hrecords : ∀ i, record p i ↔ record q i := by
-    intro i
-    rw [record_iff_new_max, record_iff_new_max]
-    rw [hmax]
-  have hvalues : ∀ i, record p i → p i = q i := by
-    intro i hpi
-    have hqi := (hrecords i).1 hpi
-    apply Fin.ext
-    calc
-      (p i).val = prefixMax p i := (prefixMax_eq_at_record p i hpi).symm
-      _ = prefixMax q i := congrFun hmax i
-      _ = (q i).val := prefixMax_eq_at_record q i hqi
-  exact equal_of_equal_records p q hp hq hrecords hvalues
-
-structure Envelope (n : ℕ) where
-  cap : Fin n → Fin n
-  mono : Monotone cap
-  above : ∀ i, i ≤ cap i
-
-noncomputable def envelope {n : ℕ} (p : Equiv.Perm (Fin n)) : Envelope n where
-  cap i := ⟨prefixMax p i, prefixMax_lt p i⟩
-  mono := by
-    intro i j hij
-    exact prefixMax_monotone p hij
-  above := by
-    intro i
-    exact index_le_prefixMax p i
-
-lemma envelope_injective (n : ℕ) :
-    Function.Injective (fun p : {p : Equiv.Perm (Fin n) // avoids321 p} => envelope p.val) := by
-  intro p q he
-  have hmax : prefixMax p.val = prefixMax q.val := by
+  · intro g₁ hg₁ g₂ hg₂ heq
+    have hj : maxFix g₁ hg₁ = maxFix g₂ hg₂ := congrArg Sigma.fst heq
+    have h1 : ∀ (i : Fin (maxFix g₁ hg₁).val),
+        (g₁ ⟨i.val, by omega⟩).val = (g₂ ⟨i.val, by omega⟩).val := by
+      have hgen : ∀ {j₁ j₂ : Fin (m + 1)}
+          {p₁ : (Fin j₁.val → Fin j₁.val) × (Fin (m - j₁.val) → Fin (m - j₁.val))}
+          {p₂ : (Fin j₂.val → Fin j₂.val) × (Fin (m - j₂.val) → Fin (m - j₂.val))},
+          (⟨j₁, p₁⟩ : Σ j : Fin (m + 1), (Fin j.val → Fin j.val) × (Fin (m - j.val) → Fin (m - j.val))) =
+            ⟨j₂, p₂⟩ → ∀ (i : Fin j₁.val) (hi₂ : i.val < j₂.val), (p₁.1 i).val = (p₂.1 ⟨i.val, hi₂⟩).val := by
+        intro j₁ j₂ p₁ p₂ h; cases h; intro i _; rfl
+      intro i
+      exact hgen heq i (hj ▸ i.isLt)
+    have h2 : ∀ (t : Fin (m - (maxFix g₁ hg₁).val)),
+        (g₁ ⟨(maxFix g₁ hg₁).val + 1 + t.val, by omega⟩).val - (maxFix g₁ hg₁).val =
+        (g₂ ⟨(maxFix g₁ hg₁).val + 1 + t.val, by omega⟩).val - (maxFix g₁ hg₁).val := by
+      have hgen : ∀ {j₁ j₂ : Fin (m + 1)}
+          {p₁ : (Fin j₁.val → Fin j₁.val) × (Fin (m - j₁.val) → Fin (m - j₁.val))}
+          {p₂ : (Fin j₂.val → Fin j₂.val) × (Fin (m - j₂.val) → Fin (m - j₂.val))},
+          (⟨j₁, p₁⟩ : Σ j : Fin (m + 1), (Fin j.val → Fin j.val) × (Fin (m - j.val) → Fin (m - j.val))) =
+            ⟨j₂, p₂⟩ → ∀ (t : Fin (m - j₁.val)) (ht₂ : t.val < m - j₂.val), (p₁.2 t).val = (p₂.2 ⟨t.val, ht₂⟩).val := by
+        intro j₁ j₂ p₁ p₂ h; cases h; intro t _; rfl
+      intro t
+      have ht := hgen heq t (hj ▸ t.isLt)
+      simpa [hj] using ht
     funext i
-    exact congrArg (fun e : Envelope n => (e.cap i).val) he
-  apply Subtype.ext
-  exact eq_of_equal_prefixMax p.val q.val p.property q.property hmax
-
-def rise {n : ℕ} (e : Envelope n) (i : Fin n) : Prop :=
-  ∀ j, j < i → e.cap j < e.cap i
-
-lemma rise_injective {n : ℕ} (e : Envelope n) (i j : Fin n)
-    (hi : rise e i) (hj : rise e j) (he : e.cap i = e.cap j) : i = j := by
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact ((ne_of_lt (hj i hij)) he).elim
-  · exact hij
-  · exact ((ne_of_lt (hi j hij)) he.symm).elim
-
-noncomputable def risePositions {n : ℕ} (e : Envelope n) : Finset (Fin n) := by
-  classical
-  exact Finset.univ.filter (rise e)
-
-noncomputable def riseValues {n : ℕ} (e : Envelope n) : Finset (Fin n) := by
-  classical
-  exact (risePositions e).image e.cap
-
-lemma riseValues_card {n : ℕ} (e : Envelope n) :
-    (riseValues e).card = (risePositions e).card := by
-  classical
-  unfold riseValues
-  apply Finset.card_image_of_injOn
-  intro i hi j hj he
-  have hi' : rise e i := (Finset.mem_filter.mp hi).2
-  have hj' : rise e j := (Finset.mem_filter.mp hj).2
-  exact rise_injective e i j hi' hj' he
-
-lemma riseComplements_card {n : ℕ} (e : Envelope n) :
-    ((risePositions e)ᶜ).card = ((riseValues e)ᶜ).card := by
-  classical
-  simp only [Finset.card_compl, Fintype.card_fin, riseValues_card]
-
-noncomputable def complementOrderIso {n : ℕ} (e : Envelope n) :
-    {i : Fin n // i ∈ (risePositions e)ᶜ} ≃o {i : Fin n // i ∈ (riseValues e)ᶜ} := by
-  classical
-  let A := (risePositions e)ᶜ
-  let B := (riseValues e)ᶜ
-  have h : B.card = A.card := (riseComplements_card e).symm
-  exact (A.orderIsoOfFin rfl).symm.trans (B.orderIsoOfFin h)
-
-noncomputable def riseOrderIso {n : ℕ} (e : Envelope n) :
-    {i : Fin n // i ∈ risePositions e} ≃o {i : Fin n // i ∈ riseValues e} := by
-  classical
-  let A := risePositions e
-  let B := riseValues e
-  have h : B.card = A.card := riseValues_card e
-  exact (A.orderIsoOfFin rfl).symm.trans (B.orderIsoOfFin h)
-
-instance (n : ℕ) (p : Equiv.Perm (Fin n)) : Decidable (avoids321 p) := by
-  unfold avoids321
-  infer_instance
-instance (n : ℕ) (p : Equiv.Perm (Fin n)) : Decidable (occurs p) := by
-  unfold occurs
-  infer_instance
-
-def smallCount (n : ℕ) : ℕ :=
-  ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter (fun p => avoids321 p ∧ ¬ occurs p)).card
-
-theorem small_zero : smallCount 0 = 1 := by decide
-theorem small_one : smallCount 1 = 1 := by decide
-theorem small_two : smallCount 2 = 1 := by decide
-theorem small_three : smallCount 3 = 3 := by decide
-theorem small_four : smallCount 4 = 13 := by decide
-
-lemma smallCount_eq_card (n : ℕ) : smallCount n =
-    Nat.card {p : Equiv.Perm (Fin n) // avoids321 p ∧ ¬ occurs p} := by
-  classical
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rfl
-
-noncomputable def capRiseIso {n : ℕ} (e : Envelope n) :
-    {i : Fin n // i ∈ risePositions e} ≃o {i : Fin n // i ∈ riseValues e} := by
-  classical
-  let f (i : {i : Fin n // i ∈ risePositions e}) : {i : Fin n // i ∈ riseValues e} :=
-    ⟨e.cap i.val, Finset.mem_image.mpr ⟨i.val, i.property, rfl⟩⟩
-  have hm : StrictMono f := by
-    intro i j hij
-    have hj : rise e j.val := (Finset.mem_filter.mp j.property).2
-    exact hj i.val hij
-  have hs : Function.Surjective f := by
-    intro y
-    obtain ⟨i,hi,he⟩ := Finset.mem_image.mp y.property
-    refine ⟨⟨i,hi⟩,?_⟩
-    exact Subtype.ext he
-  exact hm.orderIsoOfSurjective f hs
-
-lemma riseOrderIso_apply {n : ℕ} (e : Envelope n) (i : {i : Fin n // i ∈ risePositions e}) :
-    (riseOrderIso e i).val = e.cap i.val := by
-  have he : riseOrderIso e = capRiseIso e := Subsingleton.elim _ _
-  rw [he]
-  rfl
-
-noncomputable def rebuild {n : ℕ} (e : Envelope n) : Equiv.Perm (Fin n) := by
-  classical
-  let a : {i : Fin n // i ∉ risePositions e} ≃ {i : Fin n // i ∈ (risePositions e)ᶜ} :=
-    Equiv.subtypeEquivRight (fun _ => by simp)
-  let b : {i : Fin n // i ∉ riseValues e} ≃ {i : Fin n // i ∈ (riseValues e)ᶜ} :=
-    Equiv.subtypeEquivRight (fun _ => by simp)
-  let c := a.trans ((complementOrderIso e).toEquiv.trans b.symm)
-  exact Equiv.subtypeCongr (capRiseIso e).toEquiv c
-
-lemma rise_prefix_image {n : ℕ} (e : Envelope n) (i : Fin n) :
-    ((risePositions e).filter (fun j => j ≤ i)).image e.cap =
-      (riseValues e).filter (fun v => v ≤ e.cap i) := by
-  classical
-  unfold riseValues
-  ext v
-  simp only [Finset.mem_image, Finset.mem_filter]
-  constructor
-  · rintro ⟨j,⟨hj,hji⟩,rfl⟩
-    exact ⟨⟨j,hj,rfl⟩,e.mono hji⟩
-  · rintro ⟨⟨j,hj,rfl⟩,hvi⟩
-    have hji : j ≤ i := by
-      by_contra hn
-      have hij : i < j := lt_of_not_ge hn
-      have hjrise : rise e j := (Finset.mem_filter.mp hj).2
-      exact (not_lt_of_ge hvi) (hjrise i hij)
-    exact ⟨j,⟨hj,hji⟩,rfl⟩
-
-lemma rise_prefix_card {n : ℕ} (e : Envelope n) (i : Fin n) :
-    ((risePositions e).filter (fun j => j ≤ i)).card =
-      ((riseValues e).filter (fun v => v ≤ e.cap i)).card := by
-  classical
-  rw [← rise_prefix_image]
-  symm
-  apply Finset.card_image_of_injOn
-  intro a ha b hb he
-  have ha' : rise e a := (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).2
-  have hb' : rise e b := (Finset.mem_filter.mp (Finset.mem_filter.mp hb).1).2
-  exact rise_injective e a b ha' hb' he
-
-lemma nonrise_prefix_card_le {n : ℕ} (e : Envelope n) (i : Fin n) :
-    (((risePositions e)ᶜ).filter (fun j => j ≤ i)).card ≤
-      (((riseValues e)ᶜ).filter (fun v => v ≤ e.cap i)).card := by
-  classical
-  let R := risePositions e
-  let V := riseValues e
-  have hp := rise_prefix_card e i
-  change (R.filter (fun j => j ≤ i)).card = (V.filter (fun v => v ≤ e.cap i)).card at hp
-  have h1 := Finset.card_filter_add_card_filter_not (s := Finset.Iic i) (fun j => j ∈ R)
-  have h2 := Finset.card_filter_add_card_filter_not (s := Finset.Iic (e.cap i)) (fun j => j ∈ V)
-  have a : (Finset.Iic i).filter (fun j => j ∈ R) = R.filter (fun j => j ≤ i) := by
-    ext j; simp [and_comm]
-  have b : (Finset.Iic i).filter (fun j => j ∉ R) = (Rᶜ).filter (fun j => j ≤ i) := by
-    ext j; simp [and_comm]
-  have c : (Finset.Iic (e.cap i)).filter (fun j => j ∈ V) = V.filter (fun j => j ≤ e.cap i) := by
-    ext j; simp [and_comm]
-  have d : (Finset.Iic (e.cap i)).filter (fun j => j ∉ V) = (Vᶜ).filter (fun j => j ≤ e.cap i) := by
-    ext j; simp [and_comm]
-  rw [a,b] at h1
-  rw [c,d] at h2
-  simp only [Fin.card_Iic] at h1 h2
-  have hi := e.above i
-  change i.val ≤ (e.cap i).val at hi
-  change ((Rᶜ).filter (fun j => j ≤ i)).card ≤ ((Vᶜ).filter (fun j => j ≤ e.cap i)).card
-  omega
-
-lemma orderIso_prefix_card {n : ℕ} (A B : Finset (Fin n)) (E : A ≃o B) (i : A) :
-    (A.filter (fun x => x ≤ i.val)).card =
-      (B.filter (fun y => y ≤ (E i).val)).card := by
-  classical
-  refine Finset.card_bij (fun x hx => (E ⟨x,(Finset.mem_filter.mp hx).1⟩).val) ?_ ?_ ?_
-  · intro x hx
-    have hxle : (⟨x,(Finset.mem_filter.mp hx).1⟩ : A) ≤ i := (Finset.mem_filter.mp hx).2
-    exact Finset.mem_filter.mpr ⟨(E ⟨x,(Finset.mem_filter.mp hx).1⟩).property, E.monotone hxle⟩
-  · intro x hx y hy he
-    have he' : E ⟨x,(Finset.mem_filter.mp hx).1⟩ = E ⟨y,(Finset.mem_filter.mp hy).1⟩ := Subtype.ext he
-    exact congrArg Subtype.val (E.injective he')
-  · intro y hy
-    let yy : B := ⟨y,(Finset.mem_filter.mp hy).1⟩
-    let xx : A := E.symm yy
-    have hyle : yy ≤ E i := (Finset.mem_filter.mp hy).2
-    have hxle : xx ≤ i := by
-      apply (E.le_iff_le).1
-      simpa [xx] using hyle
-    have hx : xx.val ∈ A.filter (fun x => x ≤ i.val) := Finset.mem_filter.mpr ⟨xx.property,hxle⟩
-    refine ⟨xx.val,hx,?_⟩
-    change (E xx).val = y
-    simp [xx,yy]
-
-lemma rebuild_of_rise {n : ℕ} (e : Envelope n) (i : Fin n) (hi : i ∈ risePositions e) :
-    rebuild e i = e.cap i := by
-  classical
-  simp [rebuild, Equiv.subtypeCongr, Equiv.sumCompl_symm_apply_of_pos hi, capRiseIso] <;> rfl
-
-lemma rebuild_of_nonrise {n : ℕ} (e : Envelope n) (i : Fin n) (hi : i ∉ risePositions e) :
-    rebuild e i = (complementOrderIso e ⟨i, by simpa using hi⟩).val := by
-  classical
-  simp [rebuild, Equiv.subtypeCongr, Equiv.sumCompl_symm_apply_of_neg hi] <;> rfl
-
-lemma complement_image_le_cap {n : ℕ} (e : Envelope n) (i : Fin n)
-    (hi : i ∉ risePositions e) :
-    (complementOrderIso e ⟨i, by simpa using hi⟩).val ≤ e.cap i := by
-  classical
-  let A := (risePositions e)ᶜ
-  let B := (riseValues e)ᶜ
-  let ii : A := ⟨i, by simpa [A] using hi⟩
-  let x : B := complementOrderIso e ii
-  have hcard := nonrise_prefix_card_le e i
-  change (A.filter (fun j => j ≤ i)).card ≤ (B.filter (fun v => v ≤ e.cap i)).card at hcard
-  have heq := orderIso_prefix_card A B (complementOrderIso e) ii
-  change (A.filter (fun j => j ≤ i)).card = (B.filter (fun v => v ≤ x.val)).card at heq
-  by_contra hn
-  have hlt : e.cap i < x.val := lt_of_not_ge hn
-  have hsub : B.filter (fun v => v ≤ e.cap i) ⊆ B.filter (fun v => v ≤ x.val) := by
-    intro v hv
-    obtain ⟨hvB,hvle⟩ := Finset.mem_filter.mp hv
-    exact Finset.mem_filter.mpr ⟨hvB,le_trans hvle hlt.le⟩
-  have hmem : x.val ∈ B.filter (fun v => v ≤ x.val) :=
-    Finset.mem_filter.mpr ⟨x.property,le_rfl⟩
-  have hnot : x.val ∉ B.filter (fun v => v ≤ e.cap i) := by
-    simp only [Finset.mem_filter, not_and]
-    intro _ hxle
-    exact (not_le_of_gt hlt) hxle
-  have hstrict := Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsub).2 ⟨x.val,hmem,hnot⟩)
-  omega
-
-lemma rebuild_le_cap {n : ℕ} (e : Envelope n) (i : Fin n) : rebuild e i ≤ e.cap i := by
-  classical
-  by_cases hi : i ∈ risePositions e
-  · rw [rebuild_of_rise e i hi]
-  · rw [rebuild_of_nonrise e i hi]
-    exact complement_image_le_cap e i hi
-
-lemma prior_rise_same_cap {n : ℕ} (e : Envelope n) (i : Fin n) :
-    ∃ j, j ≤ i ∧ rise e j ∧ e.cap j = e.cap i := by
-  classical
-  let S : Finset (Fin n) := Finset.univ.filter (fun j => j ≤ i ∧ e.cap j = e.cap i)
-  have hi : i ∈ S := by simp [S]
-  let j := S.min' ⟨i,hi⟩
-  have hj := Finset.min'_mem S ⟨i,hi⟩
-  have hjle : j ≤ i := (Finset.mem_filter.mp hj).2.1
-  have hjeq : e.cap j = e.cap i := (Finset.mem_filter.mp hj).2.2
-  refine ⟨j,hjle,?_,hjeq⟩
-  intro k hkj
-  have hle := e.mono hkj.le
-  apply lt_of_le_of_ne hle
-  intro heq
-  have hk : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_trans hkj.le hjle, heq.trans hjeq⟩
-  have hmin := Finset.min'_le S k hk
-  exact (not_le_of_gt hkj) hmin
-
-lemma rebuild_prefixMax {n : ℕ} (e : Envelope n) (i : Fin n) :
-    prefixMax (rebuild e) i = (e.cap i).val := by
-  classical
-  apply le_antisymm
-  · unfold prefixMax
-    apply Finset.sup_le
-    intro j hj
-    by_cases hji : j ≤ i
-    · simp only [if_pos hji]
-      exact le_trans (rebuild_le_cap e j) (e.mono hji)
-    · simp only [if_neg hji, zero_le]
-  · obtain ⟨j,hji,hjr,hjeq⟩ := prior_rise_same_cap e i
-    have hjmem : j ∈ risePositions e := by simp [risePositions, hjr]
-    have hl := val_le_prefixMax (rebuild e) i j hji
-    rw [rebuild_of_rise e j hjmem, hjeq] at hl
-    exact hl
-
-lemma rebuild_record_iff {n : ℕ} (e : Envelope n) (i : Fin n) :
-    record (rebuild e) i ↔ rise e i := by
-  rw [record_iff_new_max]
-  unfold rise
-  constructor
-  · intro hr j hji
-    have hh := hr j hji
-    rw [rebuild_prefixMax e j, rebuild_prefixMax e i] at hh
-    exact hh
-  · intro hr j hji
-    rw [rebuild_prefixMax e j, rebuild_prefixMax e i]
-    exact hr j hji
-
-lemma rebuild_avoids {n : ℕ} (e : Envelope n) : avoids321 (rebuild e) := by
-  classical
-  apply (avoids_iff_nonrecords (rebuild e)).2
-  intro i j hij hni hnj
-  have hi : i ∉ risePositions e := by
-    simp only [risePositions, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun hr => hni ((rebuild_record_iff e i).2 hr)
-  have hj : j ∉ risePositions e := by
-    simp only [risePositions, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun hr => hnj ((rebuild_record_iff e j).2 hr)
-  rw [rebuild_of_nonrise e i hi, rebuild_of_nonrise e j hj]
-  exact (complementOrderIso e).strictMono hij
-
-lemma Envelope.ext {n : ℕ} (a b : Envelope n) (h : a.cap = b.cap) : a = b := by
-  cases a; cases b; simp_all
-
-lemma envelope_rebuild {n : ℕ} (e : Envelope n) : envelope (rebuild e) = e := by
-  apply Envelope.ext
-  funext i
-  apply Fin.ext
-  exact rebuild_prefixMax e i
-
-noncomputable def envelopeEquiv (n : ℕ) :
-    {p : Equiv.Perm (Fin n) // avoids321 p} ≃ Envelope n where
-  toFun p := envelope p.val
-  invFun e := ⟨rebuild e, rebuild_avoids e⟩
-  left_inv p := by
-    apply envelope_injective n
-    exact envelope_rebuild (envelope p.val)
-  right_inv := envelope_rebuild
-
-end Mesh443
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-namespace EnvelopeRec
-
-structure Envelope (n : ℕ) where
-  cap : Fin n → Fin n
-  mono : Monotone cap
-  above : ∀ i, i ≤ cap i
-
-noncomputable def fixedPositions {n : ℕ} (e : Envelope (n+1)) : Finset (Fin (n+1)) := by
-  classical
-  exact Finset.univ.filter (fun i => e.cap i = i)
-
-lemma last_fixed {n : ℕ} (e : Envelope (n+1)) : e.cap (Fin.last n) = Fin.last n := by
-  apply Fin.ext
-  have h := e.above (Fin.last n)
-  have hlt := (e.cap (Fin.last n)).isLt
-  simp only [Fin.le_def, Fin.val_last] at h ⊢
-  omega
-
-lemma fixed_nonempty {n : ℕ} (e : Envelope (n+1)) : (fixedPositions e).Nonempty := by
-  classical
-  exact ⟨Fin.last n, by simp [fixedPositions, last_fixed]⟩
-
-noncomputable def pivot {n : ℕ} (e : Envelope (n+1)) : Fin (n+1) :=
-  (fixedPositions e).min' (fixed_nonempty e)
-
-lemma pivot_fixed {n : ℕ} (e : Envelope (n+1)) : e.cap (pivot e) = pivot e := by
-  classical
-  have h := Finset.min'_mem (fixedPositions e) (fixed_nonempty e)
-  exact (Finset.mem_filter.mp h).2
-
-lemma above_before_pivot {n : ℕ} (e : Envelope (n+1)) (i : Fin (n+1))
-    (hi : i < pivot e) : i < e.cap i := by
-  classical
-  have hle := e.above i
-  apply lt_of_le_of_ne hle
-  intro he
-  have him : i ∈ fixedPositions e := by simp [fixedPositions, he.symm]
-  have hm := Finset.min'_le (fixedPositions e) i him
-  exact (not_le_of_gt hi) hm
-
-noncomputable def left {n : ℕ} (e : Envelope (n+1)) : Envelope (pivot e).val where
-  cap k := ⟨(e.cap ⟨k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩).val - 1, by
-    have hk : (⟨k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩ : Fin (n+1)) < pivot e := by
-      simp only [Fin.lt_def]; exact k.isLt
-    have hlt := above_before_pivot e _ hk
-    have hle := e.mono hk.le
-    rw [pivot_fixed e] at hle
-    simp only [Fin.lt_def] at hlt
-    simp only [Fin.le_def] at hle
-    omega⟩
-  mono := by
-    intro x y hxy
-    have h := e.mono (show (⟨x.val, by have := x.isLt; have := (pivot e).isLt; omega⟩ : Fin (n+1)) ≤
-        ⟨y.val, by have := y.isLt; have := (pivot e).isLt; omega⟩ from hxy)
-    simp only [Fin.le_def] at h ⊢
-    omega
-  above := by
-    intro k
-    have hk : (⟨k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩ : Fin (n+1)) < pivot e := by
-      simp only [Fin.lt_def]; exact k.isLt
-    have h := above_before_pivot e _ hk
-    simp only [Fin.lt_def] at h
-    simp only [Fin.le_def]
-    omega
-
-noncomputable def right {n : ℕ} (e : Envelope (n+1)) : Envelope (n - (pivot e).val) where
-  cap k := ⟨(e.cap ⟨(pivot e).val + 1 + k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩).val - ((pivot e).val + 1), by
-    have h := (e.cap ⟨(pivot e).val + 1 + k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩).isLt
-    have ha := e.above ⟨(pivot e).val + 1 + k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩
-    simp only [Fin.le_def] at ha
-    omega⟩
-  mono := by
-    intro x y hxy
-    have h := e.mono (show (⟨(pivot e).val + 1 + x.val, by have := x.isLt; have := (pivot e).isLt; omega⟩ : Fin (n+1)) ≤
-        ⟨(pivot e).val + 1 + y.val, by have := y.isLt; have := (pivot e).isLt; omega⟩ from by simp only [Fin.le_def] at *; omega)
-    simp only [Fin.le_def] at h ⊢
-    omega
-  above := by
-    intro k
-    have h := e.above ⟨(pivot e).val + 1 + k.val, by have := k.isLt; have := (pivot e).isLt; omega⟩
-    simp only [Fin.le_def] at h ⊢
-    omega
-
-end EnvelopeRec
-
-namespace EnvelopeRec
-
-def spliceCap {n : ℕ} (j : Fin (n+1)) (L : Envelope j.val)
-    (R : Envelope (n-j.val)) (x : Fin (n+1)) : Fin (n+1) :=
-  if h : x.val < j.val then
-    ⟨(L.cap ⟨x.val,h⟩).val + 1, by have := (L.cap ⟨x.val,h⟩).isLt; have := j.isLt; omega⟩
-  else if hx : x.val = j.val then j
-  else
-    ⟨j.val + 1 + (R.cap ⟨x.val-(j.val+1), by have := x.isLt; have := j.isLt; omega⟩).val,
-      by have := (R.cap ⟨x.val-(j.val+1), by have := x.isLt; have := j.isLt; omega⟩).isLt
-         have := j.isLt; omega⟩
-
-lemma splice_above {n : ℕ} (j : Fin (n+1)) (L : Envelope j.val)
-    (R : Envelope (n-j.val)) (x : Fin (n+1)) : x ≤ spliceCap j L R x := by
-  by_cases hx : x.val < j.val
-  · have h := L.above ⟨x.val,hx⟩
-    simp only [Fin.le_def] at h ⊢
-    simp only [spliceCap, dif_pos hx]
-    omega
-  · by_cases he : x.val = j.val
-    · simp only [Fin.le_def]
-      simp [spliceCap, hx, he]
-    · have h := R.above ⟨x.val-(j.val+1), by have := x.isLt; have := j.isLt; omega⟩
-      simp only [Fin.le_def] at h ⊢
-      simp only [spliceCap, dif_neg hx, dif_neg he]
-      omega
-
-end EnvelopeRec
-
-namespace EnvelopeRec
-lemma splice_mono {n : ℕ} (j : Fin (n+1)) (L : Envelope j.val)
-    (R : Envelope (n-j.val)) : Monotone (spliceCap j L R) := by
-  intro x y hxy
-  by_cases hx : x.val < j.val
-  · by_cases hy : y.val < j.val
-    · have hm := L.mono (show (⟨x.val,hx⟩ : Fin j.val) ≤ ⟨y.val,hy⟩ from hxy)
-      simp only [Fin.le_def] at hm ⊢
-      simp only [spliceCap, dif_pos hx, dif_pos hy]
-      omega
-    · by_cases hyj : y.val = j.val
-      · have hb := (L.cap ⟨x.val,hx⟩).isLt
-        simp only [Fin.le_def]
-        simp only [spliceCap, dif_pos hx, dif_neg hy, dif_pos hyj]
+    apply Fin.ext
+    by_cases hlt : i.val < (maxFix g₁ hg₁).val
+    · exact h1 ⟨i.val, hlt⟩
+    · by_cases heqi : i.val = (maxFix g₁ hg₁).val
+      · have hi1 : i = maxFix g₁ hg₁ := Fin.ext heqi
+        rw [hi1, hmaxFix_eq g₁ hg₁, hj, hmaxFix_eq g₂ hg₂]
+      · have hgt : (maxFix g₁ hg₁).val < i.val := by omega
+        let t : Fin (m - (maxFix g₁ hg₁).val) := ⟨i.val - (maxFix g₁ hg₁).val - 1, by omega⟩
+        have ht := h2 t
+        have hidx : (⟨(maxFix g₁ hg₁).val + 1 + t.val, by omega⟩ : Fin (m + 1)) = i := by
+          apply Fin.ext; dsimp [t]; omega
+        rw [hidx] at ht
+        have hge1 : (maxFix g₁ hg₁).val ≤ (g₁ i).val := by
+          have := (mem_filter.mp hg₁).2.1 (le_of_lt (show maxFix g₁ hg₁ < i from hgt))
+          rw [hmaxFix_eq g₁ hg₁] at this; exact this
+        have hge2 : (maxFix g₁ hg₁).val ≤ (g₂ i).val := by
+          have hgt2 : maxFix g₂ hg₂ < i := by rw [← hj]; exact hgt
+          have := (mem_filter.mp hg₂).2.1 (le_of_lt hgt2)
+          rw [hmaxFix_eq g₂ hg₂, ← hj] at this; exact this
         omega
-      · have hb := (L.cap ⟨x.val,hx⟩).isLt
-        simp only [Fin.le_def]
-        simp only [spliceCap, dif_pos hx, dif_neg hy, dif_neg hyj]
-        omega
-  · by_cases hxj : x.val = j.val
-    · by_cases hy : y.val < j.val
-      · simp only [Fin.le_def] at hxy
-        omega
-      · by_cases hyj : y.val = j.val
-        · simp only [Fin.le_def]
-          simp only [spliceCap, dif_neg hx, dif_neg hy, dif_pos hxj, dif_pos hyj]
-          exact le_rfl
-        · simp only [Fin.le_def]
-          simp only [spliceCap, dif_neg hx, dif_neg hy, dif_pos hxj, dif_neg hyj]
+  · rintro ⟨j, ⟨h₁, h₂⟩⟩ hmem
+    simp only [mem_sigma, mem_univ, mem_product, true_and, Dyck, mem_filter] at hmem
+    rcases hmem with ⟨⟨h₁_mon, h₁_le⟩, ⟨h₂_mon, h₂_le⟩⟩
+    let g : Fin (m + 1) → Fin (m + 1) := fun i =>
+      if hlt : i.val < j.val then ⟨(h₁ ⟨i.val, hlt⟩).val, by omega⟩
+      else if heqi : i.val = j.val then j
+      else ⟨j.val + (h₂ ⟨i.val - j.val - 1, by omega⟩).val, by
+        have := (h₂ ⟨i.val - j.val - 1, by omega⟩).isLt; omega⟩
+    have hg_mem : g ∈ Dyck (m + 1) := by
+      simp only [Dyck, mem_filter, mem_univ, true_and]
+      refine ⟨?_, ?_⟩
+      · intro a b hab
+        change (g a).val ≤ (g b).val
+        dsimp only [g]
+        split_ifs with ha1 hb1 hb2 ha2 hb3 hb4 hb5 hb6
+        · exact h₁_mon (show (⟨a.val, ha1⟩ : Fin j.val) ≤ ⟨b.val, hb1⟩ from hab)
+        · exact le_of_lt (h₁ ⟨a.val, ha1⟩).isLt
+        · exact le_trans (le_of_lt (h₁ ⟨a.val, ha1⟩).isLt) (Nat.le_add_right _ _)
+        · omega
+        · exact le_refl _
+        · exact Nat.le_add_right _ _
+        · omega
+        · omega
+        · exact Nat.add_le_add_left (h₂_mon (show (⟨a.val - j.val - 1, by omega⟩ : Fin (m - j.val)) ≤
+            ⟨b.val - j.val - 1, by omega⟩ by
+              show a.val - j.val - 1 ≤ b.val - j.val - 1; change a.val ≤ b.val at hab; omega)) _
+      · intro i
+        change (g i).val ≤ i.val
+        dsimp only [g]
+        split_ifs with h1 h2
+        · exact h₁_le ⟨i.val, h1⟩
+        · omega
+        · have hle2 : (h₂ ⟨i.val - j.val - 1, by omega⟩).val ≤ i.val - j.val - 1 :=
+            h₂_le ⟨i.val - j.val - 1, by omega⟩
+          show j.val + (h₂ ⟨i.val - j.val - 1, by omega⟩).val ≤ i.val
           omega
-    · by_cases hy : y.val < j.val
-      · simp only [Fin.le_def] at hxy
+    have hmf : maxFix g hg_mem = j := by
+      apply le_antisymm
+      · refine Finset.max'_le _ _ _ ?_
+        intro i hi
+        have hgi : g i = i := (mem_filter.mp hi).2
+        by_contra hgt
+        push_neg at hgt
+        have hlt : j.val < i.val := hgt
+        have h1 : ¬ i.val < j.val := by omega
+        have h2 : i.val ≠ j.val := by omega
+        have hval : (g i).val = j.val + (h₂ ⟨i.val - j.val - 1, by omega⟩).val := by
+          dsimp only [g]; rw [dif_neg h1, dif_neg h2]
+        have hle2 := h₂_le ⟨i.val - j.val - 1, by omega⟩
+        change (h₂ _).val ≤ i.val - j.val - 1 at hle2
+        have : (g i).val = i.val := congrArg Fin.val hgi
         omega
-      · by_cases hyj : y.val = j.val
-        · simp only [Fin.le_def] at hxy
-          omega
-        · let a : Fin (n-j.val) := ⟨x.val-(j.val+1), by have := x.isLt; have := j.isLt; omega⟩
-          let b : Fin (n-j.val) := ⟨y.val-(j.val+1), by have := y.isLt; have := j.isLt; omega⟩
-          have hab : a ≤ b := by simp only [Fin.le_def, a, b] at *; omega
-          have hm := R.mono hab
-          simp only [Fin.le_def] at hm ⊢
-          simp only [spliceCap, dif_neg hx, dif_neg hy, dif_neg hxj, dif_neg hyj]
-          change j.val + 1 + (R.cap a).val ≤ j.val + 1 + (R.cap b).val
-          omega
-
-noncomputable def splice {n : ℕ} (j : Fin (n+1)) (L : Envelope j.val)
-    (R : Envelope (n-j.val)) : Envelope (n+1) where
-  cap := spliceCap j L R
-  mono := splice_mono j L R
-  above := splice_above j L R
-
-end EnvelopeRec
-
-namespace EnvelopeRec
-lemma pivot_splice {n : ℕ} (j : Fin (n+1)) (L : Envelope j.val)
-    (R : Envelope (n-j.val)) : pivot (splice j L R) = j := by
-  classical
-  let e := splice j L R
-  have hj : j ∈ fixedPositions e := by
-    simp [fixedPositions, e, splice, spliceCap]
-  have hle : pivot e ≤ j := Finset.min'_le (fixedPositions e) j hj
-  apply le_antisymm hle
-  by_contra hn
-  have hlt : pivot e < j := lt_of_not_ge hn
-  have hp := pivot_fixed e
-  have hl : (pivot e).val < j.val := hlt
-  have ha := L.above ⟨(pivot e).val, hl⟩
-  change spliceCap j L R (pivot e) = pivot e at hp
-  have hpval := congrArg Fin.val hp
-  simp only [spliceCap, dif_pos hl] at hpval
-  simp only [Fin.le_def] at ha
-  omega
-
-end EnvelopeRec
-
-namespace EnvelopeRec
-lemma Envelope.ext {n : ℕ} (a b : Envelope n) (h : a.cap = b.cap) : a = b := by
-  cases a; cases b; simp_all
-
-instance (n : ℕ) : Finite (Envelope n) := Finite.of_injective Envelope.cap (fun a b h => Envelope.ext a b h)
-noncomputable instance (n : ℕ) : Fintype (Envelope n) := Fintype.ofFinite _
-
-lemma envelope_zero_card : Nat.card (Envelope 0) = 1 := by
-  classical
-  haveI : Unique (Envelope 0) :=
-    { default := ⟨Fin.elim0, by intro i; exact Fin.elim0 i, by intro i; exact Fin.elim0 i⟩
-      uniq := by
-        intro e
-        apply Envelope.ext
-        funext i
-        exact Fin.elim0 i }
-  exact Nat.card_unique
-
-end EnvelopeRec
-
-namespace EnvelopeRec
-lemma splice_split {n : ℕ} (e : Envelope (n+1)) : splice (pivot e) (left e) (right e) = e := by
-  apply Envelope.ext
-  funext x
-  apply Fin.ext
-  by_cases hx : x.val < (pivot e).val
-  · have hx' : x < pivot e := hx
-    have ha := above_before_pivot e x hx'
-    simp only [Fin.lt_def] at ha
-    simp only [splice, spliceCap, dif_pos hx, left]
-    have hxid : (⟨x.val, x.isLt⟩ : Fin (n+1)) = x := Fin.ext rfl
-    rw [hxid]
-    omega
-  · by_cases he : x.val = (pivot e).val
-    · have hxj : x = pivot e := Fin.ext he
-      subst x
-      simp [splice, spliceCap, pivot_fixed]
-    · have hgt : (pivot e).val + 1 ≤ x.val := by omega
-      have hindex : (⟨(pivot e).val + 1 + (x.val - ((pivot e).val + 1)),
-          by have := x.isLt; have := (pivot e).isLt; omega⟩ : Fin (n+1)) = x := by
+      · refine Finset.le_max' _ j (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+        dsimp only [g]
+        rw [dif_neg (lt_irrefl _), dif_pos rfl]
+    refine ⟨g, hg_mem, ?_⟩
+    have hmf_eq : ∀ (k : Fin (m + 1)) (hk : j = k)
+        (h_lt : ∀ i : Fin k.val, (g ⟨i.val, by omega⟩).val < k.val)
+        (h_ge : ∀ t : Fin (m - k.val), (g ⟨k.val + 1 + t.val, by omega⟩).val - k.val < m - k.val),
+        (⟨k, (fun i => ⟨(g ⟨i.val, by omega⟩).val, h_lt i⟩,
+              fun t => ⟨(g ⟨k.val + 1 + t.val, by omega⟩).val - k.val, h_ge t⟩)⟩ :
+          Σ k : Fin (m + 1), (Fin k.val → Fin k.val) × (Fin (m - k.val) → Fin (m - k.val))) =
+        ⟨j, (h₁, h₂)⟩ := by
+      rintro _ rfl h_lt h_ge
+      congr 1
+      ext1
+      · funext i
         apply Fin.ext
-        change (pivot e).val + 1 + (x.val - ((pivot e).val + 1)) = x.val
+        dsimp only [g]
+        rw [dif_pos i.isLt]
+      · funext t
+        apply Fin.ext
+        dsimp only [g]
+        rw [dif_neg (by omega), dif_neg (by omega)]
+        have hidx : (⟨j.val + 1 + t.val - j.val - 1, by omega⟩ : Fin (m - j.val)) = t :=
+          Fin.ext (show j.val + 1 + t.val - j.val - 1 = t.val by omega)
+        simp only [hidx, Nat.add_sub_cancel_left]
+    exact hmf_eq (maxFix g hg_mem) hmf.symm _ _
+
+private lemma card_dyck (m : ℕ) : (Dyck m).card = catalan m := by
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    cases m with
+    | zero => exact card_dyck_zero
+    | succ m =>
+      rw [card_dyck_succ, catalan_succ']
+      rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => catalan i * catalan j) m]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hj' : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
+      rw [ih j (by omega), ih (m - j) (by omega)]
+
+/-!
+## Part 2: Bad indices in Dyck functions and contraction bijection
+-/
+
+/-!
+## Part 4: Bijection between 123-avoiding permutations and Dyck functions
+-/
+
+private def Perm123 (m : ℕ) : Finset (Equiv.Perm (Fin m)) :=
+  Finset.univ.filter fun π =>
+    ∀ i j k : Fin m, i < j → j < k → ¬ (π i < π j ∧ π j < π k)
+
+private lemma permToDyck_nonempty {m : ℕ} (π : Equiv.Perm (Fin m)) (k : Fin m) :
+    (Finset.univ.filter fun i : Fin m => (π i).val ≤ m - 1 - k.val).Nonempty := by
+  refine ⟨π.symm ⟨0, Nat.pos_of_ne_zero (by have := k.isLt; omega)⟩, ?_⟩
+  simp only [mem_filter, mem_univ, Equiv.apply_symm_apply, true_and]; omega
+
+private def permToDyck {m : ℕ} (π : Equiv.Perm (Fin m)) : Fin m → Fin m := fun k =>
+  (Finset.univ.filter fun i : Fin m => (π i).val ≤ m - 1 - k.val).min' (permToDyck_nonempty π k)
+
+private lemma permToDyck_mem_dyck {m : ℕ} (π : Equiv.Perm (Fin m)) :
+    permToDyck π ∈ Dyck m := by
+  simp only [Dyck, mem_filter, mem_univ, true_and]
+  refine ⟨?_, ?_⟩
+  · intro a b hab
+    refine Finset.min'_le _ _ ?_
+    have hmem : (π (permToDyck π b)).val ≤ m - 1 - b.val :=
+      (mem_filter.mp (Finset.min'_mem _ (permToDyck_nonempty π b))).2
+    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+    change a.val ≤ b.val at hab
+    have := b.isLt; omega
+  · intro k
+    -- Every i < permToDyck π k has π i > m - 1 - k, and there are only k values > m - 1 - k
+    let p := permToDyck π k
+    have hlt_gt : ∀ i : Fin m, i < p → m - 1 - k.val < (π i).val := by
+      intro i hi
+      by_contra hle
+      push_neg at hle
+      have hmem : i ∈ Finset.univ.filter fun j : Fin m => (π j).val ≤ m - 1 - k.val :=
+        mem_filter.mpr ⟨mem_univ _, hle⟩
+      exact not_le_of_gt hi (Finset.min'_le _ i hmem)
+    let S₁ : Finset (Fin m) := Finset.univ.filter fun i : Fin m => i.val < p.val
+    let S₂ : Finset (Fin m) := Finset.univ.filter fun v : Fin m => m - 1 - k.val < v.val
+    have himg : S₁.image π ⊆ S₂ := by
+      intro v hv
+      rcases mem_image.mp hv with ⟨i, hi, rfl⟩
+      exact mem_filter.mpr ⟨mem_univ _, hlt_gt i (mem_filter.mp hi).2⟩
+    have hcard1 : S₁.card = p.val := by
+      have hsub : S₁ = (Finset.range p.val).attach.image
+          (fun x => (⟨x.1, by have := mem_range.mp x.2; have := p.isLt; omega⟩ : Fin m)) := by
+        ext i; simp only [S₁, mem_filter, mem_univ, true_and, mem_image, mem_attach, Subtype.exists]
+        constructor
+        · intro hi; exact ⟨i.val, mem_range.mpr hi, Fin.ext rfl⟩
+        · rintro ⟨x, hx, hix⟩; rw [← hix]; exact mem_range.mp hx
+      rw [hsub, Finset.card_image_of_injective _ (fun a b h => Subtype.ext (congrArg Fin.val h)),
+        Finset.card_attach, Finset.card_range]
+    have hcard2 : S₂.card = k.val := by
+      have hcomp : S₂.card + (Finset.univ.filter fun v : Fin m => v.val ≤ m - 1 - k.val).card = m := by
+        rw [← Finset.card_union_of_disjoint]
+        · convert Finset.card_fin m
+          ext v; simp only [S₂, mem_union, mem_filter, mem_univ, true_and, iff_true]; omega
+        · exact Finset.disjoint_filter.mpr fun _ _ h1 h2 => by omega
+      have hle_card : (Finset.univ.filter fun v : Fin m => v.val ≤ m - 1 - k.val).card = m - k.val := by
+        have hsub : (Finset.univ.filter fun v : Fin m => v.val ≤ m - 1 - k.val) =
+            (Finset.range (m - k.val)).attach.image
+              (fun x => (⟨x.1, by have := mem_range.mp x.2; omega⟩ : Fin m)) := by
+          ext v; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, Subtype.exists]
+          constructor
+          · intro hv; exact ⟨v.val, mem_range.mpr (by have := k.isLt; omega), Fin.ext rfl⟩
+          · rintro ⟨x, hx, hvx⟩; rw [← hvx]; have := mem_range.mp hx; have := k.isLt; simp only; omega
+        rw [hsub, Finset.card_image_of_injective _ (fun a b h => Subtype.ext (congrArg Fin.val h)),
+          Finset.card_attach, Finset.card_range]
+      have := k.isLt; omega
+    have hle_c := Finset.card_le_card himg
+    rw [Finset.card_image_of_injective _ π.injective, hcard1, hcard2] at hle_c
+    exact hle_c
+
+private lemma permToDyck_spec {m : ℕ} (π : Equiv.Perm (Fin m)) (k : Fin m) :
+    (π (permToDyck π k)).val ≤ m - 1 - k.val ∧
+    ∀ i : Fin m, i < permToDyck π k → m - 1 - k.val < (π i).val := by
+  have hmem := Finset.min'_mem _ (permToDyck_nonempty π k)
+  refine ⟨(mem_filter.mp hmem).2, fun i hi => ?_⟩
+  by_contra hle; push_neg at hle
+  exact not_le_of_gt hi (Finset.min'_le _ i (mem_filter.mpr ⟨mem_univ _, hle⟩))
+
+private lemma permToDyck_lrMin_iff {m : ℕ} (π : Equiv.Perm (Fin m)) (k : Fin m) :
+    (∀ i : Fin m, i < π.symm ⟨m - 1 - k.val, by omega⟩ → m - 1 - k.val < (π i).val) ↔
+    (∀ hk1 : k.val + 1 < m, (permToDyck π k).val < (permToDyck π ⟨k.val + 1, hk1⟩).val) := by
+  let v : Fin m := ⟨m - 1 - k.val, by omega⟩
+  constructor
+  · intro hlr hk1
+    have hpk : permToDyck π k = π.symm v := by
+      apply le_antisymm
+      · refine Finset.min'_le _ (π.symm v) (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+        rw [Equiv.apply_symm_apply]
+      · by_contra hgt; push_neg at hgt
+        have h1 := hlr (permToDyck π k) hgt
+        have h2 := (permToDyck_spec π k).1
         omega
-      have hab := e.above x
-      simp only [Fin.le_def] at hab
-      simp only [splice, spliceCap, dif_neg hx, dif_neg he, right]
-      rw [hindex]
+    rw [hpk]
+    by_contra hle; push_neg at hle
+    have hle' : permToDyck π ⟨k.val + 1, hk1⟩ ≤ π.symm v := hle
+    have hval := (permToDyck_spec π ⟨k.val + 1, hk1⟩).1
+    simp only at hval
+    rcases lt_or_eq_of_le hle' with hlt | heq
+    · have h1 := hlr _ hlt; omega
+    · rw [heq, Equiv.apply_symm_apply] at hval
+      dsimp only [v] at hval; omega
+  · intro hstrict i hi
+    have hpk_le : permToDyck π k ≤ π.symm v := by
+      refine Finset.min'_le _ (π.symm v) (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+      rw [Equiv.apply_symm_apply]
+    have hpk_eq : permToDyck π k = π.symm v := by
+      apply le_antisymm hpk_le
+      by_contra hlt; push_neg at hlt
+      have hval := (permToDyck_spec π k).1
+      have hne : π (permToDyck π k) ≠ v := fun heq =>
+        ne_of_lt hlt (by rw [← heq, Equiv.symm_apply_apply])
+      have hv_lt : (π (permToDyck π k)).val < m - 1 - k.val := by
+        have : (π (permToDyck π k)).val ≠ m - 1 - k.val := fun h => hne (Fin.ext h)
+        omega
+      have hk1 : k.val + 1 < m := by omega
+      have hle_next : permToDyck π ⟨k.val + 1, hk1⟩ ≤ permToDyck π k := by
+        refine Finset.min'_le _ (permToDyck π k) (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+        simp only; omega
+      exact not_le_of_gt (hstrict hk1) hle_next
+    rw [← hpk_eq] at hi
+    exact (permToDyck_spec π k).2 i hi
+
+private def isPeak {m : ℕ} (g : Fin m → Fin m) (k : Fin m) : Prop :=
+  ∀ hk1 : k.val + 1 < m, (g k).val < (g ⟨k.val + 1, hk1⟩).val
+
+private lemma strictAntiOn_eq_of_image_eq {m : ℕ} {S : Finset (Fin m)}
+    {f₁ f₂ : Fin m → Fin m}
+    (h1 : ∀ a ∈ S, ∀ b ∈ S, a < b → f₁ b < f₁ a)
+    (h2 : ∀ a ∈ S, ∀ b ∈ S, a < b → f₂ b < f₂ a)
+    (himg : S.image f₁ = S.image f₂) :
+    ∀ a ∈ S, f₁ a = f₂ a := by
+  intro a ha
+  -- Both {b ∈ S | b < a} map bijectively onto {v ∈ S.image f_i | f_i a < v}
+  have hcard : ∀ (f : Fin m → Fin m), (∀ x ∈ S, ∀ y ∈ S, x < y → f y < f x) →
+      (S.filter fun b => b < a).card = ((S.image f).filter fun v => f a < v).card := by
+    intro f hf
+    have heq : (S.filter fun b => b < a).image f = (S.image f).filter fun v => f a < v := by
+      ext v
+      simp only [mem_image, mem_filter]
+      constructor
+      · rintro ⟨b, ⟨hbS, hba⟩, rfl⟩
+        exact ⟨⟨b, hbS, rfl⟩, hf b hbS a ha hba⟩
+      · rintro ⟨⟨b, hbS, rfl⟩, hlt⟩
+        refine ⟨b, ⟨hbS, ?_⟩, rfl⟩
+        rcases lt_trichotomy b a with hba | rfl | hab
+        · exact hba
+        · exact absurd hlt (lt_irrefl _)
+        · exact absurd (lt_trans hlt (hf a ha b hbS hab)) (lt_irrefl _)
+    rw [← heq]
+    refine (Finset.card_image_of_injOn ?_).symm
+    intro x hx y hy hxy
+    have hxS := (mem_filter.mp hx).1
+    have hyS := (mem_filter.mp hy).1
+    rcases lt_trichotomy x y with hlt | rfl | hgt
+    · exact absurd hxy (ne_of_gt (hf x hxS y hyS hlt))
+    · rfl
+    · exact absurd hxy (ne_of_lt (hf y hyS x hxS hgt))
+  have hc1 := hcard f₁ h1
+  have hc2 := hcard f₂ h2
+  rw [himg] at hc1
+  have hceq : ((S.image f₂).filter fun v => f₁ a < v).card =
+      ((S.image f₂).filter fun v => f₂ a < v).card := hc1.symm.trans hc2
+  rcases lt_trichotomy (f₁ a) (f₂ a) with hlt | heq | hgt
+  · have hsub : ((S.image f₂).filter fun v => f₂ a < v) ⊂ ((S.image f₂).filter fun v => f₁ a < v) := by
+      rw [Finset.ssubset_iff_of_subset]
+      · refine ⟨f₂ a, mem_filter.mpr ⟨mem_image_of_mem f₂ ha, hlt⟩, ?_⟩
+        simp [lt_irrefl]
+      · intro v hv
+        exact mem_filter.mpr ⟨(mem_filter.mp hv).1, lt_trans hlt (mem_filter.mp hv).2⟩
+    exact absurd (Finset.card_lt_card hsub) (by omega)
+  · exact heq
+  · have hsub : ((S.image f₂).filter fun v => f₁ a < v) ⊂ ((S.image f₂).filter fun v => f₂ a < v) := by
+      rw [Finset.ssubset_iff_of_subset]
+      · refine ⟨f₁ a, mem_filter.mpr ⟨himg ▸ mem_image_of_mem f₁ ha, hgt⟩, ?_⟩
+        simp [lt_irrefl]
+      · intro v hv
+        exact mem_filter.mpr ⟨(mem_filter.mp hv).1, lt_trans hgt (mem_filter.mp hv).2⟩
+    exact absurd (Finset.card_lt_card hsub) (by omega)
+
+private lemma permToDyck_peak_eq {m : ℕ} (π : Equiv.Perm (Fin m)) (k : Fin m)
+    (hpk : isPeak (permToDyck π) k) :
+    π (permToDyck π k) = ⟨m - 1 - k.val, by omega⟩ := by
+  have hlr := (permToDyck_lrMin_iff π k).mpr hpk
+  let v : Fin m := ⟨m - 1 - k.val, by omega⟩
+  have hpos : permToDyck π k = π.symm v := by
+    apply le_antisymm
+    · refine Finset.min'_le _ (π.symm v) (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+      rw [Equiv.apply_symm_apply]
+    · by_contra hlt; push_neg at hlt
+      have := hlr _ hlt
+      have := (permToDyck_spec π k).1
       omega
+  rw [hpos, Equiv.apply_symm_apply]
 
-end EnvelopeRec
-
-namespace EnvelopeRec
-noncomputable def split (n : ℕ) (e : Envelope (n+1)) :
-    Σ j : Fin (n+1), Envelope j.val × Envelope (n - j.val) :=
-  ⟨pivot e, left e, right e⟩
-
-noncomputable def merge (n : ℕ) (z : Σ j : Fin (n+1), Envelope j.val × Envelope (n - j.val)) :
-    Envelope (n+1) := splice z.1 z.2.1 z.2.2
-
-lemma merge_injective (n : ℕ) : Function.Injective (merge n) := by
-  rintro ⟨j,L,R⟩ ⟨k,L',R'⟩ heq
-  have hp := congrArg pivot heq
-  change pivot (splice j L R) = pivot (splice k L' R') at hp
-  rw [pivot_splice, pivot_splice] at hp
-  subst k
-  have hs : splice j L R = splice j L' R' := heq
-  have hl : L = L' := by
-    apply Envelope.ext
-    funext x
-    apply Fin.ext
-    let z : Fin (n+1) := ⟨x.val, by have := x.isLt; have := j.isLt; omega⟩
-    have hz : z.val < j.val := x.isLt
-    have hv := congrArg (fun e : Envelope (n+1) => (e.cap z).val) hs
-    change (spliceCap j L R z).val = (spliceCap j L' R' z).val at hv
-    simp only [spliceCap, dif_pos hz] at hv
-    change (L.cap x).val + 1 = (L'.cap x).val + 1 at hv
-    omega
-  have hr : R = R' := by
-    apply Envelope.ext
-    funext x
-    apply Fin.ext
-    let z : Fin (n+1) := ⟨j.val + 1 + x.val, by have := x.isLt; have := j.isLt; omega⟩
-    have hz : ¬ z.val < j.val := by simp only [z]; omega
-    have hz' : z.val ≠ j.val := by simp only [z]; omega
-    have hv := congrArg (fun e : Envelope (n+1) => (e.cap z).val) hs
-    change (spliceCap j L R z).val = (spliceCap j L' R' z).val at hv
-    simp only [spliceCap, dif_neg hz, dif_neg hz', z, Nat.add_sub_cancel_left] at hv
-    change j.val + 1 + (R.cap x).val = j.val + 1 + (R'.cap x).val at hv
-    omega
-  subst L'
-  subst R'
-  rfl
-
-lemma merge_surjective (n : ℕ) : Function.Surjective (merge n) := by
-  intro e
-  exact ⟨split n e, splice_split e⟩
-
-noncomputable def recurrenceEquiv (n : ℕ) :
-    Envelope (n+1) ≃ (Σ j : Fin (n+1), Envelope j.val × Envelope (n - j.val)) :=
-  (Equiv.ofBijective (merge n) ⟨merge_injective n, merge_surjective n⟩).symm
-
-lemma card_succ (n : ℕ) :
-    Nat.card (Envelope (n+1)) = ∑ j : Fin (n+1),
-      Nat.card (Envelope j.val) * Nat.card (Envelope (n-j.val)) := by
+private lemma permToDyck_injOn {m : ℕ} :
+    Set.InjOn (permToDyck (m := m)) (Perm123 m : Set (Equiv.Perm (Fin m))) := by
+  intro π₁ hπ₁ π₂ hπ₂ heq
   classical
-  rw [Nat.card_congr (recurrenceEquiv n)]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_sigma, Fintype.card_prod]
-
-theorem card_eq_catalan (n : ℕ) : Nat.card (Envelope n) = catalan n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero => simpa using envelope_zero_card
-    | succ n =>
-      rw [card_succ, catalan_succ]
-      apply Finset.sum_congr rfl
+  have h1 := (mem_filter.mp hπ₁).2
+  have h2 := (mem_filter.mp hπ₂).2
+  let g := permToDyck π₁
+  let peakKs : Finset (Fin m) := Finset.univ.filter (isPeak g)
+  let L : Finset (Fin m) := peakKs.image g
+  -- For π ∈ {π₁, π₂}, i ∈ L ↔ i is an LR-min of π
+  have hlr_mem : ∀ (π : Equiv.Perm (Fin m)), permToDyck π = g →
+      ∀ i : Fin m, i ∈ L ↔ (∀ j : Fin m, j < i → π i < π j) := by
+    intro π hpg i
+    constructor
+    · intro hiL
+      rcases mem_image.mp hiL with ⟨k, hk, rfl⟩
+      have hpk : isPeak (permToDyck π) k := by rw [hpg]; exact (mem_filter.mp hk).2
+      have hlr := (permToDyck_lrMin_iff π k).mpr hpk
+      have hval := permToDyck_peak_eq π k hpk
+      have hpos : g k = π.symm ⟨m - 1 - k.val, by omega⟩ := by
+        rw [← hpg, ← hval, Equiv.symm_apply_apply]
       intro j hj
-      rw [ih j.val (by have := j.isLt; omega), ih (n-j.val) (by omega)]
+      rw [hpos] at hj
+      have hgt := hlr j hj
+      rw [← hpg, hval]
+      exact hgt
+    · intro hlr
+      let k : Fin m := ⟨m - 1 - (π i).val, by omega⟩
+      have hv : (⟨m - 1 - k.val, by omega⟩ : Fin m) = π i := by
+        apply Fin.ext; dsimp [k]; have := (π i).isLt; omega
+      have hpk : isPeak (permToDyck π) k := by
+        refine (permToDyck_lrMin_iff π k).mp ?_
+        intro j hj
+        rw [hv, Equiv.symm_apply_apply] at hj
+        have := hlr j hj
+        have hkeq : m - 1 - k.val = (π i).val := congrArg Fin.val hv
+        rw [hkeq]; exact this
+      have hpos : permToDyck π k = i := by
+        have hval := permToDyck_peak_eq π k hpk
+        exact π.injective (hval.trans hv)
+      refine mem_image.mpr ⟨k, mem_filter.mpr ⟨mem_univ _, by rwa [← hpg]⟩, ?_⟩
+      rw [← hpg, hpos]
+  -- On L, π₁ i = π₂ i
+  have hEqOnL : ∀ i ∈ L, π₁ i = π₂ i := by
+    intro i hiL
+    rcases mem_image.mp hiL with ⟨k, hk, rfl⟩
+    have hpk1 : isPeak (permToDyck π₁) k := (mem_filter.mp hk).2
+    have hpk2 : isPeak (permToDyck π₂) k := by rw [← heq]; exact hpk1
+    have h1v := permToDyck_peak_eq π₁ k hpk1
+    have h2v := permToDyck_peak_eq π₂ k hpk2
+    dsimp only [g]
+    rw [h1v, heq, h2v]
+  -- On Lᶜ, both π₁ and π₂ are strictly decreasing and have the same image
+  have hanti : ∀ (π : Equiv.Perm (Fin m)), π ∈ Perm123 m → permToDyck π = g →
+      ∀ a ∈ Lᶜ, ∀ b ∈ Lᶜ, a < b → π b < π a := by
+    intro π hπ hpg a ha b _ hab
+    by_contra hle; push_neg at hle
+    have hlt : π a < π b := lt_of_le_of_ne hle (fun h => ne_of_lt hab (π.injective h))
+    have hnotlr : ¬ ∀ j : Fin m, j < a → π a < π j := by
+      rw [← hlr_mem π hpg a]; exact mem_compl.mp ha
+    push_neg at hnotlr
+    rcases hnotlr with ⟨j, hja, hle_j⟩
+    have hlt_j : π j < π a := lt_of_le_of_ne hle_j (fun h => ne_of_lt hja (π.injective h))
+    exact (mem_filter.mp hπ).2 j a b hja hab ⟨hlt_j, hlt⟩
+  have himg_eq : Lᶜ.image π₁ = Lᶜ.image π₂ := by
+    have hcomp : ∀ π : Equiv.Perm (Fin m), Lᶜ.image π = (L.image π)ᶜ := by
+      intro π; ext v
+      simp only [mem_image, mem_compl]
+      constructor
+      · rintro ⟨a, ha, rfl⟩ ⟨b, hb, hba⟩
+        exact ha (π.injective hba ▸ hb)
+      · intro hv
+        refine ⟨π.symm v, fun hmem => hv ⟨π.symm v, hmem, Equiv.apply_symm_apply π v⟩,
+          Equiv.apply_symm_apply π v⟩
+    rw [hcomp π₁, hcomp π₂]
+    congr 1
+    exact Finset.image_congr hEqOnL
+  have hEqOnLc := strictAntiOn_eq_of_image_eq (hanti π₁ hπ₁ rfl) (hanti π₂ hπ₂ heq.symm) himg_eq
+  ext i
+  by_cases hi : i ∈ L
+  · exact congrArg Fin.val (hEqOnL i hi)
+  · exact congrArg Fin.val (hEqOnLc i (mem_compl.mpr hi))
 
-end EnvelopeRec
+private lemma permToDyck_surjOn {m : ℕ} :
+    Set.SurjOn (permToDyck (m := m)) (Perm123 m : Set (Equiv.Perm (Fin m)))
+      (Dyck m : Set (Fin m → Fin m)) := by
+  intro g hg
+  classical
+  by_cases hm : m = 0
+  · subst hm
+    refine ⟨Equiv.refl (Fin 0), ?_, ?_⟩
+    · simp only [Finset.mem_coe, Perm123, mem_filter, mem_univ, true_and]; intro i; exact i.elim0
+    · funext k; exact k.elim0
+  have hm_pos : 0 < m := Nat.pos_of_ne_zero hm
+  have hmon := (mem_filter.mp hg).2.1
+  have hle := (mem_filter.mp hg).2.2
+  let peakKs : Finset (Fin m) := Finset.univ.filter (isPeak g)
+  -- Helper: every k has a smallest peak ≥ k, with the same g-value!
+  have hnext_peak : ∀ k : Fin m, ∃ t ∈ peakKs, k ≤ t ∧ g t = g k := by
+    intro k
+    let S : Finset (Fin m) := Finset.univ.filter fun t : Fin m => g t = g k
+    have hne : S.Nonempty := ⟨k, mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
+    let t := S.max' hne
+    have htS : t ∈ S := Finset.max'_mem S hne
+    have hgt : g t = g k := (mem_filter.mp htS).2
+    have hkt : k ≤ t := Finset.le_max' S k (mem_filter.mpr ⟨mem_univ _, rfl⟩)
+    have htpk : t ∈ peakKs := by
+      refine mem_filter.mpr ⟨mem_univ _, fun ht1 => ?_⟩
+      have hge : (g t).val ≤ (g ⟨t.val + 1, ht1⟩).val :=
+        hmon (show t ≤ ⟨t.val + 1, ht1⟩ by change t.val ≤ t.val + 1; omega)
+      refine lt_of_le_of_ne hge ?_
+      intro heq
+      have hmem : (⟨t.val + 1, ht1⟩ : Fin m) ∈ S :=
+        mem_filter.mpr ⟨mem_univ _, Fin.ext (heq.symm.trans (congrArg Fin.val hgt))⟩
+      have hle_max := Finset.le_max' S ⟨t.val + 1, ht1⟩ hmem
+      change t.val + 1 ≤ t.val at hle_max
+      omega
+    exact ⟨t, htpk, hkt, hgt⟩
+  -- g is strictly monotone on peakKs
+  have hg_strict : ∀ a ∈ peakKs, ∀ b ∈ peakKs, a < b → g a < g b := by
+    intro a ha b _ hab
+    have ha1 : a.val + 1 < m := by have := b.isLt; change a.val < b.val at hab; omega
+    have h1 := (mem_filter.mp ha).2 ha1
+    have h2 : (g ⟨a.val + 1, ha1⟩).val ≤ (g b).val :=
+      hmon (show (⟨a.val + 1, ha1⟩ : Fin m) ≤ b by change a.val + 1 ≤ b.val; change a.val < b.val at hab; omega)
+    exact lt_of_lt_of_le h1 h2
+  have hg_inj : Set.InjOn g (peakKs : Set (Fin m)) := by
+    intro a ha b hb hab
+    rcases lt_trichotomy a b with hlt | rfl | hgt
+    · exact absurd hab (ne_of_lt (hg_strict a ha b hb hlt))
+    · rfl
+    · exact absurd hab (ne_of_gt (hg_strict b hb a ha hgt))
+  let L : Finset (Fin m) := peakKs.image g
+  let flip : Fin m → Fin m := fun k => ⟨m - 1 - k.val, by omega⟩
+  have hflip_inj : Function.Injective flip := fun a b hab =>
+    Fin.ext (by have := congrArg Fin.val hab; dsimp [flip] at this; have := a.isLt; have := b.isLt; omega)
+  let V : Finset (Fin m) := peakKs.image flip
+  have h0_mem_L : (⟨0, hm_pos⟩ : Fin m) ∈ L := by
+    rcases hnext_peak ⟨0, hm_pos⟩ with ⟨t, htpk, _, hgt⟩
+    have hg0 : g ⟨0, hm_pos⟩ = ⟨0, hm_pos⟩ := Fin.ext (Nat.eq_zero_of_le_zero (hle ⟨0, hm_pos⟩))
+    exact mem_image.mpr ⟨t, htpk, hgt.trans hg0⟩
+  have hcard_LV : L.card = V.card := by
+    rw [Finset.card_image_of_injOn hg_inj, Finset.card_image_of_injective _ hflip_inj]
+  have hcard_compl : Lᶜ.card = Vᶜ.card := by
+    rw [Finset.card_compl, Finset.card_compl, hcard_LV]
+  let eL : Fin Lᶜ.card ≃o ↥Lᶜ := Lᶜ.orderIsoOfFin rfl
+  let eV : Fin Vᶜ.card ≃o ↥Vᶜ := Vᶜ.orderIsoOfFin rfl
+  -- Define f : Fin m → Fin m
+  let f : Fin m → Fin m := fun i =>
+    if hi : i ∈ L then
+      flip (Classical.choose (mem_image.mp hi))
+    else
+      (eV ⟨Vᶜ.card - 1 - (eL.symm ⟨i, mem_compl.mpr hi⟩).val, by
+        have := (eL.symm ⟨i, mem_compl.mpr hi⟩).isLt; omega⟩).val
+  have hf_on_peak : ∀ k ∈ peakKs, f (g k) = flip k := by
+    intro k hk
+    have hmem : g k ∈ L := mem_image.mpr ⟨k, hk, rfl⟩
+    dsimp only [f]
+    rw [dif_pos hmem]
+    have hspec := Classical.choose_spec (mem_image.mp hmem)
+    have heqk : Classical.choose (mem_image.mp hmem) = k := hg_inj hspec.1 hk hspec.2
+    rw [heqk]
+  have hf_mem_V : ∀ i ∈ L, f i ∈ V := by
+    intro i hi
+    rcases mem_image.mp hi with ⟨k, hk, rfl⟩
+    rw [hf_on_peak k hk]
+    exact mem_image.mpr ⟨k, hk, rfl⟩
+  have hf_mem_Vc : ∀ i, i ∉ L → f i ∈ Vᶜ := by
+    intro i hi
+    dsimp only [f]; rw [dif_neg hi]
+    exact (eV _).2
+  have hf_inj : Function.Injective f := by
+    intro a b hab
+    by_cases ha : a ∈ L <;> by_cases hb : b ∈ L
+    · rcases mem_image.mp ha with ⟨ka, hka, rfl⟩
+      rcases mem_image.mp hb with ⟨kb, hkb, rfl⟩
+      rw [hf_on_peak ka hka, hf_on_peak kb hkb] at hab
+      rw [hflip_inj hab]
+    · exact absurd (hab ▸ hf_mem_V a ha) (mem_compl.mp (hf_mem_Vc b hb))
+    · exact absurd (hab.symm ▸ hf_mem_V b hb) (mem_compl.mp (hf_mem_Vc a ha))
+    · dsimp only [f] at hab
+      rw [dif_neg ha, dif_neg hb] at hab
+      have h1 := eV.injective (Subtype.ext hab)
+      have h2 : Vᶜ.card - 1 - (eL.symm ⟨a, mem_compl.mpr ha⟩).val =
+          Vᶜ.card - 1 - (eL.symm ⟨b, mem_compl.mpr hb⟩).val := congrArg Fin.val h1
+      have hlt_a := (eL.symm ⟨a, mem_compl.mpr ha⟩).isLt
+      have hlt_b := (eL.symm ⟨b, mem_compl.mpr hb⟩).isLt
+      have h3 : eL.symm ⟨a, mem_compl.mpr ha⟩ = eL.symm ⟨b, mem_compl.mpr hb⟩ := Fin.ext (by omega)
+      exact congrArg Subtype.val (eL.symm.injective h3)
+  let π : Equiv.Perm (Fin m) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
+  have hπ_apply : ∀ i, π i = f i := fun _ => rfl
+  -- Strict decrease on Lᶜ
+  have hf_anti_Lc : ∀ a ∈ Lᶜ, ∀ b ∈ Lᶜ, a < b → f b < f a := by
+    intro a ha b hb hab
+    have ha' : a ∉ L := mem_compl.mp ha
+    have hb' : b ∉ L := mem_compl.mp hb
+    dsimp only [f]; rw [dif_neg ha', dif_neg hb']
+    have hlt_idx : (eL.symm ⟨a, ha⟩).val < (eL.symm ⟨b, hb⟩).val :=
+      eL.symm.strictMono (show (⟨a, ha⟩ : ↥Lᶜ) < ⟨b, hb⟩ from hab)
+    have hlt_b := (eL.symm ⟨b, hb⟩).isLt
+    exact eV.strictMono (show (⟨Vᶜ.card - 1 - (eL.symm ⟨b, hb⟩).val, _⟩ : Fin Vᶜ.card) <
+      ⟨Vᶜ.card - 1 - (eL.symm ⟨a, ha⟩).val, _⟩ by
+        show Vᶜ.card - 1 - (eL.symm ⟨b, hb⟩).val < Vᶜ.card - 1 - (eL.symm ⟨a, ha⟩).val; omega)
+  -- Key lemma: for i ∉ L, let j be the largest element of L < i; then f j < f i!
+  have hf_gt_prev : ∀ i : Fin m, i ∉ L →
+      ∃ j ∈ L, j < i ∧ f j < f i := by
+    intro i hi
+    let Llt : Finset (Fin m) := L.filter fun j => j < i
+    have hi_pos : 0 < i.val := by
+      by_contra h0; push_neg at h0
+      have hi0 : i = ⟨0, hm_pos⟩ := Fin.ext (by show i.val = 0; omega)
+      exact hi (hi0 ▸ h0_mem_L)
+    have hne : Llt.Nonempty := ⟨⟨0, hm_pos⟩, mem_filter.mpr ⟨h0_mem_L, hi_pos⟩⟩
+    let j := Llt.max' hne
+    have hj_mem : j ∈ Llt := Finset.max'_mem Llt hne
+    have hjL : j ∈ L := (mem_filter.mp hj_mem).1
+    have hji : j < i := (mem_filter.mp hj_mem).2
+    rcases mem_image.mp hjL with ⟨k, hk, hgk_eq⟩
+    have hji_k : g k < i := hgk_eq.symm ▸ hji
+    -- Show i.val ≤ k.val
+    have hik : i.val ≤ k.val := by
+      by_cases hk1 : k.val + 1 < m
+      · rcases hnext_peak ⟨k.val + 1, hk1⟩ with ⟨k', hk'pk, _, hgk'⟩
+        have hgk'_gt : g k < g k' := by
+          rw [hgk']; exact (mem_filter.mp hk).2 hk1
+        have hgk'_ge_i : i < g k' := by
+          by_contra hle_i; push_neg at hle_i
+          have hne_i : g k' ≠ i := fun h => hi (h ▸ mem_image.mpr ⟨k', hk'pk, rfl⟩)
+          have hlt_i : g k' < i := lt_of_le_of_ne hle_i hne_i
+          have hle_j : g k' ≤ g k := hgk_eq ▸ Finset.le_max' Llt (g k')
+            (mem_filter.mpr ⟨mem_image.mpr ⟨k', hk'pk, rfl⟩, hlt_i⟩)
+          exact not_le_of_gt hgk'_gt hle_j
+        have hle_k1 := hle ⟨k.val + 1, hk1⟩
+        rw [← hgk'] at hle_k1
+        change i.val < (g k').val at hgk'_ge_i
+        change (g k').val ≤ k.val + 1 at hle_k1
+        omega
+      · have := i.isLt; omega
+    -- Now compare rank of i in Lᶜ with count of elements of Vᶜ > flip k!
+    -- Count of {a ∈ L | a ≤ i} = {t ∈ peakKs | t ≤ k}.card
+    have hL_le : (L.filter fun a => a ≤ i).card = (peakKs.filter fun t => t ≤ k).card := by
+      have heq : (peakKs.filter fun t => t ≤ k).image g = L.filter fun a => a ≤ i := by
+        ext a; simp only [mem_image, mem_filter, L]
+        constructor
+        · rintro ⟨t, ⟨htpk, htk⟩, rfl⟩
+          exact ⟨⟨t, htpk, rfl⟩, le_trans (hmon htk) (le_of_lt hji_k)⟩
+        · rintro ⟨⟨t, htpk, rfl⟩, hgt_i⟩
+          refine ⟨t, ⟨htpk, ?_⟩, rfl⟩
+          have hgt_lt : g t < i := lt_of_le_of_ne hgt_i (fun h => hi (h ▸ mem_image.mpr ⟨t, htpk, rfl⟩))
+          have hgt_le : g t ≤ g k := hgk_eq ▸ Finset.le_max' Llt (g t)
+            (mem_filter.mpr ⟨mem_image.mpr ⟨t, htpk, rfl⟩, hgt_lt⟩)
+          by_contra hkt; push_neg at hkt
+          exact not_le_of_gt (hg_strict k hk t htpk hkt) hgt_le
+      rw [← heq]
+      exact Finset.card_image_of_injOn (fun a ha b hb hab =>
+        hg_inj (mem_filter.mp ha).1 (mem_filter.mp hb).1 hab)
+    -- Count of {a : Fin m | a ≤ i} = i.val + 1
+    have hall_le : (Finset.univ.filter fun a : Fin m => a ≤ i).card = i.val + 1 := by
+      have hsub : (Finset.univ.filter fun a : Fin m => a ≤ i) =
+          (Finset.range (i.val + 1)).attach.image
+            (fun x => (⟨x.1, by have := mem_range.mp x.2; have := i.isLt; omega⟩ : Fin m)) := by
+        ext a; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, Subtype.exists]
+        constructor
+        · intro ha; exact ⟨a.val, mem_range.mpr (by change a.val ≤ i.val at ha; omega), Fin.ext rfl⟩
+        · rintro ⟨x, hx, hax⟩; rw [← hax]; have := mem_range.mp hx; change x ≤ i.val; omega
+      rw [hsub, Finset.card_image_of_injective _ (fun a b h => Subtype.ext (congrArg Fin.val h)),
+        Finset.card_attach, Finset.card_range]
+    -- Count of {a ∈ Lᶜ | a ≤ i} = (i.val + 1) - (peakKs.filter (· ≤ k)).card
+    have hLc_le : (Lᶜ.filter fun a => a ≤ i).card + (peakKs.filter fun t => t ≤ k).card = i.val + 1 := by
+      rw [← hL_le, ← Finset.card_union_of_disjoint]
+      · rw [← hall_le]; congr 1; ext a; simp [mem_union, mem_filter, mem_compl]; tauto
+      · exact Finset.disjoint_left.mpr fun a ha1 ha2 => (mem_compl.mp (mem_filter.mp ha1).1) (mem_filter.mp ha2).1
+    -- Notice (eL.symm ⟨i, _⟩).val + 1 = (Lᶜ.filter (· ≤ i)).card
+    have hrank_i : (eL.symm ⟨i, mem_compl.mpr hi⟩).val + 1 = (Lᶜ.filter fun a => a ≤ i).card := by
+      let r := eL.symm ⟨i, mem_compl.mpr hi⟩
+      have hsub : (Lᶜ.filter fun a => a ≤ i) =
+          (Finset.range (r.val + 1)).attach.image
+            (fun x => (eL ⟨x.1, by have := mem_range.mp x.2; have := r.isLt; omega⟩).val) := by
+        ext a; simp only [mem_filter, mem_image, mem_attach, Subtype.exists]
+        constructor
+        · rintro ⟨haLc, hai⟩
+          let ra := eL.symm ⟨a, haLc⟩
+          have hle_r : ra ≤ r := eL.symm.monotone (show (⟨a, haLc⟩ : ↥Lᶜ) ≤ ⟨i, mem_compl.mpr hi⟩ from hai)
+          refine ⟨ra.val, mem_range.mpr (by change ra.val ≤ r.val at hle_r; omega), trivial, ?_⟩
+          have : eL ⟨ra.val, _⟩ = eL ra := rfl
+          rw [this, OrderIso.apply_symm_apply]
+        · rintro ⟨x, hx, _, ha_eq⟩
+          rw [← ha_eq]
+          refine ⟨(eL _).2, ?_⟩
+          have hle_r : (⟨x, by have := mem_range.mp hx; have := r.isLt; omega⟩ : Fin Lᶜ.card) ≤ r := by
+            have := mem_range.mp hx; show x ≤ r.val; omega
+          have h := eL.monotone hle_r
+          change ((eL ⟨x, _⟩ : ↥Lᶜ) : Fin m) ≤ (eL r : Fin m) at h
+          simpa [r] using h
+      rw [hsub, Finset.card_image_of_injective _ (fun a b h =>
+          Subtype.ext (congrArg Fin.val (eL.injective (Subtype.ext h)))),
+        Finset.card_attach, Finset.card_range]
+    -- Count of {v ∈ V | flip k < v} = {t ∈ peakKs | t < k}.card = (peakKs.filter (· ≤ k)).card - 1
+    have hV_gt : (V.filter fun v => flip k < v).card + 1 = (peakKs.filter fun t => t ≤ k).card := by
+      have h1 : (peakKs.filter fun t => t < k).image flip = V.filter fun v => flip k < v := by
+        ext v; simp only [mem_image, mem_filter, V]
+        constructor
+        · rintro ⟨t, ⟨htpk, htk⟩, rfl⟩
+          refine ⟨⟨t, htpk, rfl⟩, ?_⟩
+          dsimp [flip]; change m - 1 - k.val < m - 1 - t.val
+          change t.val < k.val at htk; have := k.isLt; omega
+        · rintro ⟨⟨t, htpk, rfl⟩, hlt⟩
+          refine ⟨t, ⟨htpk, ?_⟩, rfl⟩
+          dsimp [flip] at hlt; change m - 1 - k.val < m - 1 - t.val at hlt
+          change t.val < k.val; have := t.isLt; have := k.isLt; omega
+      rw [← h1, Finset.card_image_of_injective _ hflip_inj]
+      have h2 : (peakKs.filter fun t => t ≤ k) = insert k (peakKs.filter fun t => t < k) := by
+        ext t; simp only [mem_filter, mem_insert]; constructor
+        · rintro ⟨ht, hle⟩; rcases lt_or_eq_of_le hle with h | rfl
+          · exact Or.inr ⟨ht, h⟩
+          · exact Or.inl rfl
+        · rintro (rfl | ⟨ht, h⟩)
+          · exact ⟨hk, le_refl _⟩
+          · exact ⟨ht, le_of_lt h⟩
+      rw [h2, Finset.card_insert_of_notMem (by simp)]
+    -- Count of {v : Fin m | flip k < v} = k.val
+    have hall_gt : (Finset.univ.filter fun v : Fin m => flip k < v).card = k.val := by
+      have hsub : (Finset.univ.filter fun v : Fin m => flip k < v) =
+          (Finset.range k.val).attach.image
+            (fun x => (⟨m - 1 - x.1, by have := mem_range.mp x.2; have := k.isLt; omega⟩ : Fin m)) := by
+        ext v; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, Subtype.exists, flip]
+        constructor
+        · intro hv; change m - 1 - k.val < v.val at hv
+          exact ⟨m - 1 - v.val, mem_range.mpr (by have := v.isLt; have := k.isLt; omega),
+            Fin.ext (show m - 1 - (m - 1 - v.val) = v.val by have := v.isLt; omega)⟩
+        · rintro ⟨x, hx, hvx⟩; rw [← hvx]; show m - 1 - k.val < m - 1 - x
+          have := mem_range.mp hx; have := k.isLt; omega
+      rw [hsub, Finset.card_image_of_injective _ (fun a b h => by
+          have h' : m - 1 - a.1 = m - 1 - b.1 := congrArg Fin.val h
+          have := mem_range.mp a.2; have := mem_range.mp b.2; have := k.isLt
+          exact Subtype.ext (by omega)),
+        Finset.card_attach, Finset.card_range]
+    -- Count of {v ∈ Vᶜ | flip k < v} = k.val - (V.filter (flip k < ·)).card ≥ (eL.symm ⟨i, _⟩).val + 1!
+    have hVc_gt : (Vᶜ.filter fun v => flip k < v).card + (V.filter fun v => flip k < v).card = k.val := by
+      rw [← Finset.card_union_of_disjoint]
+      · rw [← hall_gt]; congr 1; ext v; simp [mem_union, mem_filter, mem_compl]; tauto
+      · exact Finset.disjoint_left.mpr fun v hv1 hv2 => (mem_compl.mp (mem_filter.mp hv1).1) (mem_filter.mp hv2).1
+    have hge_count : (eL.symm ⟨i, mem_compl.mpr hi⟩).val + 1 ≤ (Vᶜ.filter fun v => flip k < v).card := by
+      omega
+    -- Therefore, the (Vᶜ.card - 1 - rank(i))-th element of Vᶜ is > flip k!
+    have hfi_gt : flip k < f i := by
+      dsimp only [f]; rw [dif_neg hi]
+      let idx : Fin Vᶜ.card := ⟨Vᶜ.card - 1 - (eL.symm ⟨i, mem_compl.mpr hi⟩).val, by
+        have := (eL.symm ⟨i, mem_compl.mpr hi⟩).isLt; omega⟩
+      by_contra hle_v; push_neg at hle_v
+      -- Then every element of Vᶜ.filter (flip k < ·) has eV-index > idx!
+      have hsub : (Vᶜ.filter fun v => flip k < v) ⊆
+          ((Finset.univ : Finset (Fin Vᶜ.card)).filter fun q => idx < q).image (fun q => (eV q).val) := by
+        intro v hv
+        rcases mem_filter.mp hv with ⟨hvVc, hvgt⟩
+        refine mem_image.mpr ⟨eV.symm ⟨v, hvVc⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, by simp⟩
+        by_contra hq; push_neg at hq
+        have h1 : (eV (eV.symm ⟨v, hvVc⟩)).val ≤ (eV idx).val := eV.monotone hq
+        have hvv : (eV (eV.symm ⟨v, hvVc⟩)).val = v := by simp
+        rw [hvv] at h1
+        exact not_lt_of_ge (le_trans h1 hle_v) hvgt
+      have hcard_hi : (((Finset.univ : Finset (Fin Vᶜ.card)).filter fun q => idx < q).image
+          (fun q => (eV q).val)).card ≤ Vᶜ.card - 1 - idx.val := by
+        calc _ ≤ ((Finset.univ : Finset (Fin Vᶜ.card)).filter fun q => idx < q).card :=
+              Finset.card_image_le
+          _ = Vᶜ.card - 1 - idx.val := by
+              have hsub2 : ((Finset.univ : Finset (Fin Vᶜ.card)).filter fun q => idx < q) =
+                  (Finset.range (Vᶜ.card - 1 - idx.val)).attach.image
+                    (fun x => (⟨idx.val + 1 + x.1, by have := mem_range.mp x.2; have := idx.isLt; omega⟩ : Fin Vᶜ.card)) := by
+                ext q; simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, Subtype.exists]
+                constructor
+                · intro hq; change idx.val < q.val at hq
+                  exact ⟨q.val - idx.val - 1, mem_range.mpr (by have := q.isLt; omega),
+                    Fin.ext (show idx.val + 1 + (q.val - idx.val - 1) = q.val by omega)⟩
+                · rintro ⟨x, hx, hqx⟩; rw [← hqx]; show idx.val < idx.val + 1 + x; omega
+              rw [hsub2, Finset.card_image_of_injective _ (fun a b h => Subtype.ext (by
+                  have h' : idx.val + 1 + a.1 = idx.val + 1 + b.1 := congrArg Fin.val h; omega)),
+                Finset.card_attach, Finset.card_range]
+      have hle_c := le_trans (Finset.card_le_card hsub) hcard_hi
+      dsimp only [idx] at hle_c
+      have := (eL.symm ⟨i, mem_compl.mpr hi⟩).isLt
+      omega
+    exact ⟨g k, mem_image.mpr ⟨k, hk, rfl⟩, hji_k, by rw [hf_on_peak k hk]; exact hfi_gt⟩
+  -- Every j ∈ L is an LR-min of f!
+  have hf_lr_L : ∀ j ∈ L, ∀ a : Fin m, a < j → f j < f a := by
+    intro j hj a haj
+    rcases mem_image.mp hj with ⟨kj, hkj, rfl⟩
+    by_cases ha : a ∈ L
+    · rcases mem_image.mp ha with ⟨ka, hka, rfl⟩
+      have hlt_k : ka < kj := by
+        by_contra hle_k; push_neg at hle_k
+        rcases eq_or_lt_of_le hle_k with rfl | hgt
+        · exact lt_irrefl _ haj
+        · exact not_lt_of_gt (hg_strict kj hkj ka hka hgt) haj
+      rw [hf_on_peak kj hkj, hf_on_peak ka hka]
+      dsimp [flip]; change m - 1 - kj.val < m - 1 - ka.val
+      change ka.val < kj.val at hlt_k; have := kj.isLt; omega
+    · rcases hf_gt_prev a ha with ⟨j', hj'L, hj'a, hfj'a⟩
+      have hj'j : j' < g kj := lt_trans hj'a haj
+      rcases mem_image.mp hj'L with ⟨kj', hkj', rfl⟩
+      have hlt_k : kj' < kj := by
+        by_contra hle_k; push_neg at hle_k
+        rcases eq_or_lt_of_le hle_k with rfl | hgt
+        · exact lt_irrefl _ hj'j
+        · exact not_lt_of_gt (hg_strict kj hkj kj' hkj' hgt) hj'j
+      have h1 : f (g kj) < f (g kj') := by
+        rw [hf_on_peak kj hkj, hf_on_peak kj' hkj']
+        dsimp [flip]; change m - 1 - kj.val < m - 1 - kj'.val
+        change kj'.val < kj.val at hlt_k; have := kj.isLt; omega
+      exact lt_trans h1 hfj'a
+  -- Now prove π ∈ Perm123 m!
+  have hπ_123 : π ∈ Perm123 m := by
+    refine mem_filter.mpr ⟨mem_univ _, fun a b c hab hbc ⟨h1, h2⟩ => ?_⟩
+    rw [hπ_apply, hπ_apply] at h1
+    rw [hπ_apply, hπ_apply] at h2
+    have hbLc : b ∈ Lᶜ := mem_compl.mpr fun hbL => not_lt_of_gt (hf_lr_L b hbL a hab) h1
+    have hcLc : c ∈ Lᶜ := mem_compl.mpr fun hcL => not_lt_of_gt (hf_lr_L c hcL b hbc) h2
+    exact not_lt_of_gt (hf_anti_Lc b hbLc c hcLc hbc) h2
+  -- And prove permToDyck π = g!
+  have hπ_dyck : permToDyck π = g := by
+    funext k
+    rcases hnext_peak k with ⟨t, htpk, hkt, hgt⟩
+    rw [← hgt]
+    apply le_antisymm
+    · refine Finset.min'_le _ (g t) (mem_filter.mpr ⟨mem_univ _, ?_⟩)
+      rw [hπ_apply, hf_on_peak t htpk]
+      dsimp [flip]
+      change k.val ≤ t.val at hkt; omega
+    · refine Finset.le_min' _ _ _ ?_
+      intro i hi
+      have hfi_le : (f i).val ≤ m - 1 - k.val := (mem_filter.mp hi).2
+      by_contra hlt; push_neg at hlt
+      -- i < g t implies f i > m - 1 - k!
+      -- Wait: if i ∈ L, say i = g s with s ∈ peakKs, then s < t. Could k ≤ s < t?
+      -- NO! Because g s < g t = g k, contradicting hmon (k ≤ s → g k ≤ g s)!
+      have hgt_k : m - 1 - k.val < (f i).val := by
+        by_cases hiL : i ∈ L
+        · rcases mem_image.mp hiL with ⟨s, hspk, rfl⟩
+          have hsk : s < k := by
+            by_contra hks; push_neg at hks
+            have h1 : g k ≤ g s := hmon hks
+            rw [← hgt] at h1
+            exact not_le_of_gt hlt h1
+          rw [hf_on_peak s hspk]
+          dsimp [flip]
+          change s.val < k.val at hsk; have := k.isLt; omega
+        · rcases hf_gt_prev i hiL with ⟨j', hj'L, hj'i, hfj'i⟩
+          have hj'lt : j' < g t := lt_trans hj'i hlt
+          rcases mem_image.mp hj'L with ⟨s, hspk, rfl⟩
+          have hsk : s < k := by
+            by_contra hks; push_neg at hks
+            have h1 : g k ≤ g s := hmon hks
+            rw [← hgt] at h1
+            exact not_le_of_gt hj'lt h1
+          have h1 : m - 1 - k.val < (f (g s)).val := by
+            rw [hf_on_peak s hspk]
+            dsimp [flip]
+            change s.val < k.val at hsk; have := k.isLt; omega
+          exact lt_trans h1 hfj'i
+      omega
+  exact ⟨π, hπ_123, hπ_dyck⟩
 
-namespace Integration
-noncomputable def envBridge (n : ℕ) : Mesh443.Envelope n ≃ EnvelopeRec.Envelope n where
-  toFun e := ⟨e.cap, e.mono, e.above⟩
-  invFun e := ⟨e.cap, e.mono, e.above⟩
-  left_inv e := by cases e; rfl
-  right_inv e := by cases e; rfl
+lemma card_perm123 (m : ℕ) : (Perm123 m).card = (Dyck m).card :=
+  Finset.card_bij (fun p _ => permToDyck p) (fun p _ => permToDyck_mem_dyck p)
+    (fun _ h1 _ h2 h => permToDyck_injOn (Finset.mem_coe.mpr h1) (Finset.mem_coe.mpr h2) h)
+    (fun g hg => by
+      obtain ⟨p, hp, h⟩ := permToDyck_surjOn (Finset.mem_coe.mpr hg)
+      exact ⟨p, Finset.mem_coe.mp hp, h⟩)
 
-lemma avoiders_catalan (n : ℕ) :
-    Nat.card {p : Equiv.Perm (Fin n) // Mesh443.avoids321 p} = catalan n := by
-  calc
-    _ = Nat.card (Mesh443.Envelope n) := Nat.card_congr (Mesh443.envelopeEquiv n)
-    _ = Nat.card (EnvelopeRec.Envelope n) := Nat.card_congr (envBridge n)
-    _ = catalan n := EnvelopeRec.card_eq_catalan n
-end Integration
+end Reused
+
+lemma testbit_free {a b : ℕ} (ha : a ≤ 2) (hb : b ≤ 2)
+    (h : Nat.testBit 443 (3 * a + b) = false) : (a = 0 ∧ b = 2) ∨ (a = 2 ∧ b = 0) := by
+  interval_cases a <;> interval_cases b <;> first | (left; exact ⟨rfl, rfl⟩) | (right; exact ⟨rfl, rfl⟩) | (exact absurd h (by decide))
+
+lemma card_avoids (n : ℕ) :
+    (Finset.univ.filter fun p : Equiv.Perm (Fin n) => avoids321 p).card = catalan n := by
+  rw [← card_dyck, ← card_perm123]
+  refine Finset.card_bij (fun p _ => Fin.revPerm.trans p) ?_ ?_ ?_
+  · intro p hp
+    have hp' := (mem_filter.mp hp).2
+    refine mem_filter.mpr ⟨mem_univ _, fun i j k hij hjk h => hp' ?_⟩
+    exact ⟨Fin.rev k, Fin.rev j, Fin.rev i, Fin.rev_lt_rev.mpr hjk, Fin.rev_lt_rev.mpr hij,
+      h.1, h.2⟩
+  · intro p _ q _ h
+    ext x
+    have := congrArg (fun e : Equiv.Perm (Fin n) => e (Fin.rev x)) h
+    simpa using congrArg Fin.val this
+  · intro q hq
+    have hq' := (mem_filter.mp hq).2
+    refine ⟨Fin.revPerm.trans q, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+    · rintro ⟨i, j, k, hij, hjk, h1, h2⟩
+      exact hq' (Fin.rev k) (Fin.rev j) (Fin.rev i) (Fin.rev_lt_rev.mpr hjk)
+        (Fin.rev_lt_rev.mpr hij) ⟨h1, h2⟩
+    · ext x; simp
+
+lemma strictMono_eq {n : ℕ} (f : Fin n → Fin n) (hf : StrictMono f) (x : Fin n) : f x = x := by
+  have hs : Function.Surjective f := Finite.surjective_of_injective hf.injective
+  exact congrArg (fun e : Fin n ≃o Fin n => e x)
+    (Subsingleton.elim (hf.orderIsoOfSurjective f hs) (OrderIso.refl _))
+
+def rot (n k : ℕ) (h : 0 < n) : Equiv.Perm (Fin n) :=
+  haveI : NeZero n := ⟨h.ne'⟩
+  Equiv.addRight (Fin.ofNat n k)
+
+lemma rot_val {n k : ℕ} (h : 0 < n) (hk : k ≤ n) (x : Fin n) :
+    (rot n k h x).val = if x.val + k < n then x.val + k else x.val + k - n := by
+  have : NeZero n := ⟨h.ne'⟩
+  have hx := x.isLt
+  have e : (rot n k h x).val = (x.val + k) % n := by
+    simp [rot, Fin.val_add]
+  rw [e]
+  split_ifs with h1
+  · exact Nat.mod_eq_of_lt h1
+  · rw [Nat.mod_eq_sub_mod (by omega)]
+    exact Nat.mod_eq_of_lt (by omega)
+
+lemma occurs_spec {n : ℕ} {p : Equiv.Perm (Fin n)} (h : occurs443 p) :
+    ∃ i j, i < j ∧ p i < p j ∧ ∀ z, z ≠ i → z ≠ j →
+      (z < i ∧ p j < p z) ∨ (j < z ∧ p z < p i) := by
+  obtain ⟨i, j, hij, hp, hz⟩ := h
+  refine ⟨i, j, hij, hp, fun z h1 h2 => ?_⟩
+  have h3 : p z ≠ p i := fun e => h1 (p.injective e)
+  have h4 : p z ≠ p j := fun e => h2 (p.injective e)
+  have hc : ∀ {m : ℕ} (a b w : Fin m), cell a b w ≤ 2 := by
+    intro m a b w; unfold cell; split_ifs <;> omega
+  rcases testbit_free (hc _ _ _) (hc _ _ _) (hz z h1 h2) with ⟨e1, e2⟩ | ⟨e1, e2⟩
+  · left
+    unfold cell at e1 e2
+    split_ifs at e1 e2 with a b c d
+    all_goals first | omega | exact ⟨by assumption, lt_of_le_of_ne (not_lt.mp (by assumption)) (Ne.symm h4)⟩
+  · right
+    unfold cell at e1 e2
+    split_ifs at e1 e2 with a b c d
+    all_goals first | omega | exact ⟨lt_of_le_of_ne (not_lt.mp (by assumption)) (Ne.symm h2), by assumption⟩
+
+lemma bad_left {n : ℕ} (hn : 2 ≤ n) {p : Equiv.Perm (Fin n)} (ha : avoids321 p)
+    {i j : Fin n} (hij : i < j) (hpij : p i < p j)
+    (hA : ∀ z, z ≠ i → z ≠ j → z < i ∧ p j < p z) : p = rot n 2 (by omega) := by
+  have hij' : i.val < j.val := hij
+  have hjl := j.isLt
+  have hj : j.val = n - 1 := by
+    by_contra h
+    have := hA ⟨n - 1, by omega⟩ (fun e => by
+      have := congrArg Fin.val e; simp at this; omega) (fun e => h (by rw [← e]))
+    have h2 : n - 1 < i.val := this.1
+    omega
+  have hi : i.val = n - 2 := by
+    by_contra h
+    have := hA ⟨n - 2, by omega⟩ (fun e => h (by rw [← e])) (fun e => by
+      have := congrArg Fin.val e; simp at this; omega)
+    have h2 : n - 2 < i.val := this.1
+    omega
+  have hlt : (p i).val < (p j).val := hpij
+  have hpi : (p i).val = 0 := by
+    by_contra h
+    have e1 : p (p.symm ⟨0, by omega⟩) = ⟨0, by omega⟩ := by simp
+    have hne : p.symm ⟨0, by omega⟩ ≠ j := fun e => by
+      rw [e] at e1; rw [e1] at hlt; simp at hlt
+    have hne' : p.symm ⟨0, by omega⟩ ≠ i := fun e => by
+      rw [e] at e1; exact h (by rw [e1])
+    have := (hA _ hne' hne).2
+    rw [e1] at this
+    have : (p j).val < 0 := this
+    omega
+  have hpj : (p j).val = 1 := by
+    by_contra h
+    have e1 : p (p.symm ⟨1, by omega⟩) = ⟨1, by omega⟩ := by simp
+    have hne : p.symm ⟨1, by omega⟩ ≠ j := fun e => by
+      rw [e] at e1; exact h (by rw [e1])
+    have hne' : p.symm ⟨1, by omega⟩ ≠ i := fun e => by
+      rw [e] at e1; rw [e1] at hpi; simp at hpi
+    have := (hA _ hne' hne).2
+    rw [e1] at this
+    have : (p j).val < 1 := this
+    omega
+  let f : Fin n → Fin n := fun x =>
+    if h : 2 ≤ (p x).val then ⟨(p x).val - 2, by have := (p x).isLt; omega⟩
+    else ⟨(p x).val + n - 2, by omega⟩
+  have fv : ∀ x, (f x).val = if 2 ≤ (p x).val then (p x).val - 2
+      else (p x).val + n - 2 := by
+    intro x; dsimp only [f]; split_ifs <;> rfl
+  have hf : StrictMono f := by
+    intro x y hxy
+    change (f x).val < (f y).val
+    rw [fv, fv]
+    have hxy' : x.val < y.val := hxy
+    have hx : x = i ∨ x = j ∨ (x < i ∧ p j < p x) := by
+      by_cases h1 : x = i
+      · exact Or.inl h1
+      by_cases h2 : x = j
+      · exact Or.inr (Or.inl h2)
+      exact Or.inr (Or.inr (hA x h1 h2))
+    have hy : y = i ∨ y = j ∨ (y < i ∧ p j < p y) := by
+      by_cases h1 : y = i
+      · exact Or.inl h1
+      by_cases h2 : y = j
+      · exact Or.inr (Or.inl h2)
+      exact Or.inr (Or.inr (hA y h1 h2))
+    have lx := (p x).isLt
+    rcases hx with rfl | rfl | ⟨x1, x2⟩
+    · rcases hy with rfl | rfl | ⟨y1, y2⟩
+      · omega
+      · rw [hpi, hpj]; split_ifs <;> omega
+      · have : y.val < x.val := y1
+        omega
+    · have := y.isLt; omega
+    · have x2' : (p j).val < (p x).val := x2
+      rcases hy with rfl | rfl | ⟨y1, y2⟩
+      · split_ifs <;> omega
+      · split_ifs <;> omega
+      · have y2' : (p j).val < (p y).val := y2
+        have hm : (p x).val < (p y).val := by
+          by_contra hc
+          have hne : p x ≠ p y := fun e => hxy.ne (p.injective e)
+          have : p y < p x := lt_of_le_of_ne (not_lt.mp hc) (Ne.symm hne)
+          exact ha ⟨x, y, i, hxy, y1, hpij.trans y2, this⟩
+        split_ifs <;> omega
+  ext x
+  have h1 := congrArg Fin.val (strictMono_eq f hf x)
+  rw [fv] at h1
+  rw [rot_val _ hn]
+  have h2 := (p x).isLt
+  have h3 := x.isLt
+  split_ifs at h1 ⊢ <;> omega
+
+lemma bad_forward {n : ℕ} (hn : 2 ≤ n) {p : Equiv.Perm (Fin n)} (ha : avoids321 p)
+    (ho : occurs443 p) : p = rot n 2 (by omega) ∨ p = rot n (n - 2) (by omega) := by
+  obtain ⟨i, j, hij, hpij, hz⟩ := occurs_spec ho
+  by_cases hR : ∃ z, j < z ∧ p z < p i
+  · right
+    obtain ⟨w, hw1, hw2⟩ := hR
+    have hs : p.symm = rot n 2 (by omega) := bad_left hn (i := p i) (j := p j)
+      (fun ⟨a, b, c, h1, h2, h3, h4⟩ => ha ⟨_, _, _, h3, h4, by simpa using h1, by simpa using h2⟩)
+      hpij (by simpa using hij) (fun z h1 h2 => by
+        rcases hz (p.symm z) (fun e => h1 (by simp [← e])) (fun e => h2 (by simp [← e]))
+          with h | h
+        · exact absurd ⟨_, i, w, h.1, hij.trans hw1, hw2, hpij.trans h.2⟩ ha
+        · simpa using h.symm)
+    ext x
+    have h := rot_val (by omega) hn (p x)
+    rw [← hs, Equiv.symm_apply_apply] at h
+    rw [rot_val _ (by omega)]
+    have := (p x).isLt
+    have := x.isLt
+    split_ifs at h ⊢ <;> omega
+  · exact Or.inl (bad_left hn ha hij hpij fun z h1 h2 =>
+      (hz z h1 h2).resolve_right fun h => hR ⟨z, h⟩)
+
+lemma rot_avoids {n k : ℕ} (h : 0 < n) (hk : k ≤ n) : avoids321 (rot n k h) := by
+  rintro ⟨a, b, c, h1, h2, h3, h4⟩
+  have h1' : a.val < b.val := h1
+  have h2' : b.val < c.val := h2
+  have h3' : (rot n k h c).val < (rot n k h b).val := h3
+  have h4' : (rot n k h b).val < (rot n k h a).val := h4
+  have la := a.isLt
+  have lb := b.isLt
+  have lc := c.isLt
+  rw [rot_val h hk, rot_val h hk] at h3' h4'
+  split_ifs at h3' h4' <;> omega
+
+lemma rot_occurs1 {n : ℕ} (hn : 2 ≤ n) : occurs443 (rot n 2 (by omega)) := by
+  have v := fun x => rot_val (n := n) (k := 2) (by omega) hn x
+  refine ⟨⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩, ?_, ?_, ?_⟩
+  · change n - 2 < n - 1; omega
+  · change (rot n 2 _ _).val < (rot n 2 _ _).val
+    rw [v, v]; dsimp only; split_ifs <;> omega
+  · intro z h1 h2
+    have h1' : z.val ≠ n - 2 := fun e => h1 (Fin.ext e)
+    have h2' : z.val ≠ n - 1 := fun e => h2 (Fin.ext e)
+    have lz := z.isLt
+    have c1 : cell (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ z = 0 := by
+      unfold cell; rw [if_pos]; change z.val < n - 2; omega
+    have c2 : cell (rot n 2 (by omega) ⟨n - 2, by omega⟩) (rot n 2 (by omega) ⟨n - 1, by omega⟩)
+        (rot n 2 (by omega) z) = 2 := by
+      unfold cell; rw [if_neg, if_neg]
+      · change ¬ (rot n 2 _ _).val < (rot n 2 _ _).val
+        rw [v, v]; dsimp only; split_ifs <;> omega
+      · change ¬ (rot n 2 _ _).val < (rot n 2 _ _).val
+        rw [v, v]; dsimp only; split_ifs <;> omega
+    rw [c1, c2]; decide
+
+lemma rot_occurs2 {n : ℕ} (hn : 2 ≤ n) : occurs443 (rot n (n - 2) (by omega)) := by
+  have v := fun x => rot_val (n := n) (k := n - 2) (by omega) (by omega) x
+  refine ⟨⟨0, by omega⟩, ⟨1, by omega⟩, ?_, ?_, ?_⟩
+  · change 0 < 1; omega
+  · change (rot n (n - 2) _ _).val < (rot n (n - 2) _ _).val
+    rw [v, v]; dsimp only; split_ifs <;> omega
+  · intro z h1 h2
+    have h1' : z.val ≠ 0 := fun e => h1 (Fin.ext e)
+    have h2' : z.val ≠ 1 := fun e => h2 (Fin.ext e)
+    have lz := z.isLt
+    have c1 : cell (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩ z = 2 := by
+      unfold cell; rw [if_neg, if_neg]
+      · change ¬ z.val < 1; omega
+      · change ¬ z.val < 0; omega
+    have c2 : cell (rot n (n - 2) (by omega) ⟨0, by omega⟩)
+        (rot n (n - 2) (by omega) ⟨1, by omega⟩) (rot n (n - 2) (by omega) z) = 0 := by
+      unfold cell; rw [if_pos]
+      change (rot n (n - 2) _ _).val < (rot n (n - 2) _ _).val
+      rw [v, v]; dsimp only; split_ifs <;> omega
+    rw [c1, c2]; decide
+
+lemma bad_set {n : ℕ} (hn : 2 ≤ n) :
+    (Finset.univ.filter fun p : Equiv.Perm (Fin n) => avoids321 p ∧ occurs443 p)
+      = {rot n 2 (by omega), rot n (n - 2) (by omega)} := by
+  ext p
+  simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact bad_forward hn h1 h2
+  · rintro (rfl | rfl)
+    · exact ⟨rot_avoids _ hn, rot_occurs1 hn⟩
+    · exact ⟨rot_avoids _ (by omega), rot_occurs2 hn⟩
+
+lemma a_add (n : ℕ) : a n +
+    (Finset.univ.filter fun p : Equiv.Perm (Fin n) => avoids321 p ∧ occurs443 p).card
+      = catalan n := by
+  have e : a n = (Finset.univ.filter fun p : Equiv.Perm (Fin n) =>
+      avoids321 p ∧ ¬ occurs443 p).card := by
+    unfold a
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [e, ← card_avoids, add_comm, ← Finset.filter_filter, ← Finset.filter_filter]
+  exact Finset.card_filter_add_card_filter_not _
+
+lemma a_small {n : ℕ} (hn : n < 2) : a n = catalan n := by
+  rw [← a_add n, Finset.filter_false_of_mem, Finset.card_empty, add_zero]
+  rintro p _ ⟨_, i, j, hij, _⟩
+  have := i.isLt
+  have := j.isLt
+  have : i.val < j.val := hij
+  omega
+
+lemma a_one {n : ℕ} (hn : n = 2 ∨ n = 4) : a n + 1 = catalan n := by
+  rw [← a_add n, bad_set (by omega)]
+  congr 1
+  rcases hn with rfl | rfl
+  · have : rot 2 2 (by omega) = rot 2 (2 - 2) (by omega) := by decide
+    rw [this]; simp
+  · have : rot 4 2 (by omega) = rot 4 (4 - 2) (by omega) := rfl
+    rw [this]; simp
+
+lemma a_two {n : ℕ} (hn : 2 ≤ n) (h2 : n ≠ 2) (h4 : n ≠ 4) : a n + 2 = catalan n := by
+  rw [← a_add n, bad_set hn, Finset.card_pair]
+  intro e
+  have h : (rot n 2 (by omega) ⟨0, by omega⟩).val
+      = (rot n (n - 2) (by omega) ⟨0, by omega⟩).val := by rw [e]
+  rw [rot_val _ (by omega), rot_val _ (by omega)] at h
+  dsimp only at h
+  split_ifs at h <;> omega
+
+end OMA.S_oeis_a289654.Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a289654.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · change Nat.card {p : Equiv.Perm (Fin 0) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = 1
-    rw [← Mesh443.smallCount_eq_card]; exact Mesh443.small_zero
-  · change Nat.card {p : Equiv.Perm (Fin 1) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = 1
-    rw [← Mesh443.smallCount_eq_card]; exact Mesh443.small_one
-  · change Nat.card {p : Equiv.Perm (Fin 2) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = 1
-    rw [← Mesh443.smallCount_eq_card]; exact Mesh443.small_two
-  · change Nat.card {p : Equiv.Perm (Fin 3) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = 3
-    rw [← Mesh443.smallCount_eq_card]; exact Mesh443.small_three
-  · change Nat.card {p : Equiv.Perm (Fin 4) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = 13
-    rw [← Mesh443.smallCount_eq_card]; exact Mesh443.small_four
-  · intro n hn
-    change Nat.card {p : Equiv.Perm (Fin n) // Mesh443.avoids321 p ∧ ¬ Mesh443.occurs p} = catalan n - 2
-    rw [Mesh443.avoiding_count n hn, Integration.avoiders_catalan]
+  have c4 : catalan 4 = 14 := by
+    rw [catalan_eq_centralBinom_div]; decide
+  have h0 := OMA.S_oeis_a289654.Proof.a_small (n := 0) (by omega)
+  have h1 := OMA.S_oeis_a289654.Proof.a_small (n := 1) (by omega)
+  have h2 := OMA.S_oeis_a289654.Proof.a_one (n := 2) (by omega)
+  have h3 := OMA.S_oeis_a289654.Proof.a_two (n := 3) (by omega) (by omega) (by omega)
+  have h4 := OMA.S_oeis_a289654.Proof.a_one (n := 4) (by omega)
+  rw [catalan_zero] at h0
+  rw [catalan_one] at h1
+  rw [catalan_two] at h2
+  rw [catalan_three] at h3
+  rw [c4] at h4
+  refine ⟨h0, h1, by omega, by omega, by omega, fun n hn => ?_⟩
+  have := OMA.S_oeis_a289654.Proof.a_two (n := n) (by omega) (by omega) (by omega)
+  omega

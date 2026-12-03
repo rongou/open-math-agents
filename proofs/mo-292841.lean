@@ -1,673 +1,356 @@
 import OMAStatements.S_mo_292841
 import Mathlib.NumberTheory.Wilson
 
-namespace OMA.P292841
+namespace OMA.P_mo_292841
 
-open Classical OMA.S_mo_292841
+open OMA.S_mo_292841 Finset
 
-private def Q (p : ℕ) [Fact (Nat.Prime p)] : Finset (ZMod p) :=
-  Finset.univ.filter (fun x : ZMod p => x ≠ 0 ∧ IsSquare x)
-
-private def Q_odd (p : ℕ) [Fact (Nat.Prime p)] : Finset (ZMod p) :=
-  (Q p).filter (fun x : ZMod p => x.val % 2 = 1)
-
-private def N (p : ℕ) [Fact (Nat.Prime p)] : Finset (ZMod p) :=
-  Finset.univ.filter (fun x : ZMod p => x ≠ 0 ∧ ¬ IsSquare x)
-
-private def N_odd (p : ℕ) [Fact (Nat.Prime p)] : Finset (ZMod p) :=
-  (N p).filter (fun x : ZMod p => x.val % 2 = 1)
-
-private def OddAll (p : ℕ) [Fact (Nat.Prime p)] : Finset (ZMod p) :=
-  Finset.univ.filter (fun x : ZMod p => x ≠ 0 ∧ x.val % 2 = 1)
-
-private lemma neg_val_of_ne_zero {p : ℕ} [Fact (Nat.Prime p)] {x : ZMod p} (hx : x ≠ 0) :
+private lemma neg_val_eq {p : ℕ} [Fact p.Prime] {x : ZMod p} (hx : x ≠ 0) :
     (-x).val = p - x.val := by
-  have h1 : 0 < x.val := Nat.pos_of_ne_zero (fun h => hx (ZMod.val_injective p (by simpa using h)))
-  have h2 : x.val < p := ZMod.val_lt x
-  have hnx : -x ≠ 0 := neg_ne_zero.mpr hx
-  have h3 : 0 < (-x).val := Nat.pos_of_ne_zero (fun h => hnx (ZMod.val_injective p (by simpa using h)))
-  have h4 : (-x).val < p := ZMod.val_lt (-x)
-  have hadd : (x.val + (-x).val) % p = 0 := by
-    rw [← ZMod.val_add, add_neg_cancel, ZMod.val_zero]
-  obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero hadd
-  rcases k with _ | _ | k
-  · rw [mul_zero] at hk; omega
-  · rw [zero_add, mul_one] at hk; omega
-  · have : p * (k + 1 + 1) ≥ 2 * p := by nlinarith
-    omega
-
-private lemma neg_val_mod_two {p : ℕ} [Fact (Nat.Prime p)] (hp2 : p % 2 = 1)
-    {x : ZMod p} (hx : x ≠ 0) : (-x).val % 2 = 1 - x.val % 2 := by
-  rw [neg_val_of_ne_zero hx]
+  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  have hx0 : 0 < x.val := Nat.pos_of_ne_zero fun h => hx (ZMod.val_injective p (by simpa using h))
   have hlt : x.val < p := ZMod.val_lt x
+  have h1 : ((-x).val + x.val) % p = 0 := by rw [← ZMod.val_add, neg_add_cancel, ZMod.val_zero]
+  have hlt2 : (-x).val < p := ZMod.val_lt (-x)
+  have hnx : 0 < (-x).val := Nat.pos_of_ne_zero fun h =>
+    neg_ne_zero.mpr hx (ZMod.val_injective p (by simpa using h))
+  have hsum : (-x).val + x.val = p := by
+    rcases Nat.dvd_of_mod_eq_zero h1 with ⟨_ | _ | k, hk⟩ <;> nlinarith
   omega
 
-private lemma isSquare_neg_iff {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) (x : ZMod p) :
-    IsSquare (-x) ↔ IsSquare x := by
-  have hneg1 : IsSquare (-1 : ZMod p) := ZMod.exists_sq_eq_neg_one_iff.mpr (by omega)
-  constructor
-  · intro h
-    rw [← neg_neg x, neg_eq_neg_one_mul]
-    exact hneg1.mul h
-  · intro h
-    rw [neg_eq_neg_one_mul]
-    exact hneg1.mul h
+private lemma neg_one_pow_eq {p : ℕ} (a b : ℕ) (h : a % 2 = b % 2) :
+    (-1 : ZMod p) ^ a = (-1 : ZMod p) ^ b := by
+  have hpow : ∀ n : ℕ, (-1 : ZMod p) ^ n = (-1 : ZMod p) ^ (n % 2) := fun n => by
+    conv_lhs => rw [← Nat.div_add_mod n 2, pow_add, pow_mul]
+    norm_num
+  rw [hpow a, hpow b, h]
 
-private lemma isSquare_mul_sq_iff {p : ℕ} [Fact (Nat.Prime p)] {a r : ZMod p}
-    (hr0 : r ≠ 0) (hr : IsSquare r) : IsSquare (a * r) ↔ IsSquare a := by
-  rcases hr with ⟨c, rfl⟩
-  have hc : c ≠ 0 := by
-    intro h
-    apply hr0
-    simp [h]
-  constructor
-  · rintro ⟨d, hd⟩
-    refine ⟨d * c⁻¹, ?_⟩
-    calc
-      a = a * ((c * c⁻¹) * (c * c⁻¹)) := by rw [mul_inv_cancel₀ hc, mul_one, mul_one]
-      _ = a * (c * c) * (c⁻¹ * c⁻¹) := by ring
-      _ = d * d * (c⁻¹ * c⁻¹) := by rw [← hd]
-      _ = d * c⁻¹ * (d * c⁻¹) := by ring
-  · intro ha
-    exact ha.mul ⟨c, rfl⟩
+private lemma sum_mod_two_eq {α : Type*} (s : Finset α) (f g : α → ℕ)
+    (h : ∀ x ∈ s, f x % 2 = g x % 2) :
+    (∑ x ∈ s, f x) % 2 = (∑ x ∈ s, g x) % 2 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, Nat.add_mod, Nat.add_mod (g a),
+      h a (mem_insert_self a s), ih (fun x hx => h x (mem_insert_of_mem hx))]
 
-private lemma nonSquare_inv_mul_nonSquare {p : ℕ} [Fact (Nat.Prime p)] {a y : ZMod p}
-    (ha : a ≠ 0) (hy : y ≠ 0) (hna : ¬ IsSquare a) (hny : ¬ IsSquare y) :
-    IsSquare (a⁻¹ * y) := by
-  have ha_pow : a ^ (p / 2) = -1 := by
-    rcases ZMod.pow_div_two_eq_neg_one_or_one p ha with h | h
-    · exact absurd ((ZMod.euler_criterion p ha).mpr h) hna
-    · exact h
-  have hy_pow : y ^ (p / 2) = -1 := by
-    rcases ZMod.pow_div_two_eq_neg_one_or_one p hy with h | h
-    · exact absurd ((ZMod.euler_criterion p hy).mpr h) hny
-    · exact h
-  have hay : a⁻¹ * y ≠ 0 := mul_ne_zero (inv_ne_zero ha) hy
-  rw [ZMod.euler_criterion p hay, mul_pow, inv_pow, ha_pow, hy_pow]
-  norm_num
-
-private lemma neg_one_pow_nat {p : ℕ} (n : ℕ) :
-    (-1 : ZMod p) ^ n = if n % 2 = 1 then -1 else 1 := by
-  rw [← Nat.div_add_mod n 2, pow_add, pow_mul]
-  norm_num
-  rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h]
-
-private lemma residueSum_eq_sum_Q {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) (a : ZMod p) :
-    residueSum p a = ∑ r ∈ Q p, r.val * (a * r).val := by
-  unfold residueSum
-  refine Finset.sum_bij (fun k _ => ((k + 1 : ℕ) : ZMod p) ^ 2) ?_ ?_ ?_ ?_
-  · intro k hk
-    rw [Finset.mem_range] at hk
-    have hlt : k + 1 < p := by omega
-    have hne : ((k + 1 : ℕ) : ZMod p) ≠ 0 := by
-      intro h
-      have hv := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at hv
-      omega
-    rw [Q, Finset.mem_filter]
-    exact ⟨Finset.mem_univ _, pow_ne_zero 2 hne, ⟨_, sq _⟩⟩
-  · intro k₁ hk₁ k₂ hk₂ heq
-    rw [Finset.mem_range] at hk₁ hk₂
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp heq with h | h
-    · have hv := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-      omega
-    · have hzero : ((k₁ + 1 + (k₂ + 1) : ℕ) : ZMod p) = 0 := by
-        push_cast at h ⊢
-        rw [h]
-        ring
-      have hdvd : p ∣ (k₁ + 1 + (k₂ + 1)) := (ZMod.natCast_eq_zero_iff _ _).mp hzero
-      have hpos : 0 < k₁ + 1 + (k₂ + 1) := by omega
-      have hle : k₁ + 1 + (k₂ + 1) < p := by omega
-      exact absurd (Nat.le_of_dvd hpos hdvd) (not_le_of_gt hle)
-  · intro y hy
-    rw [Q, Finset.mem_filter] at hy
-    rcases hy with ⟨_, hy0, z, hyz⟩
-    have hz : z ≠ 0 := by
-      intro h
-      apply hy0
-      simp [hyz, h]
-    have hzpos : 0 < z.val := Nat.pos_of_ne_zero (fun h => hz (ZMod.val_injective p (by simpa using h)))
-    have hzlt : z.val < p := ZMod.val_lt z
-    by_cases hle : z.val ≤ (p - 1) / 2
-    · refine ⟨z.val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-      have hcast : ((z.val - 1 + 1 : ℕ) : ZMod p) = z := by
-        rw [Nat.sub_add_cancel hzpos, ZMod.natCast_zmod_val]
-      rw [hcast, sq, hyz]
-    · have hnv : (-z).val = p - z.val := neg_val_of_ne_zero hz
-      refine ⟨(-z).val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-      have hnvpos : 0 < (-z).val := by omega
-      have hcast : (((-z).val - 1 + 1 : ℕ) : ZMod p) = -z := by
-        rw [Nat.sub_add_cancel hnvpos, ZMod.natCast_zmod_val]
-      rw [hcast, neg_sq, sq, hyz]
-  · intro k _
-    rfl
-
-private lemma Q_card {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    (Q p).card = (p - 1) / 2 := by
-  symm
-  rw [← Finset.card_range ((p - 1) / 2)]
-  refine Finset.card_bij (fun k _ => ((k + 1 : ℕ) : ZMod p) ^ 2) ?_ ?_ ?_
-  · intro k hk
-    rw [Finset.mem_range] at hk
-    have hlt : k + 1 < p := by omega
-    have hne : ((k + 1 : ℕ) : ZMod p) ≠ 0 := by
-      intro h
-      have hv := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at hv
-      omega
-    rw [Q, Finset.mem_filter]
-    exact ⟨Finset.mem_univ _, pow_ne_zero 2 hne, ⟨_, sq _⟩⟩
-  · intro k₁ hk₁ k₂ hk₂ heq
-    rw [Finset.mem_range] at hk₁ hk₂
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp heq with h | h
-    · have hv := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-      omega
-    · have hzero : ((k₁ + 1 + (k₂ + 1) : ℕ) : ZMod p) = 0 := by
-        push_cast at h ⊢
-        rw [h]
-        ring
-      have hdvd : p ∣ (k₁ + 1 + (k₂ + 1)) := (ZMod.natCast_eq_zero_iff _ _).mp hzero
-      have hpos : 0 < k₁ + 1 + (k₂ + 1) := by omega
-      have hle : k₁ + 1 + (k₂ + 1) < p := by omega
-      exact absurd (Nat.le_of_dvd hpos hdvd) (not_le_of_gt hle)
-  · intro y hy
-    rw [Q, Finset.mem_filter] at hy
-    rcases hy with ⟨_, hy0, z, hyz⟩
-    have hz : z ≠ 0 := by
-      intro h
-      apply hy0
-      simp [hyz, h]
-    have hzpos : 0 < z.val := Nat.pos_of_ne_zero (fun h => hz (ZMod.val_injective p (by simpa using h)))
-    have hzlt : z.val < p := ZMod.val_lt z
-    by_cases hle : z.val ≤ (p - 1) / 2
-    · refine ⟨z.val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-      have hcast : ((z.val - 1 + 1 : ℕ) : ZMod p) = z := by
-        rw [Nat.sub_add_cancel hzpos, ZMod.natCast_zmod_val]
-      rw [hcast, sq, hyz]
-    · have hnv : (-z).val = p - z.val := neg_val_of_ne_zero hz
-      refine ⟨(-z).val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-      have hnvpos : 0 < (-z).val := by omega
-      have hcast : (((-z).val - 1 + 1 : ℕ) : ZMod p) = -z := by
-        rw [Nat.sub_add_cancel hnvpos, ZMod.natCast_zmod_val]
-      rw [hcast, neg_sq, sq, hyz]
-
-private lemma Q_odd_card {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    (Q_odd p).card = (p - 1) / 4 := by
-  have hp2 : p % 2 = 1 := by omega
-  have hsum := Finset.card_filter_add_card_filter_not (s := Q p) (p := fun x : ZMod p => x.val % 2 = 1)
-  have heq : (Q_odd p).card = ((Q p).filter (fun x : ZMod p => ¬ x.val % 2 = 1)).card := by
-    refine Finset.card_bij (fun r _ => -r) ?_ ?_ ?_
-    · intro r hr
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hr
-      rcases hr with ⟨⟨_, hr0, hrsq⟩, hrodd⟩
-      rw [Finset.mem_filter, Q, Finset.mem_filter]
-      refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hr0, (isSquare_neg_iff hp4 r).mpr hrsq⟩, ?_⟩
-      rw [neg_val_mod_two hp2 hr0, hrodd]
-      omega
-    · intro r₁ _ r₂ _ h
-      exact neg_inj.mp h
-    · intro y hy
-      rw [Finset.mem_filter, Q, Finset.mem_filter] at hy
-      rcases hy with ⟨⟨_, hy0, hysq⟩, hynodd⟩
-      refine ⟨-y, ?_, neg_neg y⟩
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter]
-      refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hy0, (isSquare_neg_iff hp4 y).mpr hysq⟩, ?_⟩
-      rw [neg_val_mod_two hp2 hy0]
-      omega
-  rw [Q_odd] at heq ⊢
-  rw [← heq, Q_card hp4] at hsum
-  omega
-
-private lemma neg_one_pow_residueSum {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) (a : ZMod p) :
-    (-1 : ZMod p) ^ residueSum p a = ∏ r ∈ Q_odd p, (-1 : ZMod p) ^ (a * r).val := by
-  rw [residueSum_eq_sum_Q hp4 a, ← Finset.prod_pow_eq_pow_sum]
-  rw [← Finset.prod_filter_mul_prod_filter_not (s := Q p) (p := fun r : ZMod p => r.val % 2 = 1)
-    (f := fun r : ZMod p => (-1 : ZMod p) ^ (r.val * (a * r).val))]
-  have h1 : ∏ r ∈ (Q p).filter (fun r : ZMod p => r.val % 2 = 1), (-1 : ZMod p) ^ (r.val * (a * r).val) =
-      ∏ r ∈ Q_odd p, (-1 : ZMod p) ^ (a * r).val := by
-    refine Finset.prod_congr rfl ?_
-    intro r hr
-    rw [Q_odd, Finset.mem_filter] at hr
-    rw [pow_mul, neg_one_pow_nat r.val, if_pos hr.2, neg_one_pow_nat (a * r).val]
-  have h2 : ∏ r ∈ (Q p).filter (fun r : ZMod p => ¬ r.val % 2 = 1), (-1 : ZMod p) ^ (r.val * (a * r).val) = 1 := by
-    refine Finset.prod_eq_one ?_
-    intro r hr
-    rw [Finset.mem_filter] at hr
-    rw [pow_mul, neg_one_pow_nat r.val, if_neg hr.2, one_pow]
-  rw [h1, h2, mul_one]
-
-private lemma half_fact_sq_eq_neg_one {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    (((p - 1) / 2).factorial : ZMod p) ^ 2 = -1 := by
-  have hp_pos : 0 < p := (Fact.out (p := Nat.Prime p)).pos
-  have hw : ∏ x ∈ Finset.Ico 1 p, (x : ZMod p) = -1 := ZMod.prod_Ico_one_prime p
-  have hsplit : ∏ x ∈ Finset.Ico 1 p, (x : ZMod p) =
-      (∏ x ∈ Finset.Ico 1 ((p + 1) / 2), (x : ZMod p)) *
-        (∏ x ∈ Finset.Ico ((p + 1) / 2) p, (x : ZMod p)) := by
-    rw [Finset.prod_Ico_consecutive _ (by omega) (by omega)]
-  have hfirst : ∏ x ∈ Finset.Ico 1 ((p + 1) / 2), (x : ZMod p) =
-      (((p - 1) / 2).factorial : ZMod p) := by
-    have hsub : (p + 1) / 2 = (p - 1) / 2 + 1 := by omega
-    rw [hsub, ← Nat.cast_prod, Finset.prod_Ico_id_eq_factorial]
-  have hsecond : ∏ x ∈ Finset.Ico ((p + 1) / 2) p, (x : ZMod p) =
-      (((p - 1) / 2).factorial : ZMod p) := by
-    have hbij : ∏ x ∈ Finset.Ico ((p + 1) / 2) p, (x : ZMod p) =
-        ∏ x ∈ Finset.Ico 1 ((p + 1) / 2), (-(x : ZMod p)) := by
-      symm
-      refine Finset.prod_bij (fun x _ => p - x) ?_ ?_ ?_ ?_
-      · intro x hx
-        rw [Finset.mem_Ico] at hx ⊢
+theorem main_proof :
+    ∀ (p : ℕ) [Fact (Nat.Prime p)], p % 4 = 1 →
+      ∀ a : ZMod p, a ≠ 0 →
+        (-a) ^ ((p - 1) / 4) =
+          (-(↑(((p - 1) / 2).factorial) : ZMod p)) ^
+            ((1 - legendreSym p a.val) / 2).toNat *
+          (-1) ^ residueSum p a := by
+  intro p hpInst hp4 a ha
+  classical
+  have hp : p.Prime := hpInst.out
+  have hp2 : p ≠ 2 := by omega
+  have hp_odd : p % 2 = 1 := by omega
+  have hneg1_sq : IsSquare (-1 : ZMod p) := ZMod.exists_sq_eq_neg_one_iff.mpr (by omega)
+  have hsq_neg : ∀ x : ZMod p, IsSquare (-x) ↔ IsSquare x := fun x =>
+    ⟨fun h => by rw [← neg_neg x, neg_eq_neg_one_mul]; exact hneg1_sq.mul h,
+     fun h => by rw [neg_eq_neg_one_mul]; exact hneg1_sq.mul h⟩
+  let Q : Finset (ZMod p) := Finset.univ.filter fun x => x ≠ 0 ∧ IsSquare x
+  let N : Finset (ZMod p) := Finset.univ.filter fun x => x ≠ 0 ∧ ¬ IsSquare x
+  let Q_odd : Finset (ZMod p) := Q.filter fun x => x.val % 2 = 1
+  let N_odd : Finset (ZMod p) := N.filter fun x => x.val % 2 = 1
+  let OddAll : Finset (ZMod p) := Finset.univ.filter fun x => x ≠ 0 ∧ x.val % 2 = 1
+  -- Bijection range ((p-1)/2) ≃ Q via k ↦ (k + 1)^2
+  have hQ_bij : ∀ x : ZMod p, x ∈ Q ↔ ∃ k ∈ Finset.range ((p - 1) / 2), ((k + 1 : ℕ) : ZMod p) ^ 2 = x := by
+    intro x
+    simp only [Q, mem_filter, mem_univ, true_and, mem_range]
+    constructor
+    · rintro ⟨hx0, y, rfl⟩
+      have hy0 : y ≠ 0 := fun h => hx0 (by simp [h])
+      have hypos : 0 < y.val := Nat.pos_of_ne_zero fun h => hy0 (ZMod.val_injective p (by simpa using h))
+      have hylt : y.val < p := ZMod.val_lt y
+      by_cases hle : y.val ≤ (p - 1) / 2
+      · refine ⟨y.val - 1, by omega, ?_⟩
+        rw [show y.val - 1 + 1 = y.val by omega, ZMod.natCast_zmod_val, sq]
+      · refine ⟨(-y).val - 1, by rw [neg_val_eq hy0]; omega, ?_⟩
+        have hny : 0 < (-y).val := by rw [neg_val_eq hy0]; omega
+        rw [show (-y).val - 1 + 1 = (-y).val by omega, ZMod.natCast_zmod_val, sq, neg_mul_neg]
+    · rintro ⟨k, hk, rfl⟩
+      have hk0 : ((k + 1 : ℕ) : ZMod p) ≠ 0 := by
+        intro h0
+        have := Nat.le_of_dvd (Nat.succ_pos k) ((ZMod.natCast_eq_zero_iff (k + 1) p).mp h0)
         omega
-      · intro x₁ hx₁ x₂ hx₂ h
-        rw [Finset.mem_Ico] at hx₁ hx₂
+      exact ⟨pow_ne_zero 2 hk0, ⟨((k + 1 : ℕ) : ZMod p), sq _⟩⟩
+  have hQ_inj : Set.InjOn (fun k : ℕ => ((k + 1 : ℕ) : ZMod p) ^ 2) (Finset.range ((p - 1) / 2)) := by
+    intro k1 hk1 k2 hk2 heq
+    rw [mem_coe, mem_range] at hk1 hk2
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp heq with h | h
+    · have h1 := congrArg ZMod.val h
+      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h1
+      omega
+    · have h0 : (((k1 + 1) + (k2 + 1) : ℕ) : ZMod p) = 0 := by
+        rw [Nat.cast_add, h, neg_add_cancel]
+      have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff _ p).mp h0)
+      omega
+  have hQ_img : (Finset.range ((p - 1) / 2)).image (fun k => ((k + 1 : ℕ) : ZMod p) ^ 2) = Q := by
+    ext x; rw [mem_image, hQ_bij]
+  have hQ_card : Q.card = (p - 1) / 2 := by
+    rw [← hQ_img, Finset.card_image_of_injOn hQ_inj, Finset.card_range]
+  have hN_card : N.card = (p - 1) / 2 := by
+    have hdisj : Disjoint Q N := by
+      rw [Finset.disjoint_left]; intro x h1 h2
+      exact (mem_filter.mp h2).2.2 (mem_filter.mp h1).2.2
+    have hunion : Q ∪ N = Finset.univ.erase 0 := by
+      ext x; simp only [Q, N, mem_union, mem_filter, mem_univ, true_and, mem_erase]
+      tauto
+    have hcard := Finset.card_union_of_disjoint hdisj
+    rw [hunion, Finset.card_erase_of_mem (mem_univ _), card_univ, ZMod.card, hQ_card] at hcard
+    omega
+  -- Negation splits any negation-invariant set S (with 0 ∉ S) into S_odd and -S_odd
+  have hsplit_neg : ∀ S : Finset (ZMod p), (∀ x ∈ S, x ≠ 0) → (∀ x ∈ S, -x ∈ S) →
+      let S_odd := S.filter fun x => x.val % 2 = 1
+      2 * S_odd.card = S.card ∧
+      ∏ x ∈ S, x = (-1 : ZMod p) ^ S_odd.card * (∏ x ∈ S_odd, x) ^ 2 := by
+    intro S hS0 hSneg S_odd
+    let S_even := S.filter fun x => x.val % 2 ≠ 1
+    have hbij : S_odd.image (fun x => -x) = S_even := by
+      ext y
+      simp only [S_odd, S_even, mem_image, mem_filter]
+      constructor
+      · rintro ⟨x, ⟨hxS, hxodd⟩, rfl⟩
+        exact ⟨hSneg x hxS, by rw [neg_val_eq (hS0 x hxS)]; have := ZMod.val_lt x; omega⟩
+      · rintro ⟨hyS, hyeven⟩
+        refine ⟨-y, ⟨hSneg y hyS, ?_⟩, neg_neg y⟩
+        rw [neg_val_eq (hS0 y hyS)]; have := ZMod.val_lt y; omega
+    have hdisj : Disjoint S_odd S_even := Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1
+    have hunion : S_odd ∪ S_even = S := by
+      ext x; simp only [S_odd, S_even, mem_union, mem_filter]; tauto
+    have heven_card : S_even.card = S_odd.card := by
+      rw [← hbij, Finset.card_image_of_injective _ neg_injective]
+    refine ⟨by rw [← hunion, Finset.card_union_of_disjoint hdisj, heven_card]; ring, ?_⟩
+    rw [← hunion, Finset.prod_union hdisj, ← hbij, Finset.prod_image (fun _ _ _ _ h => neg_injective h),
+      Finset.prod_neg, sq]
+    ring
+  obtain ⟨hQodd_c, hQ_prod⟩ := hsplit_neg Q (fun x hx => (mem_filter.mp hx).2.1)
+    (fun x hx => mem_filter.mpr ⟨mem_univ _, neg_ne_zero.mpr (mem_filter.mp hx).2.1,
+      (hsq_neg x).mpr (mem_filter.mp hx).2.2⟩)
+  obtain ⟨hNodd_c, _⟩ := hsplit_neg N (fun x hx => (mem_filter.mp hx).2.1)
+    (fun x hx => mem_filter.mpr ⟨mem_univ _, neg_ne_zero.mpr (mem_filter.mp hx).2.1,
+      mt (hsq_neg x).mp (mem_filter.mp hx).2.2⟩)
+  have hQodd_card : Q_odd.card = (p - 1) / 4 := by
+    change 2 * Q_odd.card = Q.card at hQodd_c; omega
+  have hNodd_card : N_odd.card = (p - 1) / 4 := by
+    change 2 * N_odd.card = N.card at hNodd_c; omega
+  -- Product of range ((p-1)/2) is ((p-1)/2)! and its square is -1
+  have hprod_range : ∏ k ∈ Finset.range ((p - 1) / 2), ((k + 1 : ℕ) : ZMod p) =
+      ((((p - 1) / 2).factorial : ℕ) : ZMod p) := by
+    rw [← Nat.cast_prod, Finset.prod_range_add_one_eq_factorial]
+  have hfac_sq : ((((p - 1) / 2).factorial : ℕ) : ZMod p) ^ 2 = -1 := by
+    have hwil : (((p - 1).factorial : ℕ) : ZMod p) = -1 := ZMod.wilsons_lemma p
+    have hsplit : (p - 1).factorial =
+        (∏ k ∈ Finset.range ((p - 1) / 2), (k + 1)) *
+        (∏ k ∈ Finset.range ((p - 1) / 2), (p - 1 - k)) := by
+      rw [← Finset.prod_range_add_one_eq_factorial]
+      have h1 : p - 1 = (p - 1) / 2 + (p - 1) / 2 := by omega
+      conv_lhs => rw [h1, Finset.prod_range_add]
+      congr 1
+      refine Finset.prod_bij (fun k _ => (p - 1) / 2 - 1 - k) ?_ ?_ ?_ ?_
+      · intro k hk; rw [mem_range] at hk ⊢; omega
+      · intro a ha b hb h; rw [mem_range] at ha hb; omega
+      · intro k hk; rw [mem_range] at hk; exact ⟨(p - 1) / 2 - 1 - k, mem_range.mpr (by omega), by omega⟩
+      · intro k hk; rw [mem_range] at hk; omega
+    have hcast := congrArg (Nat.cast (R := ZMod p)) hsplit
+    rw [hwil, Nat.cast_mul, Nat.cast_prod, Nat.cast_prod, hprod_range] at hcast
+    have hneg_prod : ∏ k ∈ Finset.range ((p - 1) / 2), ((p - 1 - k : ℕ) : ZMod p) =
+        (-1 : ZMod p) ^ ((p - 1) / 2) * ((((p - 1) / 2).factorial : ℕ) : ZMod p) := by
+      have hterm : ∀ k ∈ Finset.range ((p - 1) / 2),
+          ((p - 1 - k : ℕ) : ZMod p) = -((k + 1 : ℕ) : ZMod p) := by
+        intro k hk
+        rw [mem_range] at hk
+        rw [show p - 1 - k = p - (k + 1) by omega, Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
+      rw [Finset.prod_congr rfl hterm, Finset.prod_neg, Finset.card_range, hprod_range]
+    rw [hneg_prod, neg_one_pow_eq ((p - 1) / 2) 0 (by omega), pow_zero, one_mul, ← sq] at hcast
+    exact hcast.symm
+  have hQ_prod_val : ∏ x ∈ Q, x = -1 := by
+    rw [← hQ_img, Finset.prod_image (fun a ha b hb h => hQ_inj ha hb h), Finset.prod_pow,
+      hprod_range, hfac_sq]
+  -- Product of OddAll equals (-1)^((p-1)/4) * ((p-1)/2)!
+  have h2_pow : (2 : ZMod p) ^ ((p - 1) / 2) = (-1 : ZMod p) ^ ((p - 1) / 4) := by
+    have h2ne : (2 : ZMod p) ≠ 0 := by
+      intro h0
+      have := Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).mp h0)
+      have := hp.two_le; omega
+    have hdiv : (p - 1) / 2 = p / 2 := by omega
+    rw [hdiv]
+    have h8 : p % 8 = 1 ∨ p % 8 = 5 := by omega
+    rcases h8 with h1 | h5
+    · have hsq2 : IsSquare (2 : ZMod p) := (ZMod.exists_sq_eq_two_iff hp2).mpr (Or.inl h1)
+      rw [(ZMod.euler_criterion p h2ne).mp hsq2, neg_one_pow_eq ((p - 1) / 4) 0 (by omega), pow_zero]
+    · have hnsq2 : ¬ IsSquare (2 : ZMod p) := by
+        rw [ZMod.exists_sq_eq_two_iff hp2]; omega
+      have hpow2 : (2 : ZMod p) ^ (p / 2) = -1 := by
+        rcases ZMod.pow_div_two_eq_neg_one_or_one p h2ne with h | h
+        · exact absurd ((ZMod.euler_criterion p h2ne).mpr h) hnsq2
+        · exact h
+      rw [hpow2, neg_one_pow_eq ((p - 1) / 4) 1 (by omega), pow_one]
+  have hOddAll_prod : ∏ x ∈ OddAll, x = (-1 : ZMod p) ^ ((p - 1) / 4) * ((((p - 1) / 2).factorial : ℕ) : ZMod p) := by
+    have hbij : ∏ x ∈ OddAll, x = ∏ k ∈ Finset.range ((p - 1) / 2), (-((2 * (k + 1) : ℕ) : ZMod p)) := by
+      symm
+      refine Finset.prod_bij (fun k _ => -((2 * (k + 1) : ℕ) : ZMod p)) ?_ ?_ ?_ ?_
+      · intro k hk
+        rw [mem_range] at hk
+        have h2k : ((2 * (k + 1) : ℕ) : ZMod p) ≠ 0 := by
+          intro h0
+          have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff _ p).mp h0)
+          omega
+        refine mem_filter.mpr ⟨mem_univ _, neg_ne_zero.mpr h2k, ?_⟩
+        rw [neg_val_eq h2k, ZMod.val_natCast_of_lt (by omega)]
+        omega
+      · intro k1 hk1 k2 hk2 h
+        rw [mem_range] at hk1 hk2
+        have h1 := congrArg ZMod.val (neg_injective h)
+        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h1
         omega
       · intro y hy
-        rw [Finset.mem_Ico] at hy
-        refine ⟨p - y, Finset.mem_Ico.mpr (by omega), by omega⟩
-      · intro x hx
-        rw [Finset.mem_Ico] at hx
-        rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
-    rw [hbij, Finset.prod_neg, hfirst]
-    have hcard : (Finset.Ico 1 ((p + 1) / 2)).card = (p - 1) / 2 := by
-      rw [Nat.card_Ico]
+        rcases mem_filter.mp hy with ⟨_, hy0, hyodd⟩
+        have hylt : y.val < p := ZMod.val_lt y
+        refine ⟨(p - y.val) / 2 - 1, mem_range.mpr (by omega), ?_⟩
+        have h2eq : 2 * ((p - y.val) / 2 - 1 + 1) = p - y.val := by omega
+        rw [h2eq, ← neg_val_eq hy0, ZMod.natCast_zmod_val, neg_neg]
+      · intro _ _; rfl
+    rw [hbij, Finset.prod_neg, Finset.card_range, neg_one_pow_eq ((p - 1) / 2) 0 (by omega),
+      pow_zero, one_mul]
+    simp_rw [Nat.cast_mul, Nat.cast_ofNat]
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hprod_range, h2_pow]
+  -- Relate prod N_odd to prod Q_odd
+  have hQodd_prod_ne : ∏ x ∈ Q_odd, x ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun x hx => (mem_filter.mp (mem_filter.mp hx).1).2.1
+  have hNodd_prod : ∏ y ∈ N_odd, y =
+      -((((p - 1) / 2).factorial : ℕ) : ZMod p) * ∏ x ∈ Q_odd, x := by
+    have hdisj : Disjoint Q_odd N_odd := by
+      rw [Finset.disjoint_left]; intro x h1 h2
+      exact (mem_filter.mp (mem_filter.mp h2).1).2.2 (mem_filter.mp (mem_filter.mp h1).1).2.2
+    have hunion : Q_odd ∪ N_odd = OddAll := by
+      ext x; simp only [Q_odd, N_odd, OddAll, Q, N, mem_union, mem_filter, mem_univ, true_and]
+      tauto
+    have hprod_all : (∏ x ∈ Q_odd, x) * (∏ y ∈ N_odd, y) = ∏ x ∈ OddAll, x := by
+      rw [← Finset.prod_union hdisj, hunion]
+    have hQsq : (-1 : ZMod p) ^ ((p - 1) / 4) * (∏ x ∈ Q_odd, x) ^ 2 = -1 := by
+      rw [← hQodd_card, ← hQ_prod, hQ_prod_val]
+    have hcancel : (∏ x ∈ Q_odd, x) * (∏ y ∈ N_odd, y) =
+        (∏ x ∈ Q_odd, x) * (-((((p - 1) / 2).factorial : ℕ) : ZMod p) * ∏ x ∈ Q_odd, x) := by
+      rw [hprod_all, hOddAll_prod]
+      have hsign : (-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ ((p - 1) / 4) = 1 := by
+        rw [← pow_add, neg_one_pow_eq _ 0 (by omega), pow_zero]
+      linear_combination ((((p - 1) / 2).factorial : ℕ) : ZMod p) *
+        ((-1 : ZMod p) ^ ((p - 1) / 4) * hQsq - (∏ x ∈ Q_odd, x) ^ 2 * hsign)
+    exact mul_left_cancel₀ hQodd_prod_ne hcancel
+  -- Gauss lemma on Q_odd
+  let cnt := (Q_odd.filter fun x => (a * x).val % 2 = 1).card
+  have hres_mod : residueSum p a % 2 = cnt % 2 := by
+    have hsum_Q : residueSum p a = ∑ x ∈ Q, x.val * (a * x).val := by
+      unfold residueSum
+      rw [← hQ_img, Finset.sum_image (fun x hx y hy h => hQ_inj hx hy h)]
+    rw [hsum_Q]
+    have hmod := sum_mod_two_eq Q (fun x => x.val * (a * x).val)
+      (fun x => if x.val % 2 = 1 ∧ (a * x).val % 2 = 1 then 1 else 0) (fun x _ => by
+        rw [Nat.mul_mod]; rcases Nat.mod_two_eq_zero_or_one x.val with h1 | h1 <;>
+        rcases Nat.mod_two_eq_zero_or_one (a * x).val with h2 | h2 <;> simp [h1, h2])
+    rw [hmod, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
+    congr 2; ext x; simp only [Q_odd, mem_filter]; tauto
+  let T : Finset (ZMod p) := if IsSquare a then Q_odd else N_odd
+  have hTcard : T.card = (p - 1) / 4 := by dsimp [T]; split_ifs <;> assumption
+  have hmul_mem : ∀ x ∈ Q_odd, (if (a * x).val % 2 = 1 then a * x else -(a * x)) ∈ T := by
+    intro x hx
+    rcases mem_filter.mp hx with ⟨hxQ, _⟩
+    rcases mem_filter.mp hxQ with ⟨_, hx0, hxsq⟩
+    have hax0 : a * x ≠ 0 := mul_ne_zero ha hx0
+    have hsq_iff : IsSquare (a * x) ↔ IsSquare a := by
+      rcases hxsq with ⟨c, rfl⟩
+      have hc0 : c ≠ 0 := fun h => hx0 (by simp [h])
+      exact ⟨fun ⟨d, hd⟩ => ⟨d * c⁻¹, by
+        calc a = a * (c * c) * (c⁻¹ * c⁻¹) := by field_simp
+          _ = d * d * (c⁻¹ * c⁻¹) := by rw [← hd]
+          _ = d * c⁻¹ * (d * c⁻¹) := by ring⟩,
+        fun h => h.mul ⟨c, rfl⟩⟩
+    have hodd : (if (a * x).val % 2 = 1 then a * x else -(a * x)).val % 2 = 1 := by
+      split_ifs with h
+      · exact h
+      · rw [neg_val_eq hax0]; have := ZMod.val_lt (a * x); omega
+    have hne0 : (if (a * x).val % 2 = 1 then a * x else -(a * x)) ≠ 0 := by
+      split_ifs; exact hax0; exact neg_ne_zero.mpr hax0
+    have hsq_final : IsSquare (if (a * x).val % 2 = 1 then a * x else -(a * x)) ↔ IsSquare a := by
+      split_ifs
+      · exact hsq_iff
+      · rw [hsq_neg]; exact hsq_iff
+    dsimp only [T]
+    by_cases hsa : IsSquare a
+    · rw [if_pos hsa]; exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hne0, hsq_final.mpr hsa⟩, hodd⟩
+    · rw [if_neg hsa]; exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hne0, fun h => hsa (hsq_final.mp h)⟩, hodd⟩
+  have hmul_inj : Set.InjOn (fun x => if (a * x).val % 2 = 1 then a * x else -(a * x)) Q_odd := by
+    intro x hx y hy heq
+    have hxodd : x.val % 2 = 1 := (mem_filter.mp hx).2
+    have hyodd : y.val % 2 = 1 := (mem_filter.mp hy).2
+    have hy0 : y ≠ 0 := (mem_filter.mp (mem_filter.mp hy).1).2.1
+    have hpm : a * x = a * y ∨ a * x = -(a * y) := by
+      dsimp at heq
+      split_ifs at heq
+      · exact Or.inl heq
+      · exact Or.inr heq
+      · exact Or.inr (by linear_combination -heq)
+      · exact Or.inl (neg_injective heq)
+    rcases hpm with h | h
+    · exact mul_left_cancel₀ ha h
+    · exfalso
+      have hxy : x = -y := mul_left_cancel₀ ha (by rw [h, mul_neg])
+      have hval := congrArg ZMod.val hxy
+      rw [neg_val_eq hy0] at hval
+      have := ZMod.val_lt y
       omega
-    rw [hcard, neg_one_pow_nat ((p - 1) / 2), if_neg (by omega), one_mul]
-  rw [hsplit, hfirst, hsecond, ← sq] at hw
-  exact hw
-
-private lemma prod_Q_eq_neg_one {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    ∏ r ∈ Q p, r = -1 := by
-  have hbij : ∏ r ∈ Q p, r =
-      ∏ k ∈ Finset.range ((p - 1) / 2), ((k + 1 : ℕ) : ZMod p) ^ 2 := by
-    symm
-    refine Finset.prod_bij (fun k _ => ((k + 1 : ℕ) : ZMod p) ^ 2) ?_ ?_ ?_ ?_
-    · intro k hk
-      rw [Finset.mem_range] at hk
-      have hlt : k + 1 < p := by omega
-      have hne : ((k + 1 : ℕ) : ZMod p) ≠ 0 := by
-        intro h
-        have hv := congrArg ZMod.val h
-        rw [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at hv
-        omega
-      rw [Q, Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, pow_ne_zero 2 hne, ⟨_, sq _⟩⟩
-    · intro k₁ hk₁ k₂ hk₂ heq
-      rw [Finset.mem_range] at hk₁ hk₂
-      rcases sq_eq_sq_iff_eq_or_eq_neg.mp heq with h | h
-      · have hv := congrArg ZMod.val h
-        rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-        omega
-      · have hzero : ((k₁ + 1 + (k₂ + 1) : ℕ) : ZMod p) = 0 := by
-          push_cast at h ⊢
-          rw [h]
-          ring
-        have hdvd : p ∣ (k₁ + 1 + (k₂ + 1)) := (ZMod.natCast_eq_zero_iff _ _).mp hzero
-        have hpos : 0 < k₁ + 1 + (k₂ + 1) := by omega
-        have hle : k₁ + 1 + (k₂ + 1) < p := by omega
-        exact absurd (Nat.le_of_dvd hpos hdvd) (not_le_of_gt hle)
-    · intro y hy
-      rw [Q, Finset.mem_filter] at hy
-      rcases hy with ⟨_, hy0, z, hyz⟩
-      have hz : z ≠ 0 := by
-        intro h
-        apply hy0
-        simp [hyz, h]
-      have hzpos : 0 < z.val := Nat.pos_of_ne_zero (fun h => hz (ZMod.val_injective p (by simpa using h)))
-      have hzlt : z.val < p := ZMod.val_lt z
-      by_cases hle : z.val ≤ (p - 1) / 2
-      · refine ⟨z.val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-        have hcast : ((z.val - 1 + 1 : ℕ) : ZMod p) = z := by
-          rw [Nat.sub_add_cancel hzpos, ZMod.natCast_zmod_val]
-        rw [hcast, sq, hyz]
-      · have hnv : (-z).val = p - z.val := neg_val_of_ne_zero hz
-        refine ⟨(-z).val - 1, Finset.mem_range.mpr (by omega), ?_⟩
-        have hnvpos : 0 < (-z).val := by omega
-        have hcast : (((-z).val - 1 + 1 : ℕ) : ZMod p) = -z := by
-          rw [Nat.sub_add_cancel hnvpos, ZMod.natCast_zmod_val]
-        rw [hcast, neg_sq, sq, hyz]
-    · intro k _
-      rfl
-  have hfact : ∏ k ∈ Finset.range ((p - 1) / 2), ((k + 1 : ℕ) : ZMod p) =
-      (((p - 1) / 2).factorial : ZMod p) := by
-    rw [← Nat.cast_prod]
-    congr 1
-    clear hp4
-    induction ((p - 1) / 2) with
-    | zero => simp
-    | succ n ih => rw [Finset.prod_range_succ, ih, Nat.factorial_succ, mul_comm]
-  rw [hbij, Finset.prod_pow, hfact, half_fact_sq_eq_neg_one hp4]
-
-private lemma prod_Q_odd_sq {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    (∏ r ∈ Q_odd p, r) ^ 2 = - ((-1 : ZMod p) ^ ((p - 1) / 4)) := by
-  have hp2 : p % 2 = 1 := by omega
-  have hsplit := Finset.prod_filter_mul_prod_filter_not (s := Q p)
-    (p := fun r : ZMod p => r.val % 2 = 1) (f := fun r : ZMod p => r)
-  have heven : ∏ r ∈ (Q p).filter (fun r : ZMod p => ¬ r.val % 2 = 1), r =
-      ∏ r ∈ Q_odd p, (-r) := by
-    symm
-    refine Finset.prod_bij (fun r _ => -r) ?_ ?_ ?_ ?_
-    · intro r hr
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hr
-      rcases hr with ⟨⟨_, hr0, hrsq⟩, hrodd⟩
-      rw [Finset.mem_filter, Q, Finset.mem_filter]
-      refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hr0, (isSquare_neg_iff hp4 r).mpr hrsq⟩, ?_⟩
-      rw [neg_val_mod_two hp2 hr0, hrodd]
-      omega
-    · intro r₁ _ r₂ _ h
-      exact neg_inj.mp h
-    · intro y hy
-      rw [Finset.mem_filter, Q, Finset.mem_filter] at hy
-      rcases hy with ⟨⟨_, hy0, hysq⟩, hynodd⟩
-      refine ⟨-y, ?_, neg_neg y⟩
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter]
-      refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hy0, (isSquare_neg_iff hp4 y).mpr hysq⟩, ?_⟩
-      rw [neg_val_mod_two hp2 hy0]
-      omega
-    · intro r _
-      rfl
-  change (∏ r ∈ Q_odd p, r) * (∏ r ∈ (Q p).filter (fun r : ZMod p => ¬ r.val % 2 = 1), r) =
-      ∏ r ∈ Q p, r at hsplit
-  rw [prod_Q_eq_neg_one hp4, heven, Finset.prod_neg, Q_odd_card hp4] at hsplit
-  have hmul : (-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ ((p - 1) / 4) = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    norm_num
-  have h1 : (-1 : ZMod p) = (-1 : ZMod p) ^ ((p - 1) / 4) * (∏ r ∈ Q_odd p, r) ^ 2 := by
-    calc
-      (-1 : ZMod p) = (∏ r ∈ Q_odd p, r) * ((-1 : ZMod p) ^ ((p - 1) / 4) * ∏ r ∈ Q_odd p, r) := hsplit.symm
-      _ = (-1 : ZMod p) ^ ((p - 1) / 4) * (∏ r ∈ Q_odd p, r) ^ 2 := by ring
-  calc
-    (∏ r ∈ Q_odd p, r) ^ 2 = (-1 : ZMod p) ^ ((p - 1) / 4) * ((-1 : ZMod p) ^ ((p - 1) / 4) * (∏ r ∈ Q_odd p, r) ^ 2) := by
-      rw [← mul_assoc, hmul, one_mul]
-    _ = (-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) := by rw [← h1]
-    _ = - ((-1 : ZMod p) ^ ((p - 1) / 4)) := by ring
-
-private lemma two_pow_half_eq {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    (2 : ZMod p) ^ ((p - 1) / 2) = (-1 : ZMod p) ^ ((p - 1) / 4) := by
-  have hp_ne_two : p ≠ 2 := by omega
-  have hdiv : p / 2 = (p - 1) / 2 := by omega
-  have hleg := legendreSym.eq_pow p 2
-  rw [legendreSym.at_two hp_ne_two, ZMod.χ₈_nat_eq_if_mod_eight p, hdiv] at hleg
-  have h2 : ((2 : ℤ) : ZMod p) = (2 : ZMod p) := by norm_cast
-  rw [h2] at hleg
-  rw [← hleg]
-  have hmod8 : p % 8 = 1 ∨ p % 8 = 5 := by omega
-  rcases hmod8 with h | h
-  · have hodd : p % 2 ≠ 0 := by omega
-    have hq : ((p - 1) / 4) % 2 = 0 := by omega
-    simp [h, hodd, neg_one_pow_nat, hq]
-  · have hodd : p % 2 ≠ 0 := by omega
-    have hq : ((p - 1) / 4) % 2 = 1 := by omega
-    simp [h, hodd, neg_one_pow_nat, hq]
-
-private lemma prod_OddAll {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    ∏ x ∈ OddAll p, x = (-1 : ZMod p) ^ ((p - 1) / 4) * (((p - 1) / 2).factorial : ZMod p) := by
-  have hp2 : p % 2 = 1 := by omega
-  have hbij : ∏ x ∈ OddAll p, x =
-      ∏ k ∈ Finset.range ((p - 1) / 2), (-(2 : ZMod p) * ((k + 1 : ℕ) : ZMod p)) := by
-    symm
-    refine Finset.prod_bij (fun k _ => -((2 * (k + 1) : ℕ) : ZMod p)) ?_ ?_ ?_ ?_
-    · intro k hk
-      rw [Finset.mem_range] at hk
-      have hpos : 0 < 2 * (k + 1) := by omega
-      have hlt : 2 * (k + 1) < p := by omega
-      have hne : ((2 * (k + 1) : ℕ) : ZMod p) ≠ 0 := by
-        intro h
-        have hv := congrArg ZMod.val h
-        rw [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at hv
-        omega
-      rw [OddAll, Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, neg_ne_zero.mpr hne, ?_⟩
-      rw [neg_val_of_ne_zero hne, ZMod.val_natCast_of_lt hlt]
-      omega
-    · intro k₁ hk₁ k₂ hk₂ heq
-      rw [Finset.mem_range] at hk₁ hk₂
-      have heq' := neg_inj.mp heq
-      have hv := congrArg ZMod.val heq'
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-      omega
-    · intro y hy
-      rw [OddAll, Finset.mem_filter] at hy
-      rcases hy with ⟨_, hy0, hyodd⟩
-      have hypos : 0 < y.val := Nat.pos_of_ne_zero (fun h => hy0 (ZMod.val_injective p (by simpa using h)))
-      have hylt : y.val < p := ZMod.val_lt y
-      have hnyv : (-y).val = p - y.val := neg_val_of_ne_zero hy0
-      have heven : (p - y.val) % 2 = 0 := by omega
-      refine ⟨(p - y.val) / 2 - 1, Finset.mem_range.mpr (by omega), ?_⟩
-      have h2k : 2 * ((p - y.val) / 2 - 1 + 1) = (-y).val := by omega
-      rw [h2k, ZMod.natCast_zmod_val, neg_neg]
-    · intro k _
-      push_cast
-      ring
-  have hfact : ∏ k ∈ Finset.range ((p - 1) / 2), ((k + 1 : ℕ) : ZMod p) =
-      (((p - 1) / 2).factorial : ZMod p) := by
-    rw [← Nat.cast_prod]
-    congr 1
-    clear hp4 hp2
-    induction ((p - 1) / 2) with
-    | zero => simp
-    | succ n ih => rw [Finset.prod_range_succ, ih, Nat.factorial_succ, mul_comm]
-  rw [hbij, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hfact]
-  have hneg2 : (-2 : ZMod p) ^ ((p - 1) / 2) = (2 : ZMod p) ^ ((p - 1) / 2) := by
-    have hdiv2 : ((p - 1) / 2) = 2 * ((p - 1) / 4) := by omega
-    rw [hdiv2, pow_mul, neg_sq, ← pow_mul]
-  rw [hneg2, two_pow_half_eq hp4]
-
-private lemma prod_N_odd_eq {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1) :
-    ∏ y ∈ N_odd p, y = -(((p - 1) / 2).factorial : ZMod p) * ∏ r ∈ Q_odd p, r := by
-  have hpart := Finset.prod_filter_mul_prod_filter_not (s := OddAll p)
-    (p := fun x : ZMod p => IsSquare x) (f := fun x : ZMod p => x)
-  have hQ : (OddAll p).filter (fun x : ZMod p => IsSquare x) = Q_odd p := by
-    ext x
-    simp only [OddAll, Q_odd, Q, Finset.mem_filter]
-    tauto
-  have hN : (OddAll p).filter (fun x : ZMod p => ¬ IsSquare x) = N_odd p := by
-    ext x
-    simp only [OddAll, N_odd, N, Finset.mem_filter]
-    tauto
-  rw [hQ, hN, prod_OddAll hp4] at hpart
-  have hprod_ne : ∏ r ∈ Q_odd p, r ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro r hr
-    rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hr
-    exact hr.1.2.1
-  apply mul_right_cancel₀ hprod_ne
-  calc
-    (∏ y ∈ N_odd p, y) * ∏ r ∈ Q_odd p, r =
-        (∏ r ∈ Q_odd p, r) * ∏ y ∈ N_odd p, y := mul_comm _ _
-    _ = (-1 : ZMod p) ^ ((p - 1) / 4) * (((p - 1) / 2).factorial : ZMod p) := hpart
-    _ = -(((p - 1) / 2).factorial : ZMod p) * -((-1 : ZMod p) ^ ((p - 1) / 4)) := by ring
-    _ = -(((p - 1) / 2).factorial : ZMod p) * (∏ r ∈ Q_odd p, r) ^ 2 := by
-      rw [prod_Q_odd_sq hp4]
-    _ = -(((p - 1) / 2).factorial : ZMod p) * ((∏ r ∈ Q_odd p, r) * ∏ r ∈ Q_odd p, r) := by
-      rw [sq]
-    _ = (-(((p - 1) / 2).factorial : ZMod p) * ∏ r ∈ Q_odd p, r) * ∏ r ∈ Q_odd p, r := by
-      ring
-
-private lemma gauss_on_Q_odd {p : ℕ} [Fact (Nat.Prime p)] (hp4 : p % 4 = 1)
-    {a : ZMod p} (ha : a ≠ 0) :
-    (-a) ^ ((p - 1) / 4) * ∏ r ∈ Q_odd p, r =
-      (-1 : ZMod p) ^ residueSum p a *
-        ∏ y ∈ (if IsSquare a then Q_odd p else N_odd p), y := by
-  have hp2 : p % 2 = 1 := by omega
-  let π : ZMod p → ZMod p := fun r => if (a * r).val % 2 = 1 then a * r else -(a * r)
-  let ε : ZMod p → ZMod p := fun r => if (a * r).val % 2 = 1 then 1 else -1
-  have hmul : ∀ r : ZMod p, a * r = ε r * π r := by
-    intro r
-    dsimp [π, ε]
-    split_ifs <;> ring
-  have heps : ∀ r : ZMod p, ε r = -((-1 : ZMod p) ^ (a * r).val) := by
-    intro r
-    dsimp [ε]
-    rw [neg_one_pow_nat (a * r).val]
-    split_ifs <;> ring
-  have hprod_ar : ∏ r ∈ Q_odd p, (a * r) =
-      (∏ r ∈ Q_odd p, ε r) * ∏ r ∈ Q_odd p, π r := by
-    calc
-      ∏ r ∈ Q_odd p, (a * r) = ∏ r ∈ Q_odd p, (ε r * π r) := by
-        refine Finset.prod_congr rfl ?_
-        intro r _
-        exact hmul r
-      _ = (∏ r ∈ Q_odd p, ε r) * ∏ r ∈ Q_odd p, π r := Finset.prod_mul_distrib
-  have hlhs : ∏ r ∈ Q_odd p, (a * r) = a ^ ((p - 1) / 4) * ∏ r ∈ Q_odd p, r := by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Q_odd_card hp4]
-  have hprod_eps : ∏ r ∈ Q_odd p, ε r =
-      (-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ residueSum p a := by
-    have h1 : ∏ r ∈ Q_odd p, ε r = ∏ r ∈ Q_odd p, (-((-1 : ZMod p) ^ (a * r).val)) :=
-      Finset.prod_congr rfl (fun r _ => heps r)
-    rw [h1, Finset.prod_neg, Q_odd_card hp4, neg_one_pow_residueSum hp4 a]
-  have hprod_pi : ∏ r ∈ Q_odd p, π r =
-      ∏ y ∈ (if IsSquare a then Q_odd p else N_odd p), y := by
-    refine Finset.prod_bij (fun r _ => π r) ?_ ?_ ?_ (fun _ _ => rfl)
-    · intro r hr
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hr
-      rcases hr with ⟨⟨_, hr0, hrsq⟩, _⟩
-      have har0 : a * r ≠ 0 := mul_ne_zero ha hr0
-      have hsq_iff : IsSquare (π r) ↔ IsSquare a := by
-        dsimp [π]
-        split_ifs
-        · exact isSquare_mul_sq_iff hr0 hrsq
-        · rw [isSquare_neg_iff hp4]
-          exact isSquare_mul_sq_iff hr0 hrsq
-      have hodd : (π r).val % 2 = 1 := by
-        dsimp [π]
-        split_ifs with h
-        · exact h
-        · rw [neg_val_mod_two hp2 har0]
-          omega
-      have hne0 : π r ≠ 0 := by
-        dsimp [π]
-        split_ifs
-        · exact har0
-        · exact neg_ne_zero.mpr har0
-      split_ifs with ha_sq
-      · rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter]
-        exact ⟨⟨Finset.mem_univ _, hne0, hsq_iff.mpr ha_sq⟩, hodd⟩
-      · rw [N_odd, Finset.mem_filter, N, Finset.mem_filter]
-        exact ⟨⟨Finset.mem_univ _, hne0, fun h => ha_sq (hsq_iff.mp h)⟩, hodd⟩
-    · intro r₁ hr₁ r₂ hr₂ heq
-      rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hr₁ hr₂
-      rcases hr₁ with ⟨⟨_, hr₁0, _⟩, hr₁odd⟩
-      rcases hr₂ with ⟨⟨_, hr₂0, _⟩, hr₂odd⟩
-      have hcases : a * r₁ = a * r₂ ∨ a * r₁ = -(a * r₂) := by
-        dsimp [π] at heq
-        split_ifs at heq
-        · exact Or.inl heq
-        · exact Or.inr heq
-        · exact Or.inr (by rw [← neg_inj, neg_neg]; exact heq)
-        · exact Or.inl (neg_inj.mp heq)
-      rcases hcases with h | h
-      · exact mul_left_cancel₀ ha h
-      · have hneg : r₁ = -r₂ := mul_left_cancel₀ ha (by rw [mul_neg]; exact h)
-        have hbad := congrArg (fun z : ZMod p => z.val % 2) hneg
-        rw [hr₁odd, neg_val_mod_two hp2 hr₂0, hr₂odd] at hbad
-        omega
-    · intro y hy
-      by_cases ha_sq : IsSquare a
-      · rw [if_pos ha_sq, Q_odd, Finset.mem_filter, Q, Finset.mem_filter] at hy
-        rcases hy with ⟨⟨_, hy0, hysq⟩, hyodd⟩
-        have hr0_sq : IsSquare (a⁻¹ * y) := ha_sq.inv.mul hysq
-        have hr0_ne : a⁻¹ * y ≠ 0 := mul_ne_zero (inv_ne_zero ha) hy0
-        let r : ZMod p := if (a⁻¹ * y).val % 2 = 1 then a⁻¹ * y else -(a⁻¹ * y)
-        refine ⟨r, ?_, ?_⟩
-        · rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter]
-          dsimp [r]
-          split_ifs with h
-          · exact ⟨⟨Finset.mem_univ _, hr0_ne, hr0_sq⟩, h⟩
-          · refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hr0_ne, (isSquare_neg_iff hp4 _).mpr hr0_sq⟩, ?_⟩
-            rw [neg_val_mod_two hp2 hr0_ne]
-            omega
-        · have har : a * r = y ∨ a * r = -y := by
-            dsimp [r]
-            split_ifs
-            · exact Or.inl (by rw [← mul_assoc, mul_inv_cancel₀ ha, one_mul])
-            · exact Or.inr (by rw [mul_neg, ← mul_assoc, mul_inv_cancel₀ ha, one_mul])
-          rcases har with har | har
-          · dsimp [π]
-            rw [har, if_pos hyodd]
-          · dsimp [π]
-            have hnyodd : (-y).val % 2 = 0 := by rw [neg_val_mod_two hp2 hy0, hyodd]
-            rw [har, if_neg (by omega), neg_neg]
-      · rw [if_neg ha_sq, N_odd, Finset.mem_filter, N, Finset.mem_filter] at hy
-        rcases hy with ⟨⟨_, hy0, hynsq⟩, hyodd⟩
-        have hr0_sq : IsSquare (a⁻¹ * y) := nonSquare_inv_mul_nonSquare ha hy0 ha_sq hynsq
-        have hr0_ne : a⁻¹ * y ≠ 0 := mul_ne_zero (inv_ne_zero ha) hy0
-        let r : ZMod p := if (a⁻¹ * y).val % 2 = 1 then a⁻¹ * y else -(a⁻¹ * y)
-        refine ⟨r, ?_, ?_⟩
-        · rw [Q_odd, Finset.mem_filter, Q, Finset.mem_filter]
-          dsimp [r]
-          split_ifs with h
-          · exact ⟨⟨Finset.mem_univ _, hr0_ne, hr0_sq⟩, h⟩
-          · refine ⟨⟨Finset.mem_univ _, neg_ne_zero.mpr hr0_ne, (isSquare_neg_iff hp4 _).mpr hr0_sq⟩, ?_⟩
-            rw [neg_val_mod_two hp2 hr0_ne]
-            omega
-        · have har : a * r = y ∨ a * r = -y := by
-            dsimp [r]
-            split_ifs
-            · exact Or.inl (by rw [← mul_assoc, mul_inv_cancel₀ ha, one_mul])
-            · exact Or.inr (by rw [mul_neg, ← mul_assoc, mul_inv_cancel₀ ha, one_mul])
-          rcases har with har | har
-          · dsimp [π]
-            rw [har, if_pos hyodd]
-          · dsimp [π]
-            have hnyodd : (-y).val % 2 = 0 := by rw [neg_val_mod_two hp2 hy0, hyodd]
-            rw [har, if_neg (by omega), neg_neg]
-  rw [hlhs, hprod_eps, hprod_pi] at hprod_ar
-  have hmul_neg1 : (-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ ((p - 1) / 4) = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    norm_num
-  calc
-    (-a) ^ ((p - 1) / 4) * ∏ r ∈ Q_odd p, r =
-        (-1 : ZMod p) ^ ((p - 1) / 4) * (a ^ ((p - 1) / 4) * ∏ r ∈ Q_odd p, r) := by
-      rw [neg_eq_neg_one_mul, mul_pow, mul_assoc]
-    _ = (-1 : ZMod p) ^ ((p - 1) / 4) *
-          (((-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ residueSum p a) *
-            ∏ y ∈ (if IsSquare a then Q_odd p else N_odd p), y) := by
-      rw [hprod_ar]
-    _ = ((-1 : ZMod p) ^ ((p - 1) / 4) * (-1 : ZMod p) ^ ((p - 1) / 4)) *
-          ((-1 : ZMod p) ^ residueSum p a *
-            ∏ y ∈ (if IsSquare a then Q_odd p else N_odd p), y) := by
-      ring
-    _ = (-1 : ZMod p) ^ residueSum p a *
-          ∏ y ∈ (if IsSquare a then Q_odd p else N_odd p), y := by
-      rw [hmul_neg1, one_mul]
-
-end OMA.P292841
-
-theorem OMA.solution : type_of% @OMA.S_mo_292841.main := by
-  intro p hp hp4 a ha
-  have hgauss := OMA.P292841.gauss_on_Q_odd hp4 ha
-  have hprod_ne : ∏ r ∈ OMA.P292841.Q_odd p, r ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]
-    intro r hr
-    rw [OMA.P292841.Q_odd, Finset.mem_filter, OMA.P292841.Q, Finset.mem_filter] at hr
-    exact hr.1.2.1
-  have ha_cast : ((a.val : ℤ) : ZMod p) = a := by
-    norm_cast
-    exact ZMod.natCast_zmod_val a
-  have ha_int_ne : ((a.val : ℤ) : ZMod p) ≠ 0 := by rwa [ha_cast]
-  by_cases ha_sq : IsSquare a
-  · have hleg : legendreSym p (a.val : ℤ) = 1 :=
-      (legendreSym.eq_one_iff p ha_int_ne).mpr (by rwa [ha_cast])
-    rw [hleg]
-    simp only [sub_self, Int.zero_ediv, Int.toNat_zero, pow_zero, one_mul]
-    rw [if_pos ha_sq] at hgauss
-    have hgauss' : (-a) ^ ((p - 1) / 4) * ∏ r ∈ OMA.P292841.Q_odd p, r =
-        (-1 : ZMod p) ^ OMA.S_mo_292841.residueSum p a * ∏ r ∈ OMA.P292841.Q_odd p, r := hgauss
-    exact mul_right_cancel₀ hprod_ne hgauss'
-  · have hleg : legendreSym p (a.val : ℤ) = -1 :=
-      (legendreSym.eq_neg_one_iff p).mpr (by rwa [ha_cast])
-    rw [hleg]
+  have hmul_img : Q_odd.image (fun x => if (a * x).val % 2 = 1 then a * x else -(a * x)) = T :=
+    Finset.eq_of_subset_of_card_le (Finset.image_subset_iff.mpr hmul_mem)
+      (by rw [Finset.card_image_of_injOn hmul_inj, hQodd_card, hTcard])
+  have hprod_T : ∏ y ∈ T, y =
+      (-1 : ZMod p) ^ ((p - 1) / 4 - cnt) * a ^ ((p - 1) / 4) * ∏ x ∈ Q_odd, x := by
+    rw [← hmul_img, Finset.prod_image hmul_inj]
+    have hfactor : ∀ x ∈ Q_odd, (if (a * x).val % 2 = 1 then a * x else -(a * x)) =
+        (if (a * x).val % 2 = 1 then (1 : ZMod p) else -1) * (a * x) := fun x _ => by
+      split_ifs <;> ring
+    rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
+      Finset.prod_const, hQodd_card, Finset.prod_ite, Finset.prod_const_one, one_mul,
+      Finset.prod_const, mul_assoc]
+    congr 2
+    have hcnt_add : (Q_odd.filter fun x => (a * x).val % 2 = 1).card +
+        (Q_odd.filter fun x => ¬ (a * x).val % 2 = 1).card = Q_odd.card := by
+      rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1)]
+      congr 1; ext x; simp only [mem_union, mem_filter]; tauto
+    rw [hQodd_card] at hcnt_add
+    omega
+  have hcnt_le : cnt ≤ (p - 1) / 4 := by
+    rw [← hQodd_card]; exact Finset.card_filter_le _ _
+  have hkey : (-a) ^ ((p - 1) / 4) * ∏ x ∈ Q_odd, x = (-1 : ZMod p) ^ residueSum p a * ∏ y ∈ T, y := by
+    rw [hprod_T, neg_one_pow_eq (residueSum p a) cnt hres_mod, neg_eq_neg_one_mul a, mul_pow]
+    have hsign : (-1 : ZMod p) ^ cnt * (-1 : ZMod p) ^ ((p - 1) / 4 - cnt) =
+        (-1 : ZMod p) ^ ((p - 1) / 4) := by
+      rw [← pow_add, show cnt + ((p - 1) / 4 - cnt) = (p - 1) / 4 by omega]
+    linear_combination (a ^ ((p - 1) / 4) * ∏ x ∈ Q_odd, x) * hsign.symm
+  have hleg : legendreSym p (a.val : ℤ) = if IsSquare a then 1 else -1 := by
+    have ha_int : ((a.val : ℤ) : ZMod p) = a := by simp
+    by_cases hsa : IsSquare a
+    · rw [if_pos hsa]
+      exact (legendreSym.eq_one_iff p (by rwa [ha_int])).mpr (by rwa [ha_int])
+    · rw [if_neg hsa]
+      exact (legendreSym.eq_neg_one_iff p).mpr (by rwa [ha_int])
+  by_cases hsa : IsSquare a
+  · rw [hleg, if_pos hsa]
+    have hT_eq : T = Q_odd := if_pos hsa
+    rw [hT_eq] at hkey
+    have hexp : ((1 - (1 : ℤ)) / 2).toNat = 0 := by decide
+    rw [hexp, pow_zero, one_mul]
+    exact mul_right_cancel₀ hQodd_prod_ne hkey
+  · rw [hleg, if_neg hsa]
+    have hT_eq : T = N_odd := if_neg hsa
+    rw [hT_eq, hNodd_prod] at hkey
     have hexp : ((1 - (-1 : ℤ)) / 2).toNat = 1 := by decide
     rw [hexp, pow_one]
-    rw [if_neg ha_sq, OMA.P292841.prod_N_odd_eq hp4] at hgauss
-    have hgauss' : (-a) ^ ((p - 1) / 4) * ∏ r ∈ OMA.P292841.Q_odd p, r =
-        (-((((p - 1) / 2).factorial : ZMod p)) * (-1 : ZMod p) ^ OMA.S_mo_292841.residueSum p a) *
-          ∏ r ∈ OMA.P292841.Q_odd p, r := by
-      calc
-        (-a) ^ ((p - 1) / 4) * ∏ r ∈ OMA.P292841.Q_odd p, r =
-            (-1 : ZMod p) ^ OMA.S_mo_292841.residueSum p a *
-              (-(((p - 1) / 2).factorial : ZMod p) * ∏ r ∈ OMA.P292841.Q_odd p, r) := hgauss
-        _ = (-((((p - 1) / 2).factorial : ZMod p)) * (-1 : ZMod p) ^ OMA.S_mo_292841.residueSum p a) *
-              ∏ r ∈ OMA.P292841.Q_odd p, r := by ring
-    exact mul_right_cancel₀ hprod_ne hgauss'
+    exact mul_right_cancel₀ hQodd_prod_ne (by linear_combination hkey)
+
+end OMA.P_mo_292841
+
+theorem OMA.solution : type_of% @OMA.S_mo_292841.main := OMA.P_mo_292841.main_proof

@@ -575,8 +575,7 @@ private theorem Cert.sound {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     · exact ihN (fork_no h hq) hn
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_0 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp0 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [8191, 4111, 1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 8221) : False := by
   refine Cert.sound C []
     (.fork 8221
@@ -632,19 +631,17 @@ private theorem replay257No19_0 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_1 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp1 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [8191, 4111, 1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 8192) : False := by
   refine Cert.sound C [([8191, 4111, 1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 8221)]
     (.advance 8221 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_0 C hh
+  exact rp0 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_2 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp2 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [4111, 1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 8191) : False := by
   refine Cert.sound C [([8191, 4111, 1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 8192)]
     (.fork 8191 .hole
@@ -671,22 +668,20 @@ private theorem replay257No19_2 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_1 C hh
+  exact rp1 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_3 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp3 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [4111, 1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 4112) : False := by
   refine Cert.sound C [([4111, 1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 8191)]
     (.advance 8191 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_2 C hh
+  exact rp2 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_4 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp4 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 4111) : False := by
   refine Cert.sound C [([4111, 1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 4112)]
     (.fork 4111 .hole
@@ -712,33 +707,30 @@ private theorem replay257No19_4 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_3 C hh
+  exact rp3 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_5 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp5 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 3327) : False := by
   refine Cert.sound C [([1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 4111)]
     (.advance 4111 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_4 C hh
+  exact rp4 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_6 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp6 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [1663, 631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 1664) : False := by
   refine Cert.sound C [([1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 3327)]
     (.advance 3327 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_5 C hh
+  exact rp5 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_7 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp7 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [4111, 631, 79, 13, 7, 3, 5] [1663, 157, 127, 103, 31, 19, 257] 8191) : False := by
   refine Cert.sound C []
     (.fork 8191
@@ -776,19 +768,17 @@ private theorem replay257No19_7 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_8 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp8 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [4111, 631, 79, 13, 7, 3, 5] [1663, 157, 127, 103, 31, 19, 257] 4112) : False := by
   refine Cert.sound C [([4111, 631, 79, 13, 7, 3, 5], [1663, 157, 127, 103, 31, 19, 257], 8191)]
     (.advance 8191 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_7 C hh
+  exact rp7 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_9 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp9 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [1663, 157, 127, 103, 31, 19, 257] 4111) : False := by
   refine Cert.sound C [([4111, 631, 79, 13, 7, 3, 5], [1663, 157, 127, 103, 31, 19, 257], 4112)]
     (.fork 4111 .hole
@@ -799,33 +789,30 @@ private theorem replay257No19_9 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_8 C hh
+  exact rp8 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_10 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp10 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [1663, 157, 127, 103, 31, 19, 257] 3327) : False := by
   refine Cert.sound C [([631, 79, 13, 7, 3, 5], [1663, 157, 127, 103, 31, 19, 257], 4111)]
     (.advance 4111 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_9 C hh
+  exact rp9 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_11 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp11 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [1663, 157, 127, 103, 31, 19, 257] 1664) : False := by
   refine Cert.sound C [([631, 79, 13, 7, 3, 5], [1663, 157, 127, 103, 31, 19, 257], 3327)]
     (.advance 3327 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_10 C hh
+  exact rp10 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_12 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp12 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 1663) : False := by
   refine Cert.sound C [([1663, 631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 1664), ([631, 79, 13, 7, 3, 5], [1663, 157, 127, 103, 31, 19, 257], 1664)]
     (.fork 1663 .hole .hole) h ?_ (by decide +kernel)
@@ -833,35 +820,32 @@ private theorem replay257No19_12 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_6 C hh
+    exact rp6 C hh
   · cases hm
-    exact replay257No19_11 C hh
+    exact rp11 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_13 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp13 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 1263) : False := by
   refine Cert.sound C [([631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 1663)]
     (.advance 1663 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_12 C hh
+  exact rp12 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_14 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp14 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [631, 79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 632) : False := by
   refine Cert.sound C [([631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 1263)]
     (.advance 1263 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_13 C hh
+  exact rp13 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_15 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp15 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [631, 157, 127, 103, 31, 19, 257] 1663) : False := by
   refine Cert.sound C []
     (.fork 1663
@@ -901,30 +885,27 @@ private theorem replay257No19_15 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_16 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp16 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [631, 157, 127, 103, 31, 19, 257] 1263) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [631, 157, 127, 103, 31, 19, 257], 1663)]
     (.advance 1663 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_15 C hh
+  exact rp15 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_17 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp17 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [631, 157, 127, 103, 31, 19, 257] 632) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [631, 157, 127, 103, 31, 19, 257], 1263)]
     (.advance 1263 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_16 C hh
+  exact rp16 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_18 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp18 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 631) : False := by
   refine Cert.sound C [([631, 79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 632), ([79, 13, 7, 3, 5], [631, 157, 127, 103, 31, 19, 257], 632)]
     (.fork 631 .hole .hole) h ?_ (by decide +kernel)
@@ -932,112 +913,102 @@ private theorem replay257No19_18 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_14 C hh
+    exact rp14 C hh
   · cases hm
-    exact replay257No19_17 C hh
+    exact rp17 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_19 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp19 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 629) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 631)]
     (.advance 631 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_18 C hh
+  exact rp18 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_20 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp20 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 315) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 629)]
     (.advance 629 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_19 C hh
+  exact rp19 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_21 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp21 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [157, 127, 103, 31, 19, 257] 158) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 315)]
     (.advance 315 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_20 C hh
+  exact rp20 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_22 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp22 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [127, 103, 31, 19, 257] 157) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [157, 127, 103, 31, 19, 257], 158)]
     (.fork 157 .up .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_21 C hh
+  exact rp21 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_23 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp23 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [127, 103, 31, 19, 257] 128) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [127, 103, 31, 19, 257], 157)]
     (.advance 157 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_22 C hh
+  exact rp22 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_24 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp24 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [103, 31, 19, 257] 127) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [127, 103, 31, 19, 257], 128)]
     (.fork 127 .up .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_23 C hh
+  exact rp23 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_25 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp25 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [103, 31, 19, 257] 104) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [103, 31, 19, 257], 127)]
     (.advance 127 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_24 C hh
+  exact rp24 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_26 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp26 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [31, 19, 257] 103) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [103, 31, 19, 257], 104)]
     (.fork 103 .up .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_25 C hh
+  exact rp25 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_27 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp27 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 13, 7, 3, 5] [31, 19, 257] 80) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [31, 19, 257], 103)]
     (.advance 103 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_26 C hh
+  exact rp26 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_28 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp28 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [103, 13, 7, 3, 5] [79, 31, 19, 257] 104) : False := by
   refine Cert.sound C []
     (.advance 127
@@ -1075,8 +1046,7 @@ private theorem replay257No19_28 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_29 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp29 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [79, 31, 19, 257] 103) : False := by
   refine Cert.sound C [([103, 13, 7, 3, 5], [79, 31, 19, 257], 104)]
     (.fork 103 .hole
@@ -1114,22 +1084,20 @@ private theorem replay257No19_29 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_28 C hh
+  exact rp28 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_30 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp30 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [79, 31, 19, 257] 80) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [79, 31, 19, 257], 103)]
     (.advance 103 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_29 C hh
+  exact rp29 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_31 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp31 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [31, 19, 257] 79) : False := by
   refine Cert.sound C [([79, 13, 7, 3, 5], [31, 19, 257], 80), ([13, 7, 3, 5], [79, 31, 19, 257], 80)]
     (.fork 79 .hole .hole) h ?_ (by decide +kernel)
@@ -1137,68 +1105,62 @@ private theorem replay257No19_31 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_27 C hh
+    exact rp27 C hh
   · cases hm
-    exact replay257No19_30 C hh
+    exact rp30 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_32 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp32 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [31, 19, 257] 63) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [31, 19, 257], 79)]
     (.advance 79 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_31 C hh
+  exact rp31 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_33 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp33 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [31, 19, 257] 32) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [31, 19, 257], 63)]
     (.advance 63 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_32 C hh
+  exact rp32 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_34 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp34 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [19, 257] 31) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [31, 19, 257], 32)]
     (.fork 31 .up .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_33 C hh
+  exact rp33 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_35 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp35 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [19, 257] 27) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [19, 257], 31)]
     (.advance 31 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_34 C hh
+  exact rp34 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_36 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp36 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [13, 7, 3, 5] [19, 257] 14) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [19, 257], 27)]
     (.advance 27 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_35 C hh
+  exact rp35 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_37 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp37 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [313, 223, 157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 487) : False := by
   refine Cert.sound C []
     (.fork 487
@@ -1249,19 +1211,17 @@ private theorem replay257No19_37 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_38 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp38 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [313, 223, 157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 314) : False := by
   refine Cert.sound C [([313, 223, 157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 487)]
     (.advance 487 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_37 C hh
+  exact rp37 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_39 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp39 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [223, 157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 313) : False := by
   refine Cert.sound C [([313, 223, 157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 314)]
     (.fork 313 .hole
@@ -1283,22 +1243,20 @@ private theorem replay257No19_39 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_38 C hh
+  exact rp38 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_40 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp40 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [223, 157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 224) : False := by
   refine Cert.sound C [([223, 157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 313)]
     (.advance 313 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_39 C hh
+  exact rp39 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_41 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp41 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 223) : False := by
   refine Cert.sound C [([223, 157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 224)]
     (.fork 223 .hole
@@ -1328,22 +1286,20 @@ private theorem replay257No19_41 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_40 C hh
+  exact rp40 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_42 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp42 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [157, 127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 158) : False := by
   refine Cert.sound C [([157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 223)]
     (.advance 223 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_41 C hh
+  exact rp41 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_43 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp43 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [127, 79, 61, 31, 7, 3, 5] [157, 13, 19, 257] 223) : False := by
   refine Cert.sound C []
     (.fork 223
@@ -1382,19 +1338,17 @@ private theorem replay257No19_43 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_44 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp44 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [127, 79, 61, 31, 7, 3, 5] [157, 13, 19, 257] 158) : False := by
   refine Cert.sound C [([127, 79, 61, 31, 7, 3, 5], [157, 13, 19, 257], 223)]
     (.advance 223 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_43 C hh
+  exact rp43 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_45 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp45 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 157) : False := by
   refine Cert.sound C [([157, 127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 158), ([127, 79, 61, 31, 7, 3, 5], [157, 13, 19, 257], 158)]
     (.fork 157 .hole .hole) h ?_ (by decide +kernel)
@@ -1402,24 +1356,22 @@ private theorem replay257No19_45 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_42 C hh
+    exact rp42 C hh
   · cases hm
-    exact replay257No19_44 C hh
+    exact rp44 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_46 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp46 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [127, 79, 61, 31, 7, 3, 5] [13, 19, 257] 128) : False := by
   refine Cert.sound C [([127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 157)]
     (.advance 157 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_45 C hh
+  exact rp45 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_47 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp47 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 61, 31, 7, 3, 5] [127, 13, 19, 257] 157) : False := by
   refine Cert.sound C []
     (.fork 157
@@ -1478,19 +1430,17 @@ private theorem replay257No19_47 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_48 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp48 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 61, 31, 7, 3, 5] [127, 13, 19, 257] 128) : False := by
   refine Cert.sound C [([79, 61, 31, 7, 3, 5], [127, 13, 19, 257], 157)]
     (.advance 157 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_47 C hh
+  exact rp47 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_49 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp49 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 61, 31, 7, 3, 5] [13, 19, 257] 127) : False := by
   refine Cert.sound C [([127, 79, 61, 31, 7, 3, 5], [13, 19, 257], 128), ([79, 61, 31, 7, 3, 5], [127, 13, 19, 257], 128)]
     (.fork 127 .hole .hole) h ?_ (by decide +kernel)
@@ -1498,24 +1448,22 @@ private theorem replay257No19_49 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_46 C hh
+    exact rp46 C hh
   · cases hm
-    exact replay257No19_48 C hh
+    exact rp48 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_50 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp50 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 61, 31, 7, 3, 5] [13, 19, 257] 80) : False := by
   refine Cert.sound C [([79, 61, 31, 7, 3, 5], [13, 19, 257], 127)]
     (.advance 127 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_49 C hh
+  exact rp49 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_51 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp51 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [61, 31, 7, 3, 5] [79, 13, 19, 257] 127) : False := by
   refine Cert.sound C []
     (.fork 127
@@ -1561,19 +1509,17 @@ private theorem replay257No19_51 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_52 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp52 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [61, 31, 7, 3, 5] [79, 13, 19, 257] 80) : False := by
   refine Cert.sound C [([61, 31, 7, 3, 5], [79, 13, 19, 257], 127)]
     (.advance 127 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_51 C hh
+  exact rp51 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_53 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp53 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [61, 31, 7, 3, 5] [13, 19, 257] 79) : False := by
   refine Cert.sound C [([79, 61, 31, 7, 3, 5], [13, 19, 257], 80), ([61, 31, 7, 3, 5], [79, 13, 19, 257], 80)]
     (.fork 79 .hole .hole) h ?_ (by decide +kernel)
@@ -1581,24 +1527,22 @@ private theorem replay257No19_53 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_50 C hh
+    exact rp50 C hh
   · cases hm
-    exact replay257No19_52 C hh
+    exact rp52 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_54 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp54 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [61, 31, 7, 3, 5] [13, 19, 257] 62) : False := by
   refine Cert.sound C [([61, 31, 7, 3, 5], [13, 19, 257], 79)]
     (.advance 79 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_53 C hh
+  exact rp53 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_55 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp55 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 31, 7, 3, 5] [61, 13, 19, 257] 127) : False := by
   refine Cert.sound C []
     (.fork 127
@@ -1656,19 +1600,17 @@ private theorem replay257No19_55 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_56 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp56 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [79, 31, 7, 3, 5] [61, 13, 19, 257] 80) : False := by
   refine Cert.sound C [([79, 31, 7, 3, 5], [61, 13, 19, 257], 127)]
     (.advance 127 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_55 C hh
+  exact rp55 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_57 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp57 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [31, 7, 3, 5] [61, 13, 19, 257] 79) : False := by
   refine Cert.sound C [([79, 31, 7, 3, 5], [61, 13, 19, 257], 80)]
     (.fork 79 .hole
@@ -1697,22 +1639,20 @@ private theorem replay257No19_57 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_56 C hh
+  exact rp56 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_58 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp58 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [31, 7, 3, 5] [61, 13, 19, 257] 62) : False := by
   refine Cert.sound C [([31, 7, 3, 5], [61, 13, 19, 257], 79)]
     (.advance 79 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_57 C hh
+  exact rp57 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_59 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp59 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [31, 7, 3, 5] [13, 19, 257] 61) : False := by
   refine Cert.sound C [([61, 31, 7, 3, 5], [13, 19, 257], 62), ([31, 7, 3, 5], [61, 13, 19, 257], 62)]
     (.fork 61 .hole .hole) h ?_ (by decide +kernel)
@@ -1720,24 +1660,22 @@ private theorem replay257No19_59 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_54 C hh
+    exact rp54 C hh
   · cases hm
-    exact replay257No19_58 C hh
+    exact rp58 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_60 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp60 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [31, 7, 3, 5] [13, 19, 257] 32) : False := by
   refine Cert.sound C [([31, 7, 3, 5], [13, 19, 257], 61)]
     (.advance 61 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_59 C hh
+  exact rp59 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_61 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp61 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [31, 13, 19, 257] 79) : False := by
   refine Cert.sound C []
     (.fork 79
@@ -1774,30 +1712,27 @@ private theorem replay257No19_61 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   exact List.not_mem_nil hm
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_62 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp62 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [31, 13, 19, 257] 63) : False := by
   refine Cert.sound C [([7, 3, 5], [31, 13, 19, 257], 79)]
     (.advance 79 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_61 C hh
+  exact rp61 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_63 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp63 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [31, 13, 19, 257] 32) : False := by
   refine Cert.sound C [([7, 3, 5], [31, 13, 19, 257], 63)]
     (.advance 63 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_62 C hh
+  exact rp62 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_64 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp64 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [13, 19, 257] 31) : False := by
   refine Cert.sound C [([31, 7, 3, 5], [13, 19, 257], 32), ([7, 3, 5], [31, 13, 19, 257], 32)]
     (.fork 31 .hole .hole) h ?_ (by decide +kernel)
@@ -1805,35 +1740,32 @@ private theorem replay257No19_64 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_60 C hh
+    exact rp60 C hh
   · cases hm
-    exact replay257No19_63 C hh
+    exact rp63 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_65 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp65 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [13, 19, 257] 27) : False := by
   refine Cert.sound C [([7, 3, 5], [13, 19, 257], 31)]
     (.advance 31 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_64 C hh
+  exact rp64 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_66 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp66 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [13, 19, 257] 14) : False := by
   refine Cert.sound C [([7, 3, 5], [13, 19, 257], 27)]
     (.advance 27 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_65 C hh
+  exact rp65 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_67 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp67 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [19, 257] 13) : False := by
   refine Cert.sound C [([13, 7, 3, 5], [19, 257], 14), ([7, 3, 5], [13, 19, 257], 14)]
     (.fork 13 .hole .hole) h ?_ (by decide +kernel)
@@ -1841,24 +1773,22 @@ private theorem replay257No19_67 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with hm | hm
   · cases hm
-    exact replay257No19_36 C hh
+    exact rp36 C hh
   · cases hm
-    exact replay257No19_66 C hh
+    exact rp66 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_68 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp68 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [7, 3, 5] [19, 257] 8) : False := by
   refine Cert.sound C [([7, 3, 5], [19, 257], 13)]
     (.advance 13 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_67 C hh
+  exact rp67 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_69 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp69 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [3, 5] [19, 257] 7) : False := by
   refine Cert.sound C [([7, 3, 5], [19, 257], 8)]
     (.fork 7 .hole
@@ -1881,34 +1811,32 @@ private theorem replay257No19_69 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_68 C hh
+  exact rp68 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_70 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp70 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [3, 5] [19, 257] 5) : False := by
   refine Cert.sound C [([3, 5], [19, 257], 7)]
     (.advance 7 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_69 C hh
+  exact rp69 C hh
 
 set_option maxHeartbeats 2500000 in
-set_option maxRecDepth 5000 in
-private theorem replay257No19_71 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
+private theorem rp71 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h : St P [3, 5] [19, 257] 3) : False := by
   refine Cert.sound C [([3, 5], [19, 257], 5)]
     (.advance 5 .hole) h ?_ (by decide +kernel)
   intro X Y N hm hh
   rw [List.mem_singleton] at hm
   cases hm
-  exact replay257No19_70 C hh
+  exact rp70 C hh
 
 theorem no19 {P : Finset ℕ} {m e : ℕ} (C : Ctx P m e)
     (h5 : 5 ∈ P) (h19 : 19 ∉ P) (h257 : 257 ∉ P) : False := by
   have h3 : 3 ∈ P := C.closed (by decide) (by decide) (by decide) h5 (by decide)
-  apply replay257No19_71 C
+  apply rp71 C
   refine ⟨?_, by decide, ?_, ?_⟩
   · intro p hp
     simp at hp

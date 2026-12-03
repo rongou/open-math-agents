@@ -507,6 +507,13 @@ def polyMod6 (q : ℤ) (r : ℕ) : ℤ :=
   | 4 => 66 * q ^ 4 + 328 * q ^ 3 + 606 * q ^ 2 + 494 * q + 150
   | _ => 66 * q ^ 4 + 372 * q ^ 3 + 771 * q ^ 2 + 699 * q + 234
 
+lemma twelve_split' (N : ℕ) {u v : ℕ} :
+    12 * ((∑ k ∈ range u, (innerTerm N (2 * k) : ℤ)) +
+          ∑ k ∈ range v, (innerTerm N (2 * k + 1) : ℤ)) =
+      6 * (∑ k ∈ range u, 2 * (innerTerm N (2 * k) : ℤ)) +
+      6 * (∑ k ∈ range v, 2 * (innerTerm N (2 * k + 1) : ℤ)) := by
+  simp only [← mul_sum]; ring
+
 lemma a_mod6 (q r : ℕ) (hr : r < 6) :
     6 * (a (6 * q + r) : ℤ) = polyMod6 (q : ℤ) r := by
   rw [a_eq_sum_s]
@@ -515,61 +522,36 @@ lemma a_mod6 (q r : ℕ) (hr : r < 6) :
     rw [Nat.cast_sum]
     linarith
   interval_cases r
-  · rw [show (6 * q + 0) / 3 + 1 = 2 * q + 1 by omega, sum_split_even]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 0) (2 * k) : ℤ)) +
-          ∑ k ∈ range q, (innerTerm (6 * q + 0) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 0) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range q, 2 * (innerTerm (6 * q + 0) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 0) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 0) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-  · rw [show (6 * q + 1) / 3 + 1 = 2 * q + 1 by omega, sum_split_even]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 1) (2 * k) : ℤ)) +
-          ∑ k ∈ range q, (innerTerm (6 * q + 1) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 1) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range q, 2 * (innerTerm (6 * q + 1) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 1) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 1) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-  · rw [show (6 * q + 2) / 3 + 1 = 2 * q + 1 by omega, sum_split_even]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 2) (2 * k) : ℤ)) +
-          ∑ k ∈ range q, (innerTerm (6 * q + 2) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 2) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range q, 2 * (innerTerm (6 * q + 2) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 2) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 2) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-  · rw [show (6 * q + 3) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 3) (2 * k) : ℤ)) +
-          ∑ k ∈ range (q + 1), (innerTerm (6 * q + 3) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 3) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 3) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 3) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 3) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-  · rw [show (6 * q + 4) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 4) (2 * k) : ℤ)) +
-          ∑ k ∈ range (q + 1), (innerTerm (6 * q + 4) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 4) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 4) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 4) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 4) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-  · rw [show (6 * q + 5) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd]
-    rw [show (12 : ℤ) * ((∑ k ∈ range (q + 1), (innerTerm (6 * q + 5) (2 * k) : ℤ)) +
-          ∑ k ∈ range (q + 1), (innerTerm (6 * q + 5) (2 * k + 1) : ℤ)) =
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 5) (2 * k) : ℤ)) +
-        6 * (∑ k ∈ range (q + 1), 2 * (innerTerm (6 * q + 5) (2 * k + 1) : ℤ)) by
-          simp only [← Finset.mul_sum]; ring]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_even (6 * q + 5) k (by simp only [mem_range] at hk; omega))]
-    rw [Finset.sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 5) k (by simp only [mem_range] at hk; omega))]
-    rw [sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
-
+  · rw [show (6 * q + 0) / 3 + 1 = 2 * q + 1 by omega, sum_split_even,
+      twelve_split' (6 * q + 0)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 0) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 0) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
+  · rw [show (6 * q + 1) / 3 + 1 = 2 * q + 1 by omega, sum_split_even,
+      twelve_split' (6 * q + 1)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 1) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 1) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
+  · rw [show (6 * q + 2) / 3 + 1 = 2 * q + 1 by omega, sum_split_even,
+      twelve_split' (6 * q + 2)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 2) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 2) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
+  · rw [show (6 * q + 3) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd,
+      twelve_split' (6 * q + 3)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 3) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 3) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
+  · rw [show (6 * q + 4) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd,
+      twelve_split' (6 * q + 4)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 4) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 4) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
+  · rw [show (6 * q + 5) / 3 + 1 = 2 * q + 2 by omega, sum_split_odd,
+      twelve_split' (6 * q + 5)]
+    rw [sum_congr rfl (fun k hk => innerTerm_even (6 * q + 5) k (by rw [mem_range] at hk; omega)),
+      sum_congr rfl (fun k hk => innerTerm_odd (6 * q + 5) k (by rw [mem_range] at hk; omega)),
+      sum_poly_even, sum_poly_odd]; unfold polyMod6; push_cast; ring
 lemma a_small :
     a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 6 ∧ a 3 = 14 ∧ a 4 = 25 ∧ a 5 = 39 ∧ a 6 = 66 ∧
     a 7 = 99 ∧ a 8 = 138 ∧ a 9 = 201 ∧ a 10 = 274 ∧ a 11 = 357 ∧ a 12 = 479 ∧ a 13 = 616 := by
@@ -597,10 +579,10 @@ lemma hrec : ∀ n : ℕ, 13 < n →
       a (n - 12) - 2 * a (n - 13) + a (n - 14) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 14 := ⟨n - 14, by omega⟩
-  have hdiv : m = 6 * (m / 6) + m % 6 := (Nat.div_add_mod m 6).symm
   set q := m / 6
   set r := m % 6
   have hr : r < 6 := Nat.mod_lt m (by omega)
+  have hdiv : m = 6 * (m / 6) + m % 6 := (Nat.div_add_mod m 6).symm
   rw [hdiv]
   suffices h6 :
       6 * (a (6 * q + r + 14) : ℤ) =

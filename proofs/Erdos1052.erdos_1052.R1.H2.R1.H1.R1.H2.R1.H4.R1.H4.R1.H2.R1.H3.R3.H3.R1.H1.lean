@@ -488,889 +488,305 @@ end OMA.UnitaryForest
 namespace OMA.UnitaryForest.none
 private abbrev I := Impossible 257 (65537/65536) (fun p => p≤5 || p%3=1)
 set_option maxRecDepth 16384 in
+section
 set_option maxHeartbeats 2000000 in
+section
 private theorem s0 : I [2503, 1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s1 : I [2503, 1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s0
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s2 : I [1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s3 : I [1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s2
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s4 : I [1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.cases (by decide +kernel) s1 s3
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s5 : I [1783, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 2503 (by decide +kernel) s4
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s6 : I [2503, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s7 : I [2503, 487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s6
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s8 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s9 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s8
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s10 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.cases (by decide +kernel) s7 s9
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s11 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 2503 (by decide +kernel) s10
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s12 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1783 := Impossible.cases (by decide +kernel) s5 s11
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s13 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1783 (by decide +kernel) s12
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s14 : I [487, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s13
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s15 : I [2503, 1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s16 : I [2503, 1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s15
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s17 : I [1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 4111 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s18 : I [1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2504 := Impossible.skip 4111 (by decide +kernel) s17
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s19 : I [1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.cases (by decide +kernel) s16 s18
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s20 : I [1951, 1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1952 := Impossible.skip 2503 (by decide +kernel) s19
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s21 : I [1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s22 : I [1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1952 := Impossible.skip 2503 (by decide +kernel) s21
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s23 : I [1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1951 := Impossible.cases (by decide +kernel) s20 s22
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s24 : I [1783, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 1951 (by decide +kernel) s23
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s25 : I [1951, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s26 : I [1951, 313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1952 := Impossible.skip 2503 (by decide +kernel) s25
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s27 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 2503 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s28 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1952 := Impossible.skip 2503 (by decide +kernel) s27
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s29 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1951 := Impossible.cases (by decide +kernel) s26 s28
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s30 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 1951 (by decide +kernel) s29
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s31 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1783 := Impossible.cases (by decide +kernel) s24 s30
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s32 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1783 (by decide +kernel) s31
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s33 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s32
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s34 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s14 s33
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s35 : I [313, 223, 157, 127, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s34
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s36 : I [1783, 487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 3567 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s37 : I [1783, 487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 3567 (by decide +kernel) s36
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s38 : I [487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 3567 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s39 : I [487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1784 := Impossible.skip 3567 (by decide +kernel) s38
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s40 : I [487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 1783 := Impossible.cases (by decide +kernel) s37 s39
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s41 : I [487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1783 (by decide +kernel) s40
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s42 : I [487, 223, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s41
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s43 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 1783 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s44 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1783 (by decide +kernel) s43
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s45 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s44
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s46 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s42 s45
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s47 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s46
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s48 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s35 s47
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s49 : I [223, 157, 127, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s48
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s50 : I [487, 313, 157, 127, 79, 61, 31, 3, 5, 7] 1777 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s51 : I [487, 313, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1777 (by decide +kernel) s50
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s52 : I [487, 313, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s51
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s53 : I [853, 313, 157, 127, 79, 61, 31, 3, 5, 7] 1707 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s54 : I [853, 313, 157, 127, 79, 61, 31, 3, 5, 7] 854 := Impossible.skip 1707 (by decide +kernel) s53
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s55 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 1707 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s56 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 854 := Impossible.skip 1707 (by decide +kernel) s55
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s57 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 853 := Impossible.cases (by decide +kernel) s54 s56
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s58 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 853 (by decide +kernel) s57
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s59 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s52 s58
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s60 : I [313, 157, 127, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s59
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s61 : I [487, 157, 127, 79, 61, 31, 3, 5, 7] 1777 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s62 : I [487, 157, 127, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1777 (by decide +kernel) s61
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s63 : I [487, 157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s62
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s64 : I [853, 157, 127, 79, 61, 31, 3, 5, 7] 1707 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s65 : I [853, 157, 127, 79, 61, 31, 3, 5, 7] 854 := Impossible.skip 1707 (by decide +kernel) s64
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s66 : I [157, 127, 79, 61, 31, 3, 5, 7] 1707 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s67 : I [157, 127, 79, 61, 31, 3, 5, 7] 854 := Impossible.skip 1707 (by decide +kernel) s66
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s68 : I [157, 127, 79, 61, 31, 3, 5, 7] 853 := Impossible.cases (by decide +kernel) s65 s67
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s69 : I [157, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 853 (by decide +kernel) s68
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s70 : I [157, 127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s63 s69
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s71 : I [157, 127, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s70
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s72 : I [157, 127, 79, 61, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s60 s71
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s73 : I [157, 127, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s72
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s74 : I [157, 127, 79, 61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s49 s73
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s75 : I [157, 127, 79, 61, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s74
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s76 : I [631, 487, 223, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s77 : I [631, 487, 223, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s76
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s78 : I [487, 223, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s79 : I [487, 223, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s78
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s80 : I [487, 223, 127, 79, 61, 31, 3, 5, 7] 631 := Impossible.cases (by decide +kernel) s77 s79
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s81 : I [487, 223, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s80
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s82 : I [631, 223, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s83 : I [631, 223, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s82
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s84 : I [223, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s85 : I [223, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s84
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s86 : I [223, 127, 79, 61, 31, 3, 5, 7] 631 := Impossible.cases (by decide +kernel) s83 s85
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s87 : I [223, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s86
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s88 : I [223, 127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s81 s87
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s89 : I [223, 127, 79, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s88
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s90 : I [223, 127, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s89
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s91 : I [631, 487, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s92 : I [631, 487, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s91
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s93 : I [487, 127, 79, 61, 31, 3, 5, 7] 1263 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s94 : I [487, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 1263 (by decide +kernel) s93
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s95 : I [487, 127, 79, 61, 31, 3, 5, 7] 631 := Impossible.cases (by decide +kernel) s92 s94
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s96 : I [487, 127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s95
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s97 : I [631, 127, 79, 61, 31, 3, 5, 7] 853 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s98 : I [631, 127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 853 (by decide +kernel) s97
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s99 : I [127, 79, 61, 31, 3, 5, 7] 853 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s100 : I [127, 79, 61, 31, 3, 5, 7] 632 := Impossible.skip 853 (by decide +kernel) s99
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s101 : I [127, 79, 61, 31, 3, 5, 7] 631 := Impossible.cases (by decide +kernel) s98 s100
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s102 : I [127, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s101
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s103 : I [127, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s96 s102
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s104 : I [127, 79, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s103
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s105 : I [127, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s104
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s106 : I [127, 79, 61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s90 s105
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s107 : I [127, 79, 61, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s106
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s108 : I [127, 79, 61, 31, 3, 5, 7] 157 := Impossible.cases (by decide +kernel) s75 s107
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s109 : I [127, 79, 61, 31, 3, 5, 7] 128 := Impossible.skip 157 (by decide +kernel) s108
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s110 : I [487, 313, 223, 157, 79, 61, 31, 3, 5, 7] 1783 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s111 : I [487, 313, 223, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.skip 1783 (by decide +kernel) s110
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s112 : I [487, 313, 223, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s111
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s113 : I [313, 223, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s114 : I [313, 223, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s113
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s115 : I [313, 223, 157, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s112 s114
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s116 : I [313, 223, 157, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s115
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s117 : I [487, 223, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s118 : I [487, 223, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s117
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s119 : I [223, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s120 : I [223, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s119
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s121 : I [223, 157, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s118 s120
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s122 : I [223, 157, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s121
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s123 : I [223, 157, 79, 61, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s116 s122
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s124 : I [223, 157, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s123
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s125 : I [487, 313, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s126 : I [487, 313, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s125
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s127 : I [313, 157, 79, 61, 31, 3, 5, 7] 853 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s128 : I [313, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 853 (by decide +kernel) s127
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s129 : I [313, 157, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s126 s128
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s130 : I [313, 157, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s129
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s131 : I [487, 157, 79, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s132 : I [487, 157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s131
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s133 : I [157, 79, 61, 31, 3, 5, 7] 853 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s134 : I [157, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 853 (by decide +kernel) s133
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s135 : I [157, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s132 s134
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s136 : I [157, 79, 61, 31, 3, 5, 7] 314 := Impossible.skip 487 (by decide +kernel) s135
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s137 : I [157, 79, 61, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s130 s136
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s138 : I [157, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s137
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s139 : I [157, 79, 61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s124 s138
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s140 : I [157, 79, 61, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s139
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s141 : I [487, 223, 79, 61, 31, 3, 5, 7] 631 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s142 : I [487, 223, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s141
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s143 : I [223, 79, 61, 31, 3, 5, 7] 631 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s144 : I [223, 79, 61, 31, 3, 5, 7] 488 := Impossible.skip 631 (by decide +kernel) s143
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s145 : I [223, 79, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s142 s144
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s146 : I [223, 79, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s145
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s147 : I [223, 79, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s146
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s148 : I [79, 61, 31, 3, 5, 7] 487 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s149 : I [79, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s148
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s150 : I [79, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s149
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s151 : I [79, 61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s147 s150
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s152 : I [79, 61, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s151
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s153 : I [79, 61, 31, 3, 5, 7] 157 := Impossible.cases (by decide +kernel) s140 s152
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s154 : I [79, 61, 31, 3, 5, 7] 128 := Impossible.skip 157 (by decide +kernel) s153
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s155 : I [79, 61, 31, 3, 5, 7] 127 := Impossible.cases (by decide +kernel) s109 s154
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s156 : I [79, 61, 31, 3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s155
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s157 : I [487, 277, 139, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s158 : I [487, 277, 139, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s157
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s159 : I [277, 139, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s160 : I [277, 139, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s159
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s161 : I [277, 139, 127, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s158 s160
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s162 : I [277, 139, 127, 61, 31, 3, 5, 7] 278 := Impossible.skip 487 (by decide +kernel) s161
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s163 : I [487, 139, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s164 : I [487, 139, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s163
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s165 : I [139, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s166 : I [139, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s165
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s167 : I [139, 127, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s164 s166
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s168 : I [139, 127, 61, 31, 3, 5, 7] 278 := Impossible.skip 487 (by decide +kernel) s167
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s169 : I [139, 127, 61, 31, 3, 5, 7] 277 := Impossible.cases (by decide +kernel) s162 s168
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s170 : I [139, 127, 61, 31, 3, 5, 7] 140 := Impossible.skip 277 (by decide +kernel) s169
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s171 : I [487, 223, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s172 : I [487, 223, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s171
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s173 : I [223, 127, 61, 31, 3, 5, 7] 975 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s174 : I [223, 127, 61, 31, 3, 5, 7] 488 := Impossible.skip 975 (by decide +kernel) s173
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s175 : I [223, 127, 61, 31, 3, 5, 7] 487 := Impossible.cases (by decide +kernel) s172 s174
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s176 : I [223, 127, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s175
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s177 : I [223, 127, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s176
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s178 : I [127, 61, 31, 3, 5, 7] 487 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s179 : I [127, 61, 31, 3, 5, 7] 447 := Impossible.skip 487 (by decide +kernel) s178
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s180 : I [127, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s179
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s181 : I [127, 61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s177 s180
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s182 : I [127, 61, 31, 3, 5, 7] 140 := Impossible.skip 223 (by decide +kernel) s181
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s183 : I [127, 61, 31, 3, 5, 7] 139 := Impossible.cases (by decide +kernel) s170 s182
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s184 : I [127, 61, 31, 3, 5, 7] 128 := Impossible.skip 139 (by decide +kernel) s183
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s185 : I [277, 139, 61, 31, 3, 5, 7] 487 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s186 : I [277, 139, 61, 31, 3, 5, 7] 278 := Impossible.skip 487 (by decide +kernel) s185
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s187 : I [139, 61, 31, 3, 5, 7] 487 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s188 : I [139, 61, 31, 3, 5, 7] 278 := Impossible.skip 487 (by decide +kernel) s187
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s189 : I [139, 61, 31, 3, 5, 7] 277 := Impossible.cases (by decide +kernel) s186 s188
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s190 : I [139, 61, 31, 3, 5, 7] 140 := Impossible.skip 277 (by decide +kernel) s189
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s191 : I [223, 61, 31, 3, 5, 7] 447 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s192 : I [223, 61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s191
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s193 : I [61, 31, 3, 5, 7] 447 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s194 : I [61, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s193
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s195 : I [61, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s192 s194
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s196 : I [61, 31, 3, 5, 7] 140 := Impossible.skip 223 (by decide +kernel) s195
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s197 : I [61, 31, 3, 5, 7] 139 := Impossible.cases (by decide +kernel) s190 s196
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s198 : I [61, 31, 3, 5, 7] 128 := Impossible.skip 139 (by decide +kernel) s197
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s199 : I [61, 31, 3, 5, 7] 127 := Impossible.cases (by decide +kernel) s184 s198
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s200 : I [61, 31, 3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s199
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s201 : I [61, 31, 3, 5, 7] 79 := Impossible.cases (by decide +kernel) s156 s200
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s202 : I [61, 31, 3, 5, 7] 62 := Impossible.skip 79 (by decide +kernel) s201
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s203 : I [313, 223, 157, 127, 79, 31, 3, 5, 7] 991 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s204 : I [313, 223, 157, 127, 79, 31, 3, 5, 7] 627 := Impossible.skip 991 (by decide +kernel) s203
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s205 : I [313, 223, 157, 127, 79, 31, 3, 5, 7] 314 := Impossible.skip 627 (by decide +kernel) s204
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s206 : I [223, 157, 127, 79, 31, 3, 5, 7] 627 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s207 : I [223, 157, 127, 79, 31, 3, 5, 7] 314 := Impossible.skip 627 (by decide +kernel) s206
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s208 : I [223, 157, 127, 79, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s205 s207
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s209 : I [223, 157, 127, 79, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s208
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s210 : I [433, 313, 157, 127, 79, 31, 3, 5, 7] 867 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s211 : I [433, 313, 157, 127, 79, 31, 3, 5, 7] 434 := Impossible.skip 867 (by decide +kernel) s210
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s212 : I [313, 157, 127, 79, 31, 3, 5, 7] 867 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s213 : I [313, 157, 127, 79, 31, 3, 5, 7] 434 := Impossible.skip 867 (by decide +kernel) s212
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s214 : I [313, 157, 127, 79, 31, 3, 5, 7] 433 := Impossible.cases (by decide +kernel) s211 s213
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s215 : I [313, 157, 127, 79, 31, 3, 5, 7] 314 := Impossible.skip 433 (by decide +kernel) s214
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s216 : I [433, 157, 127, 79, 31, 3, 5, 7] 867 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s217 : I [433, 157, 127, 79, 31, 3, 5, 7] 434 := Impossible.skip 867 (by decide +kernel) s216
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s218 : I [157, 127, 79, 31, 3, 5, 7] 867 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s219 : I [157, 127, 79, 31, 3, 5, 7] 434 := Impossible.skip 867 (by decide +kernel) s218
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s220 : I [157, 127, 79, 31, 3, 5, 7] 433 := Impossible.cases (by decide +kernel) s217 s219
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s221 : I [157, 127, 79, 31, 3, 5, 7] 314 := Impossible.skip 433 (by decide +kernel) s220
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s222 : I [157, 127, 79, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s215 s221
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s223 : I [157, 127, 79, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s222
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s224 : I [157, 127, 79, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s209 s223
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s225 : I [157, 127, 79, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s224
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s226 : I [223, 127, 79, 31, 3, 5, 7] 631 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s227 : I [223, 127, 79, 31, 3, 5, 7] 447 := Impossible.skip 631 (by decide +kernel) s226
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s228 : I [223, 127, 79, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s227
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s229 : I [127, 79, 31, 3, 5, 7] 433 := Impossible.stop 2 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s230 : I [127, 79, 31, 3, 5, 7] 224 := Impossible.skip 433 (by decide +kernel) s229
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s231 : I [127, 79, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s228 s230
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s232 : I [127, 79, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s231
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s233 : I [127, 79, 31, 3, 5, 7] 157 := Impossible.cases (by decide +kernel) s225 s232
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s234 : I [127, 79, 31, 3, 5, 7] 128 := Impossible.skip 157 (by decide +kernel) s233
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s235 : I [313, 223, 157, 79, 31, 3, 5, 7] 627 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s236 : I [313, 223, 157, 79, 31, 3, 5, 7] 314 := Impossible.skip 627 (by decide +kernel) s235
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s237 : I [223, 157, 79, 31, 3, 5, 7] 627 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s238 : I [223, 157, 79, 31, 3, 5, 7] 314 := Impossible.skip 627 (by decide +kernel) s237
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s239 : I [223, 157, 79, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s236 s238
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s240 : I [223, 157, 79, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s239
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s241 : I [313, 157, 79, 31, 3, 5, 7] 433 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s242 : I [313, 157, 79, 31, 3, 5, 7] 314 := Impossible.skip 433 (by decide +kernel) s241
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s243 : I [157, 79, 31, 3, 5, 7] 433 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s244 : I [157, 79, 31, 3, 5, 7] 314 := Impossible.skip 433 (by decide +kernel) s243
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s245 : I [157, 79, 31, 3, 5, 7] 313 := Impossible.cases (by decide +kernel) s242 s244
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s246 : I [157, 79, 31, 3, 5, 7] 224 := Impossible.skip 313 (by decide +kernel) s245
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s247 : I [157, 79, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s240 s246
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s248 : I [157, 79, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s247
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s249 : I [223, 79, 31, 3, 5, 7] 447 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s250 : I [223, 79, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s249
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s251 : I [79, 31, 3, 5, 7] 433 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s252 : I [79, 31, 3, 5, 7] 224 := Impossible.skip 433 (by decide +kernel) s251
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s253 : I [79, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s250 s252
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s254 : I [79, 31, 3, 5, 7] 158 := Impossible.skip 223 (by decide +kernel) s253
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s255 : I [79, 31, 3, 5, 7] 157 := Impossible.cases (by decide +kernel) s248 s254
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s256 : I [79, 31, 3, 5, 7] 128 := Impossible.skip 157 (by decide +kernel) s255
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s257 : I [79, 31, 3, 5, 7] 127 := Impossible.cases (by decide +kernel) s234 s256
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s258 : I [79, 31, 3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s257
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s259 : I [277, 139, 127, 31, 3, 5, 7] 555 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s260 : I [277, 139, 127, 31, 3, 5, 7] 278 := Impossible.skip 555 (by decide +kernel) s259
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s261 : I [139, 127, 31, 3, 5, 7] 555 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s262 : I [139, 127, 31, 3, 5, 7] 278 := Impossible.skip 555 (by decide +kernel) s261
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s263 : I [139, 127, 31, 3, 5, 7] 277 := Impossible.cases (by decide +kernel) s260 s262
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s264 : I [139, 127, 31, 3, 5, 7] 140 := Impossible.skip 277 (by decide +kernel) s263
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s265 : I [223, 127, 31, 3, 5, 7] 447 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s266 : I [223, 127, 31, 3, 5, 7] 224 := Impossible.skip 447 (by decide +kernel) s265
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s267 : I [127, 31, 3, 5, 7] 433 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s268 : I [127, 31, 3, 5, 7] 224 := Impossible.skip 433 (by decide +kernel) s267
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s269 : I [127, 31, 3, 5, 7] 223 := Impossible.cases (by decide +kernel) s266 s268
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s270 : I [127, 31, 3, 5, 7] 140 := Impossible.skip 223 (by decide +kernel) s269
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s271 : I [127, 31, 3, 5, 7] 139 := Impossible.cases (by decide +kernel) s264 s270
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s272 : I [127, 31, 3, 5, 7] 128 := Impossible.skip 139 (by decide +kernel) s271
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s273 : I [139, 31, 3, 5, 7] 277 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s274 : I [139, 31, 3, 5, 7] 140 := Impossible.skip 277 (by decide +kernel) s273
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s275 : I [31, 3, 5, 7] 223 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s276 : I [31, 3, 5, 7] 140 := Impossible.skip 223 (by decide +kernel) s275
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s277 : I [31, 3, 5, 7] 139 := Impossible.cases (by decide +kernel) s274 s276
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s278 : I [31, 3, 5, 7] 128 := Impossible.skip 139 (by decide +kernel) s277
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s279 : I [31, 3, 5, 7] 127 := Impossible.cases (by decide +kernel) s272 s278
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s280 : I [31, 3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s279
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s281 : I [31, 3, 5, 7] 79 := Impossible.cases (by decide +kernel) s258 s280
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s282 : I [31, 3, 5, 7] 62 := Impossible.skip 79 (by decide +kernel) s281
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s283 : I [31, 3, 5, 7] 61 := Impossible.cases (by decide +kernel) s202 s282
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s284 : I [31, 3, 5, 7] 32 := Impossible.skip 61 (by decide +kernel) s283
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s285 : I [79, 3, 5, 7] 127 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s286 : I [79, 3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s285
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s287 : I [3, 5, 7] 127 := Impossible.stop 1 (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s288 : I [3, 5, 7] 80 := Impossible.skip 127 (by decide +kernel) s287
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s289 : I [3, 5, 7] 79 := Impossible.cases (by decide +kernel) s286 s288
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s290 : I [3, 5, 7] 63 := Impossible.skip 79 (by decide +kernel) s289
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s291 : I [3, 5, 7] 32 := Impossible.skip 63 (by decide +kernel) s290
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s292 : I [3, 5, 7] 31 := Impossible.cases (by decide +kernel) s284 s291
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 private theorem s293 : I [3, 5, 7] 20 := Impossible.skip 31 (by decide +kernel) s292
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
+end
+end
 theorem ruled : I [3, 5, 7] 20 := s293
 end OMA.UnitaryForest.none
 

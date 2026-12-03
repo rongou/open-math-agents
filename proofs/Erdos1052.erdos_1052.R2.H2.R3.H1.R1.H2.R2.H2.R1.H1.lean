@@ -123,40 +123,6 @@ private lemma prod_primeFactors_pow_self {n : ℕ} (hn : n ≠ 0) :
     ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
   (eq_ppart_of_mem_udiv (self_mem_udiv hn)).symm
 
-private lemma one_le_fac_two {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
-    1 ≤ n.factorization 2 := by
-  obtain ⟨hpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
-  rw [sum_udiv_eq_prod hpos.ne'] at hsum
-  have hself := prod_primeFactors_pow_self hpos.ne'
-  by_contra hlt
-  have hf0 : n.factorization 2 = 0 := by omega
-  have hnot2 : ¬ 2 ∣ n := fun hd => by
-    have h1 := (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp hd
-    omega
-  have hev : ∀ p ∈ n.primeFactors, 2 ∣ 1 + p ^ n.factorization p := by
-    intro p hp
-    obtain ⟨hpp, hpn, _⟩ := Nat.mem_primeFactors.mp hp
-    have hp2 : p ≠ 2 := fun e => hnot2 (e ▸ hpn)
-    obtain ⟨k, hk⟩ := (hpp.odd_of_ne_two hp2).pow (n := n.factorization p)
-    exact ⟨k + 1, by omega⟩
-  have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
-    rw [← hsum, ← Finset.prod_const]
-    exact Finset.prod_dvd_prod_of_dvd _ _ hev
-  have hfac2n : (2 * n).factorization 2 = 1 := by
-    rw [Nat.factorization_mul (by decide) hpos.ne', Finsupp.add_apply,
-      Nat.prime_two.factorization_self, hf0, add_zero]
-  have hcard_le : n.primeFactors.card ≤ 1 := by
-    have hle := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).mp hdvd
-    omega
-  have h01 : n.primeFactors.card = 0 ∨ n.primeFactors.card = 1 := by omega
-  rcases h01 with hc0 | hc1
-  · rw [Finset.card_eq_zero.mp hc0, Finset.prod_empty] at hsum
-    omega
-  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc1
-    rw [hp, Finset.prod_singleton] at hsum hself
-    have hn1 : n = 1 := by omega
-    rw [hn1] at hp
-    simp at hp
 
 private lemma pow_even_mod_three {p : ℕ} (hp3 : p % 3 = 2) : ∀ m : ℕ, p ^ (2 * m) % 3 = 1
   | 0 => by simp

@@ -1130,13 +1130,6 @@ theorem qgg (s : ℕ) {K : ℕ} (hK : 0<K) :
     have ht := (div_lt_one hhR).mp hq
     exact_mod_cast ht.le
   exact qk3 a (by omega) (Nat.mul_pos hK (by omega)) (by omega) hys hd hB.le hqh
-theorem qkb (s : ℕ) {K : ℕ} (hK : 0<K) {ε : ℝ} (hε : 0<ε) :
-    ∃ h₀ : ℕ, ∀ h≥h₀, ∀ a : Fin s → ℤ, qcs (h:=h) a (K*h) →
-      |qaH (h:=h) a-1| < ε := by
-  have he := (qjI s hK).eventually (gt_mem_nhds hε)
-  have hb := (qgg s hK).and he
-  obtain ⟨h₀, hh₀⟩ := Filter.eventually_atTop.mp hb
-  exact ⟨h₀, fun h hh a hd => ((hh₀ h hh).1 a hd).trans_lt (hh₀ h hh).2⟩
 end LargePrimeGaps
 end OAI
 namespace OAI
@@ -1310,8 +1303,6 @@ theorem qkw {ι : Type*} (s : Finset ι) (f : ι → ℤ) {c : ℂ} (hc : c≠0)
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih => simp only [Finset.prod_insert ha, Finset.sum_insert ha, zpow_add₀ hc, ih]
-noncomputable def qc6 {ι : Type*} (s : Finset ι) (w : ι → ℂ) : ℂ :=
-  ∏ S∈qaI s, (∑ i∈S, w i)^(-((-1:ℤ)^S.card))
 theorem qlV {a : ℂ} (ha : 1/2≤‖a‖) : ‖a⁻¹-1‖≤2*‖a-1‖ := by
   have ha0 : a≠0 := norm_pos_iff.mp (by linarith)
   have he : a⁻¹-1 = -(a-1)/a := by field_simp; ring
@@ -1320,26 +1311,6 @@ theorem qlV {a : ℂ} (ha : 1/2≤‖a‖) : ‖a⁻¹-1‖≤2*‖a-1‖ := by
   nlinarith [norm_nonneg (a-1)]
 noncomputable def qz (u : ℝ) : ℂ := 1+Complex.I*(u:ℂ)
 @[simp] theorem qlO (u : ℝ) : (qz u).re=1 := by simp [qz]
-theorem qkx (u : ℝ) : ‖qz u‖≤1+|u| := by
-  simpa [qz] using norm_add_le (1:ℂ) (Complex.I*(u:ℂ))
-theorem qmN {ι : Type*} (S : Finset ι) (u : ι → ℝ) :
-    (∑ i∈S, qz (u i)).re=(S.card:ℝ) := by simp
-theorem qft {ι : Type*} {S : Finset ι} (hS : S.Nonempty) (u : ι → ℝ) :
-    1≤‖∑ i∈S, qz (u i)‖ := by
-  have hc : (1:ℝ)≤S.card := by exact_mod_cast hS.card_pos
-  have hr := Complex.re_le_norm (∑ i∈S, qz (u i))
-  rw [qmN] at hr
-  exact hc.trans hr
-theorem qei {ι : Type*} {S : Finset ι} (hS : S.Nonempty) (u : ι → ℝ) :
-    ∑ i∈S, qz (u i)≠0 :=
-  norm_pos_iff.mp ((by norm_num : (0:ℝ)<1).trans_le (qft hS u))
-theorem qfu {ι : Type*} (S : Finset ι) (u : ι → ℝ)
-    {U : ℝ} (hu : ∀ i∈S, |u i|≤U) :
-    ‖∑ i∈S, qz (u i)‖ ≤ S.card*(1+U) := by
-  calc
-    _ ≤ ∑ i∈S, ‖qz (u i)‖ := norm_sum_le _ _
-    _ ≤ ∑ _i∈S, (1+U) := Finset.sum_le_sum fun i hi => (qkx _).trans (by linarith [hu i hi])
-    _ = _ := by simp; ring
 end LargePrimeGaps
 end OAI
 namespace OAI
@@ -1504,10 +1475,6 @@ theorem qgx {ι : Type*} {p : ℕ} (hp : 1≤p)
     _ ≤ _ := mul_le_mul_of_nonneg_left (norm_sum_le _ _) hlog
 @[simp] theorem qcD {ι : Type*} (p : ℕ) (S : Finset ι) :
     qr p (fun _ => (0:ℂ)) S = 1 := by simp [qr]
-noncomputable def qbt {ι : Type*} (p δ : ℕ) (A : Finset (Finset ι)) (z : ι → ℂ) : ℂ :=
-  1+((p:ℂ)-δ)⁻¹*(∑ S∈A, (-1:ℂ)^S.card*qr p z S)
-noncomputable def qa1 {ι : Type*} (p δ : ℕ) (A B : Finset (Finset ι)) (z : ι → ℂ) : ℂ :=
-  qbt p δ A z * ∏ S∈B, (1-(p:ℂ)⁻¹*qr p z S)^((-1:ℤ)^S.card)
 theorem qdB (n : ℕ) : (-1:ℤ)^n=1 ∨ (-1:ℤ)^n= -1 := by
   rcases Nat.even_or_odd n with h | h
   · exact Or.inl h.neg_one_pow
@@ -1517,56 +1484,6 @@ theorem qby {ι : Type*} {p : ℕ} (hp : 1≤p)
     ‖(p:ℂ)⁻¹*qr p z S‖ ≤ (p:ℝ)⁻¹ := by
   rw [norm_mul, norm_inv, Complex.norm_natCast]
   exact mul_le_of_le_one_right (by positivity) (qgw hp z S hz)
-theorem qe2 {p δ : ℕ} (hp : 2≤p) (hδ : δ≤1) :
-    0<(p:ℝ)-δ ∧ ((p:ℝ)-δ)⁻¹≤2*(p:ℝ)⁻¹ ∧
-      0≤(p:ℝ)/((p:ℝ)-δ) ∧ (p:ℝ)/((p:ℝ)-δ)≤2 ∧
-        |(p:ℝ)/((p:ℝ)-δ)-1|≤2*(p:ℝ)⁻¹ := by
-  have hpR : (2:ℝ)≤p := by exact_mod_cast hp
-  have hdR : (δ:ℝ)≤1 := by exact_mod_cast hδ
-  have hd0 : (0:ℝ)≤δ := by positivity
-  have hp0 : (0:ℝ)<p := by linarith
-  have hpd : (0:ℝ)<p-δ := by linarith
-  refine ⟨hpd,?_,by positivity,?_,?_⟩
-  · rw [inv_eq_one_div, ← div_eq_mul_inv]
-    apply (div_le_div_iff₀ hpd hp0).mpr
-    linarith
-  · exact (div_le_iff₀ hpd).mpr (by linarith)
-  · have hid : (p:ℝ)/(p-δ)-1 = δ/(p-δ) := by field_simp; ring
-    rw [hid, abs_of_nonneg (by positivity)]
-    change (δ:ℝ)/((p:ℝ)-δ)≤2/(p:ℝ)
-    apply (div_le_div_iff₀ hpd hp0).mpr
-    nlinarith
-theorem qmq {ι : Type*} {p δ : ℕ} (hp : 2≤p) (hδ : δ≤1)
-    (A : Finset (Finset ι)) (z : ι → ℂ) :
-    qa1 p δ A A z = qcb A
-      (fun S => (-1:ℤ)^S.card) (fun S => (p:ℂ)⁻¹*qr p z S)
-      ((p:ℝ)/((p:ℝ)-δ)) := by
-  have hp0 : (p:ℂ)≠0 := by exact_mod_cast (by omega : p≠0)
-  have hpd : (p:ℂ)-(δ:ℂ)≠0 := by exact_mod_cast (qe2 hp hδ).1.ne'
-  unfold qa1 qbt qcb
-  congr 1
-  push_cast
-  rw [Finset.mul_sum, Finset.mul_sum]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro S _
-  field_simp
-theorem qg2 {ι : Type*} {p δ : ℕ} (hp : 2≤p) (hδ : δ≤1)
-    (A : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ S∈A, ∀ i∈S, 0≤(z i).re) :
-    ‖qa1 p δ A A z-1‖ ≤
-      ((1+A.card)*(4*(A.card:ℝ)^2*2^A.card+2*A.card)+2*A.card+2*(A.card:ℝ)^2)/(p:ℝ)^2 := by
-  rw [qmq hp hδ]
-  have hd := qe2 hp hδ
-  have hr : (p:ℝ)⁻¹≤1/2 := by
-    rw [inv_eq_one_div]
-    apply (div_le_div_iff₀ (by exact_mod_cast (by omega : 0<p)) (by norm_num)).mpr
-    have hh : (2:ℝ)≤p := by exact_mod_cast hp
-    linarith
-  simpa only [inv_pow, div_eq_mul_inv] using
-    qiN A (fun S => (-1:ℤ)^S.card)
-      (fun S => (p:ℂ)⁻¹*qr p z S) (by positivity) hr hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2
-      (fun S _ => qdB S.card)
-      (fun S hS => qby (by omega) z S (hz S hS))
 theorem qk4 {a b : ℂ} (ha : ‖a‖≤1/2) (hb : ‖b‖≤1/2)
     {σ : ℤ} (hσ : σ=1 ∨ σ= -1) :
     ‖(1-a)^σ-(1-b)^σ‖≤4*‖a-b‖ := by
@@ -1590,28 +1507,6 @@ theorem qcU {p : ℕ} (hp : 2≤p) : (p:ℝ)⁻¹≤1/2 := by
   apply (div_le_div_iff₀ (by exact_mod_cast (by omega : 0<p)) (by norm_num)).mpr
   have hh : (2:ℝ)≤p := by exact_mod_cast hp
   linarith
-theorem qk5 {ι : Type*} {p δ : ℕ} (hp : 2≤p) (hδ : δ≤1)
-    (A : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ S∈A, ∀ i∈S, 0≤(z i).re) :
-    ‖qbt p δ A z‖ ≤ Real.exp (2*A.card*(p:ℝ)⁻¹) := by
-  have hsum : ‖∑ S∈A, (-1:ℂ)^S.card*qr p z S‖≤A.card := by
-    apply (norm_sum_le _ _).trans
-    calc
-      _ ≤ ∑ _S∈A, (1:ℝ) := Finset.sum_le_sum fun S hS => by
-        simpa only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-          using qgw (by omega) z S (hz S hS)
-      _ = _ := by simp
-  have hd := qe2 hp hδ
-  have hn : ‖((p:ℂ)-δ)⁻¹‖≤2*(p:ℝ)⁻¹ := by
-    rw [norm_inv, ← Complex.ofReal_natCast p, ← Complex.ofReal_natCast δ,
-      ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd.1]
-    exact hd.2.1
-  calc
-    _ ≤ 1+‖((p:ℂ)-δ)⁻¹‖*‖∑ S∈A, (-1:ℂ)^S.card*qr p z S‖ := by
-      simpa only [qbt, norm_one, norm_mul] using norm_add_le (1:ℂ)
-        (((p:ℂ)-δ)⁻¹*(∑ S∈A, (-1:ℂ)^S.card*qr p z S))
-    _ ≤ 1+(2*(p:ℝ)⁻¹)*A.card := by gcongr
-    _ = 2*A.card*(p:ℝ)⁻¹+1 := by ring
-    _ ≤ _ := Real.add_one_le_exp _
 theorem qk6 {ι : Type*} {p : ℕ} (hp : 2≤p)
     (B : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ S∈B, ∀ i∈S, 0≤(z i).re) :
     ‖∏ S∈B, (1-(p:ℂ)⁻¹*qr p z S)^((-1:ℤ)^S.card)‖ ≤
@@ -1632,46 +1527,6 @@ theorem qk6 {ι : Type*} {p : ℕ} (hp : 2≤p)
       congr 1
       simp only [Finset.sum_const, nsmul_eq_mul]
       ring
-theorem qk7 {ι : Type*} {p δ : ℕ} (hp : 2≤p) (hδ : δ≤1)
-    (A B : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) :
-    ‖qa1 p δ A B z‖ ≤ Real.exp (2*(A.card+B.card)*(p:ℝ)⁻¹) := by
-  rw [qa1, norm_mul]
-  calc
-    _ ≤ Real.exp (2*A.card*(p:ℝ)⁻¹)*Real.exp (2*B.card*(p:ℝ)⁻¹) :=
-      mul_le_mul (qk5 hp hδ A z (fun _ _ i _ => hz i))
-        (qk6 hp B z (fun _ _ i _ => hz i)) (norm_nonneg _) (Real.exp_pos _).le
-    _ = _ := by rw [← Real.exp_add]; congr 1; ring
-theorem qkd {ι : Type*} [Fintype ι] {p δ : ℕ}
-    (hp : 2≤p) (hδ : δ≤1) (A : Finset (Finset ι))
-    (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) :
-    ‖qbt p δ A z-qbt p δ A (fun _ => 0)‖ ≤
-      2*A.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖) := by
-  classical
-  have hlog : 0≤Real.log (p:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤p))
-  have hs (S : Finset ι) : ∑ i∈S, ‖z i‖≤∑ i, ‖z i‖ :=
-    Finset.sum_le_univ_sum_of_nonneg (fun _ => norm_nonneg _)
-  have he (S : Finset ι) : ‖qr p z S-1‖≤Real.log p*(∑ i, ‖z i‖) :=
-    (qgx (by omega) z S (fun i _ => hz i)).trans (mul_le_mul_of_nonneg_left (hs S) hlog)
-  have hd := qe2 hp hδ
-  have hn : ‖((p:ℂ)-δ)⁻¹‖≤2*(p:ℝ)⁻¹ := by
-    rw [norm_inv, ← Complex.ofReal_natCast p, ← Complex.ofReal_natCast δ,
-      ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd.1]
-    exact hd.2.1
-  have hid : qbt p δ A z-qbt p δ A (fun _ => 0) =
-      ((p:ℂ)-δ)⁻¹*∑ S∈A, (-1:ℂ)^S.card*(qr p z S-1) := by
-    simp only [qbt, qcD, mul_one, Finset.sum_sub_distrib, mul_sub]
-    ring
-  rw [hid, norm_mul]
-  have hsum : ‖∑ S∈A, (-1:ℂ)^S.card*(qr p z S-1)‖≤
-      A.card*(Real.log p*(∑ i, ‖z i‖)) := by
-    apply (norm_sum_le _ _).trans
-    calc
-      _ ≤ ∑ _S∈A, Real.log p*(∑ i, ‖z i‖) := Finset.sum_le_sum fun S _ => by
-        simpa only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul] using he S
-      _ = _ := by simp
-  calc
-    _ ≤ (2*(p:ℝ)⁻¹)*(A.card*(Real.log p*(∑ i, ‖z i‖))) := by gcongr
-    _ = _ := by ring
 theorem qke {ι : Type*} [Fintype ι] {p : ℕ}
     (hp : 2≤p) (B : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) :
     ‖(∏ S∈B, (1-(p:ℂ)⁻¹*qr p z S)^((-1:ℤ)^S.card)) -
@@ -1718,44 +1573,6 @@ theorem qke {ι : Type*} [Fintype ι] {p : ℕ}
   convert hh using 1
   simp only [Finset.sum_const, nsmul_eq_mul]
   ring
-theorem qkf {ι : Type*} [Fintype ι] {p δ : ℕ}
-    (hp : 2≤p) (hδ : δ≤1) (A B : Finset (Finset ι))
-    (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) :
-    ‖qa1 p δ A B z-qa1 p δ A B (fun _ => 0)‖ ≤
-      Real.exp (2*(A.card+B.card)*(p:ℝ)⁻¹)*
-        ((2*A.card+4*B.card)*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖)) := by
-  let T := fun w : ι → ℂ => ∏ S∈B, (1-(p:ℂ)⁻¹*qr p w S)^((-1:ℤ)^S.card)
-  have hT := qk6 hp B z (fun _ _ i _ => hz i)
-  have hdT : ‖T z-T (fun _ => 0)‖≤
-      Real.exp (2*B.card*(p:ℝ)⁻¹)*(4*B.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖)) := by
-    simpa only [T, qcD, mul_one] using qke hp B z hz
-  have hp0 := qk5 hp hδ A (fun _ => 0) (by simp)
-  have hPd := qkd hp hδ A z hz
-  have hlog : 0≤Real.log (p:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤p))
-  have hAe : 1≤Real.exp (2*A.card*(p:ℝ)⁻¹) := Real.one_le_exp (by positivity)
-  have hid : qa1 p δ A B z-qa1 p δ A B (fun _ => 0) =
-      (qbt p δ A z-qbt p δ A (fun _ => 0))*T z +
-        qbt p δ A (fun _ => 0)*(T z-T (fun _ => 0)) := by dsimp [qa1, T]; ring
-  rw [hid]
-  calc
-    _ ≤ ‖qbt p δ A z-qbt p δ A (fun _ => 0)‖*‖T z‖ +
-        ‖qbt p δ A (fun _ => 0)‖*‖T z-T (fun _ => 0)‖ := by
-      simpa only [norm_mul] using norm_add_le
-        ((qbt p δ A z-qbt p δ A (fun _ => 0))*T z)
-        (qbt p δ A (fun _ => 0)*(T z-T (fun _ => 0)))
-    _ ≤ (2*A.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖))*Real.exp (2*B.card*(p:ℝ)⁻¹)+
-        Real.exp (2*A.card*(p:ℝ)⁻¹)*(Real.exp (2*B.card*(p:ℝ)⁻¹)*
-          (4*B.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖))) := by gcongr
-    _ ≤ Real.exp (2*A.card*(p:ℝ)⁻¹)*
-        ((2*A.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖))*Real.exp (2*B.card*(p:ℝ)⁻¹))+
-        Real.exp (2*A.card*(p:ℝ)⁻¹)*(Real.exp (2*B.card*(p:ℝ)⁻¹)*
-          (4*B.card*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖))) := by
-      have hnn : 0 ≤ (2*(A.card:ℝ)*(p:ℝ)⁻¹*Real.log p*(∑ i, ‖z i‖))*Real.exp (2*B.card*(p:ℝ)⁻¹) := by positivity
-      exact add_le_add (le_mul_of_one_le_left hnn hAe) le_rfl
-    _ = _ := by
-      rw [show 2*((A.card:ℝ)+B.card)*(p:ℝ)⁻¹=2*A.card*(p:ℝ)⁻¹+2*B.card*(p:ℝ)⁻¹ by ring,
-        Real.exp_add]
-      ring
 end LargePrimeGaps
 end OAI
 namespace OAI
@@ -1767,113 +1584,6 @@ open Asymptotics
 open Asymptotics
 open Asymptotics
 open scoped Classical
-noncomputable def qx {ι α : Type*} [Fintype ι] (b : ι → α)
-    (R : Finset α) : Finset (Finset ι) := by
-  classical
-  exact R.biUnion fun r => qaI (Finset.univ.filter fun i => b i=r)
-theorem qcJ {ι α : Type*} [Fintype ι] (b : ι → α)
-    (R : Finset α) (S : Finset ι) :
-    S∈qx b R ↔ S.Nonempty ∧ ∃ r∈R, ∀ i∈S, b i=r := by
-  classical
-  simp only [qx, Finset.mem_biUnion, qey]
-  constructor
-  · rintro ⟨r,hr,hS,hsub⟩
-    exact ⟨hS,r,hr,fun i hi => (Finset.mem_filter.mp (hsub hi)).2⟩
-  · rintro ⟨hS,r,hr,hsub⟩
-    exact ⟨r,hr,hS,fun i hi => Finset.mem_filter.mpr ⟨Finset.mem_univ _,hsub i hi⟩⟩
-theorem qdn {ι α : Type*} [Fintype ι] (b : ι → α)
-    {r s : α} (hrs : r≠s) :
-    Disjoint (qaI (Finset.univ.filter fun i => b i=r))
-      (qaI (Finset.univ.filter fun i => b i=s)) := by
-  classical
-  apply Finset.disjoint_left.mpr
-  intro S hSr hSs
-  rcases qey.mp hSr with ⟨hS,hR⟩
-  have hT := (qey.mp hSs).2
-  rcases hS with ⟨i,hi⟩
-  exact hrs ((Finset.mem_filter.mp (hR hi)).2.symm.trans (Finset.mem_filter.mp (hT hi)).2)
-theorem qcL {ι α : Type*} [Fintype ι] (b : ι → α)
-    (R : Finset α) (hR : ∀ r∈R, ∃ i, b i=r) :
-    (∑ S∈qx b R, (-1:ℤ)^S.card) = -(R.card:ℤ) := by
-  classical
-  rw [qx, Finset.sum_biUnion]
-  · have hs (r : α) (hr : r∈R) : (Finset.univ.filter fun i => b i=r).Nonempty := by
-      rcases hR r hr with ⟨i,hi⟩
-      exact ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩⟩
-    calc
-      _ = ∑ _r∈R, (-1:ℤ) := Finset.sum_congr rfl (fun r hr => qjJ (hs r hr))
-      _ = _ := by simp
-  · intro r _ s _ hrs
-    exact qdn b hrs
-theorem qH {ι α : Type*} [Fintype ι] [DecidableEq α] (b : ι → α)
-    (S : Finset ι) :
-    S∈qx b (Finset.univ.image b) ↔
-      S.Nonempty ∧ ∀ i∈S, ∀ j∈S, b i=b j := by
-  classical
-  rw [qcJ]
-  constructor
-  · rintro ⟨hS,r,_,hb⟩
-    exact ⟨hS,fun i hi j hj => (hb i hi).trans (hb j hj).symm⟩
-  · rintro ⟨hS,hb⟩
-    rcases hS with ⟨i,hi⟩
-    exact ⟨⟨i,hi⟩,b i,Finset.mem_image_of_mem _ (Finset.mem_univ _),fun j hj => hb j hj i hi⟩
-theorem qjL {ι α : Type*} [Fintype ι]
-    (p δ : ℕ) (b : ι → α) (R : Finset α) (hR : ∀ r∈R, ∃ i, b i=r) :
-    qbt p δ (qx b R) (fun _ => 0) =
-      1-((p:ℂ)-δ)⁻¹*(R.card:ℂ) := by
-  have hs : (∑ S∈qx b R, (-1:ℂ)^S.card) = -(R.card:ℂ) := by
-    exact_mod_cast qcL b R hR
-  simp only [qbt, qcD, mul_one, hs]
-  ring
-theorem qel {ι α β : Type*} [Fintype ι]
-    (p δ : ℕ) (b : ι → α) (R : Finset α) (c : ι → β) (T : Finset β)
-    (hR : ∀ r∈R, ∃ i, b i=r) (hT : ∀ t∈T, ∃ i, c i=t)
-    (hp : 1-(p:ℂ)⁻¹≠0) :
-    qa1 p δ (qx b R) (qx c T) (fun _ => 0) =
-      (1-((p:ℂ)-δ)⁻¹*(R.card:ℂ))*(1-(p:ℂ)⁻¹)^(-(T.card:ℤ)) := by
-  rw [qa1, qjL p δ b R hR]
-  simp only [qcD, mul_one]
-  rw [qkw _ _ hp, qcL c T hT]
-noncomputable def qJ {ι : Type*} [Fintype ι] (b : ι → ℤ) : Finset (Finset ι) :=
-  qx b (Finset.univ.image b)
-noncomputable def qam {ι : Type*} [Fintype ι] (b : ι → ℤ) (p : ℕ) : Finset (Finset ι) :=
-  qx (fun i => b i%(p:ℤ)) (Finset.univ.image fun i => b i%(p:ℤ))
-noncomputable def qS {ι : Type*} [Fintype ι] (b : ι → ℤ) (p : ℕ) (a : ℤ) : Finset (Finset ι) :=
-  qx (fun i => b i%(p:ℤ)) ((Finset.univ.image fun i => b i%(p:ℤ)).erase (a%(p:ℤ)))
-theorem qcm {ι : Type*} [Fintype ι] (b : ι → ℤ) (p : ℕ) (a : ℤ) (S : Finset ι) :
-    S∈qS b p a ↔ S.Nonempty ∧
-      (∀ i∈S, ∀ j∈S, b i%(p:ℤ)=b j%(p:ℤ)) ∧ ∀ i∈S, b i%(p:ℤ)≠a%(p:ℤ) := by
-  rw [qS, qcJ]
-  constructor
-  · rintro ⟨hS,r,hr,hb⟩
-    exact ⟨hS,(fun i hi j hj => (hb i hi).trans (hb j hj).symm),fun i hi =>
-      (hb i hi) ▸ (Finset.mem_erase.mp hr).1⟩
-  · rintro ⟨hS,hb,ha⟩
-    rcases hS with ⟨i,hi⟩
-    exact ⟨⟨i,hi⟩, b i%(p:ℤ),Finset.mem_erase.mpr ⟨ha i hi,
-      Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩,fun j hj => hb j hj i hi⟩
-theorem qdT {ι : Type*} [Fintype ι] (b : ι → ℤ) (p : ℕ)
-    (h : ∀ i j, b i%(p:ℤ)=b j%(p:ℤ) → b i=b j) : qam b p=qJ b := by
-  apply Finset.ext
-  intro S
-  constructor
-  · intro hs
-    rcases (qH (fun i => b i%(p:ℤ)) S).mp hs with ⟨hn,he⟩
-    exact (qH b S).mpr ⟨hn,fun i hi j hj => h i j (he i hi j hj)⟩
-  · intro hs
-    rcases (qH b S).mp hs with ⟨hn,he⟩
-    exact (qH (fun i => b i%(p:ℤ)) S).mpr
-      ⟨hn,fun i hi j hj => congrArg (fun a => a%(p:ℤ)) (he i hi j hj)⟩
-theorem qfH {ι : Type*} [Fintype ι] (b : ι → ℤ) (p : ℕ) (a : ℤ)
-    (h : ∀ i j, b i%(p:ℤ)=b j%(p:ℤ) → b i=b j) (ha : ∀ i, b i%(p:ℤ)≠a%(p:ℤ)) :
-    qS b p a=qJ b := by
-  rw [qS]
-  have hn : a%(p:ℤ)∉(Finset.univ.image fun i => b i%(p:ℤ)) := by
-    intro hm
-    rcases Finset.mem_image.mp hm with ⟨i,_,hi⟩
-    exact ha i hi
-  rw [Finset.erase_eq_of_notMem hn]
-  exact qdT b p h
 theorem qcX {p : ℕ} (hp : 2≤p) : 1-(p:ℂ)⁻¹≠0 := by
   have hpR : (2:ℝ)≤p := by exact_mod_cast hp
   have hr : 1-(p:ℝ)⁻¹≠0 := by
@@ -1881,50 +1591,6 @@ theorem qcX {p : ℕ} (hp : 2≤p) : 1-(p:ℂ)⁻¹≠0 := by
     linarith
   have hc : ((1-(p:ℝ)⁻¹:ℝ):ℂ)≠0 := by exact_mod_cast hr
   simpa using hc
-theorem qlv {ι : Type*} [Fintype ι] (b : ι → ℤ) {p : ℕ} (hp : 2≤p) :
-    qa1 p 0 (qam b p) (qJ b) (fun _ => 0) =
-      (qR (Finset.univ.image b) p : ℂ) := by
-  rw [qam, qJ, qel p 0 _ _ _ _
-    (fun r hr => by rcases Finset.mem_image.mp hr with ⟨i,_,hi⟩; exact ⟨i,hi⟩)
-    (fun r hr => by rcases Finset.mem_image.mp hr with ⟨i,_,hi⟩; exact ⟨i,hi⟩)
-    (qcX hp)]
-  simp only [Nat.cast_zero, sub_zero, zpow_neg, zpow_natCast, qR, qax,
-    Finset.image_image, Function.comp_def]
-  push_cast
-  simp only [div_eq_mul_inv]
-  ring
-theorem qkF (H : Finset ℤ) (p : ℕ) (a : ℤ) :
-    qax (insert a H) p = ((H.image fun b => b%(p:ℤ)).erase (a%(p:ℤ))).card+1 := by
-  unfold qax
-  rw [Finset.image_insert]
-  have h := Finset.card_erase_add_one (Finset.mem_insert_self (a%(p:ℤ))
-    (H.image fun b => b%(p:ℤ)))
-  simpa only [Finset.erase_insert_eq_erase] using h.symm
-theorem qmb {ι : Type*} [Fintype ι] (b : ι → ℤ) (a : ℤ)
-    (ha : ∀ i, b i≠a) {p : ℕ} (hp : 2≤p) :
-    qa1 p 1 (qS b p a) (qJ b) (fun _ => 0) =
-      (qR (insert a (Finset.univ.image b)) p : ℂ) := by
-  have ha' : a∉Finset.univ.image b := by
-    simpa only [Finset.mem_image, Finset.mem_univ, true_and, not_exists] using ha
-  rw [qS, qJ, qel p 1 _ _ _ _
-    (fun r hr => by
-      rcases Finset.mem_image.mp (Finset.mem_erase.mp hr).2 with ⟨i,_,hi⟩
-      exact ⟨i,hi⟩)
-    (fun r hr => by rcases Finset.mem_image.mp hr with ⟨i,_,hi⟩; exact ⟨i,hi⟩)
-    (qcX hp)]
-  have hp0 : (p:ℂ)≠0 := by exact_mod_cast (by omega : p≠0)
-  have hp1 : (p:ℂ)-1≠0 := by
-    intro he
-    have hh : (p:ℂ)=1 := sub_eq_zero.mp he
-    have : p=1 := by exact_mod_cast hh
-    omega
-  have hpinv := qcX hp
-  simp only [Nat.cast_one, zpow_neg, zpow_natCast, qR,
-    qkF, Finset.card_insert_of_notMem ha', Finset.image_image, Function.comp_def]
-  push_cast
-  rw [pow_succ]
-  field_simp
-  ring
 theorem qa2 {ι : Type*} {f : ι → ℂ}
     (hf : Summable (fun i => ‖f i-1‖)) : Multipliable f := by
   simpa only [add_sub_cancel] using multipliable_one_add_of_summable hf
@@ -2020,159 +1686,17 @@ def qaK (y : ℕ) : Finset Nat.Primes := (Nat.primesLE y).subtype Nat.Prime
     p∈qaK y ↔ (p:ℕ)≤y := by
   exact (Finset.mem_subtype (p := Nat.Prime) (s := Nat.primesLE y) (a := p)).trans
     (by rw [Nat.mem_primesLE]; exact and_iff_left p.property)
-noncomputable def qav {ι : Type*} (δ : ℕ) (A : ℕ → Finset (Finset ι))
-    (B : Finset (Finset ι)) (z : ι → ℂ) : ℂ :=
-  ∏' p : Nat.Primes, qa1 p δ (A p) B z
 noncomputable def qM (m : ℕ) : ℝ :=
   (1+m)*(4*(m:ℝ)^2*2^m+2*m)+2*m+2*(m:ℝ)^2
 theorem qbp (m : ℕ) : 0≤qM m := by
   unfold qM
   positivity
-theorem qcK {ι : Type*} {δ : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (B : Finset (Finset ι))
-    (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) {y : ℕ} (hy : 0<y)
-    (hgen : ∀ p : Nat.Primes, y<(p:ℕ) → A p=B) :
-    Summable (fun p : Nat.Primes => ‖qa1 p δ (A p) B z-1‖) := by
-  apply (qaK y).summable_compl_iff.mp
-  apply (qc7
-    (fun p : {p : Nat.Primes // p∉qaK y} => (p.val:ℕ))
-    (fun _ _ he => Subtype.ext (Subtype.ext he)) hy
-    (fun p => by have := p.property; simp only [qdD, not_le] at this; exact this)
-    (fun p => ‖qa1 p.val δ (A p.val) B z-1‖)
-    (qbp B.card) (fun _ => norm_nonneg _) ?_).1
-  intro p
-  have hp : y<(p.val:ℕ) := by
-    have := p.property
-    simpa only [qdD, not_le] using this
-  rw [hgen p.val hp]
-  exact qg2 p.val.property.two_le hδ B z (fun _ _ i _ => hz i)
-theorem qg4 {ι : Type*} {δ : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (B : Finset (Finset ι))
-    (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) {y : ℕ} (hy : 0<y)
-    (hgen : ∀ p : Nat.Primes, y<(p:ℕ) → A p=B) :
-    (∑' p : {p : Nat.Primes // p∉qaK y}, ‖qa1 p.val δ (A p.val) B z-1‖) ≤
-      qM B.card/(y:ℝ) := by
-  apply (qc7
-    (fun p : {p : Nat.Primes // p∉qaK y} => (p.val:ℕ))
-    (fun _ _ he => Subtype.ext (Subtype.ext he)) hy
-    (fun p => by have := p.property; simp only [qdD, not_le] at this; exact this)
-    (fun p => ‖qa1 p.val δ (A p.val) B z-1‖)
-    (qbp B.card) (fun _ => norm_nonneg _) ?_).2
-  intro p
-  have hp : y<(p.val:ℕ) := by
-    have := p.property
-    simpa only [qdD, not_le] using this
-  rw [hgen p.val hp]
-  exact qg2 p.val.property.two_le hδ B z (fun _ _ i _ => hz i)
 noncomputable def qC (y : ℕ) : ℝ :=
   ∑ p∈qaK y, (p:ℝ)⁻¹
-theorem qkG {ι : Type*} [Fintype ι] {δ : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (B : Finset (Finset ι))
-    (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) {y R : ℕ} (hy : 2≤y)
-    (hA : ∀ p : Nat.Primes, (A p).card≤R) (hB : B.card≤R)
-    (hgen : ∀ p : Nat.Primes, y<(p:ℕ) → A p=B) :
-    ‖qav δ A B z-qav δ A B (fun _ => 0)‖ ≤
-      Real.exp (4*R*qC y)*
-        (Real.exp (2*R)*6*R*Real.log y*(∑ i, ‖z i‖)*qC y+
-          2*(Real.exp (qM B.card/(y:ℝ))-1)) := by
-  let Z : ℝ := ∑ i, ‖z i‖
-  have hZ : 0≤Z := Finset.sum_nonneg fun _ _ => norm_nonneg _
-  have hy0 : 0<y := by omega
-  have hyR : (0:ℝ)<y := by exact_mod_cast hy0
-  have hly : 0≤Real.log (y:ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1≤y))
-  have hf := qcK hδ A B z hz hy0 hgen
-  have hg := qcK hδ A B (fun _ => 0) (by simp) hy0 hgen
-  let b : Nat.Primes → ℝ := fun p => Real.exp (4*R*(p:ℝ)⁻¹)
-  let e : Nat.Primes → ℝ := fun p => Real.exp (2*R)*6*R*Real.log y*Z*(p:ℝ)⁻¹
-  have hbn (p : Nat.Primes) : 1≤b p := Real.one_le_exp (by positivity)
-  have hnorm (w : ι → ℂ) (hw : ∀ i, 0≤(w i).re) (p : Nat.Primes) :
-      ‖qa1 p δ (A p) B w‖≤b p := by
-    apply (qk7 p.property.two_le hδ (A p) B w hw).trans
-    apply Real.exp_le_exp.mpr
-    have haR : ((A p).card:ℝ)≤R := by exact_mod_cast hA p
-    have hbR : (B.card:ℝ)≤R := by exact_mod_cast hB
-    have hp0 : 0≤(p:ℝ)⁻¹ := by positivity
-    nlinarith
-  have hd (p : Nat.Primes) (hp : p∈qaK y) :
-      ‖qa1 p δ (A p) B z-qa1 p δ (A p) B (fun _ => 0)‖≤e p := by
-    have haR : ((A p).card:ℝ)≤R := by exact_mod_cast hA p
-    have hbR : (B.card:ℝ)≤R := by exact_mod_cast hB
-    have hp0 : (0:ℝ)<p := by exact_mod_cast p.property.pos
-    have hpl : 0≤Real.log (p:ℝ) := Real.log_nonneg (by exact_mod_cast p.property.one_le)
-    have hpu : Real.log (p:ℝ)≤Real.log (y:ℝ) :=
-      Real.log_le_log hp0 (by exact_mod_cast (qdD y p).mp hp)
-    have hp2 : (p:ℝ)⁻¹≤1/2 := qcU p.property.two_le
-    have hpe : 2*((A p).card+B.card)*(p:ℝ)⁻¹≤2*R := by
-      nlinarith [mul_nonneg (by positivity : (0:ℝ)≤R) (sub_nonneg.mpr hp2),
-        mul_nonneg (show 0≤(p:ℝ)⁻¹ by positivity) (show (0:ℝ)≤2*R-((A p).card+B.card) by linarith)]
-    have hpc : (2*(A p).card+4*B.card:ℝ)≤6*R := by linarith
-    calc
-      _ ≤ Real.exp (2*((A p).card+B.card)*(p:ℝ)⁻¹)*
-          ((2*(A p).card+4*B.card)*(p:ℝ)⁻¹*Real.log p*Z) :=
-        qkf p.property.two_le hδ (A p) B z hz
-      _ ≤ Real.exp (2*R)*((6*R)*(p:ℝ)⁻¹*Real.log y*Z) := by gcongr
-      _ = e p := by dsimp only [e]; ring
-  have hh := qkg (qaK y) hf hg b e
-    (fun p _ => hbn p) (fun p _ => hnorm z hz p)
-    (fun p _ => hnorm (fun _ => 0) (by simp) p) hd
-  have hbprod : (∏ p∈qaK y, b p) = Real.exp (4*R*qC y) := by
-    dsimp only [b, qC]
-    rw [← Real.exp_sum, Finset.mul_sum]
-  have hesum : (∑ p∈qaK y, e p) =
-      Real.exp (2*R)*6*R*Real.log y*Z*qC y := by
-    simp only [e, qC, Finset.mul_sum]
-  have htf := qg4 hδ A B z hz hy0 hgen
-  have htg := qg4 hδ A B (fun _ => 0) (by simp) hy0 hgen
-  rw [hbprod, hesum] at hh
-  calc
-    _ ≤ Real.exp (4*R*qC y)*
-        (Real.exp (2*R)*6*R*Real.log y*Z*qC y+
-          (Real.exp (qM B.card/(y:ℝ))-1)+
-          (Real.exp (qM B.card/(y:ℝ))-1)) := by
-      apply hh.trans
-      gcongr
-    _ = _ := by dsimp only [Z]; ring
-theorem qdH {a b : ℤ} {D p : ℕ}
-    (ha : a.natAbs≤D) (hb : b.natAbs≤D) (hp : 2*D<p)
-    (hab : a%(p:ℤ)=b%(p:ℤ)) : a=b := by
-  have hd : (p:ℤ)∣a-b := Int.dvd_of_emod_eq_zero
-    (Int.emod_eq_emod_iff_emod_sub_eq_zero.mp hab)
-  have hdN : p∣(a-b).natAbs := by
-    simpa only [Int.natAbs_natCast] using Int.natAbs_dvd_natAbs.mpr hd
-  have hlt : (a-b).natAbs<p := by have := Int.natAbs_sub_le a b; omega
-  exact sub_eq_zero.mp (Int.natAbs_eq_zero.mp (Nat.eq_zero_of_dvd_of_lt hdN hlt))
-theorem qg5 {ι : Type*} [Fintype ι] (b : ι → ℤ)
-    {D p : ℕ} (hb : ∀ i, (b i).natAbs≤D) (hp : 2*D<p) :
-    qam b p=qJ b :=
-  qdT b p (fun i j he => qdH (hb i) (hb j) hp he)
-theorem qe3 {ι : Type*} [Fintype ι] (b : ι → ℤ)
-    (a : ℤ) (ha : ∀ i, b i≠a) {D p : ℕ} (hb : ∀ i, (b i).natAbs≤D)
-    (haD : a.natAbs≤D) (hp : 2*D<p) :
-    qS b p a=qJ b :=
-  qfH b p a
-    (fun i j he => qdH (hb i) (hb j) hp he)
-    (fun i he => ha i (qdH (hb i) haD hp he))
-theorem qcY {ι : Type*} [Fintype ι] (S : Finset (Finset ι)) :
-    S.card≤2^Fintype.card ι := by
-  classical
-  simpa only [Fintype.card_finset] using Finset.card_le_univ S
 theorem qea (H : Finset ℤ) :
     HasProd (fun p : Nat.Primes => (qR H p : ℂ)) (qay H : ℂ) := by
   exact (qii H).hasProd.map Complex.ofRealHom.toMonoidHom
     Complex.continuous_ofReal
-theorem qjh {ι : Type*} [Fintype ι] (b : ι → ℤ) :
-    qav 0 (qam b) (qJ b) (fun _ => 0) =
-      (qay (Finset.univ.image b) : ℂ) := by
-  rw [qav]
-  exact ((qea _).congr_fun fun p =>
-    qlv b p.property.two_le).tprod_eq
-theorem qki {ι : Type*} [Fintype ι] (b : ι → ℤ) (a : ℤ)
-    (ha : ∀ i, b i≠a) :
-    qav 1 (fun p => qS b p a) (qJ b) (fun _ => 0) =
-      (qay (insert a (Finset.univ.image b)) : ℂ) := by
-  rw [qav]
-  exact ((qea _).congr_fun fun p =>
-    qmb b a ha p.property.two_le).tprod_eq
 theorem qmc {ι : Type*} {p : ℕ} (hp : 0<p)
     (z : ι → ℂ) (S : Finset ι) :
     (p:ℂ)^(-(1+∑ i∈S, z i)) = (p:ℂ)⁻¹*qr p z S := by
@@ -2210,25 +1734,6 @@ theorem qji {ι : Type*} {p : ℕ} (hp : 2≤p)
   intro he
   rw [← sub_eq_zero.mp he, norm_one] at hb
   exact hb.false
-theorem qlw {ι : Type*} {p : ℕ} (hp : 2≤p) (δ : ℕ)
-    (A B : Finset (Finset ι)) (z : ι → ℂ) (hz : ∀ i, 0≤(z i).re) :
-    qbt p δ A z = qa1 p δ A B z *
-      ∏ S∈B, (1-(p:ℂ)⁻¹*qr p z S)^(-((-1:ℤ)^S.card)) := by
-  rw [qa1, mul_assoc, ← Finset.prod_mul_distrib]
-  have he : (∏ S∈B, (1-(p:ℂ)⁻¹*qr p z S)^((-1:ℤ)^S.card) *
-      (1-(p:ℂ)⁻¹*qr p z S)^(-((-1:ℤ)^S.card))) = 1 := by
-    apply Finset.prod_eq_one
-    intro S _
-    rw [← zpow_add₀ (qji hp z S (fun i _ => hz i)), add_neg_cancel,
-      zpow_zero]
-  rw [he, mul_one]
-theorem qmR {ι : Type*} (δ : ℕ)
-    (A : ℕ → Finset (Finset ι)) (B : Finset (Finset ι)) (z : ι → ℂ)
-    (hB : ∀ S∈B, S.Nonempty) (hz : ∀ i, 0<(z i).re) {H : ℂ}
-    (hH : HasProd (fun p : Nat.Primes => qa1 p δ (A p) B z) H) :
-    HasProd (fun p : Nat.Primes => qbt p δ (A p) z) (H*qb4 B z) := by
-  exact (hH.mul (qjM B z hB hz)).congr_fun fun p =>
-    qlw p.property.two_le δ (A p) B z (fun i => (hz i).le)
 abbrev q4 {κ : Type*} (A : κ → Type*) :=
   Σ P : Finset κ, (p : P) → A p
 noncomputable def qaS {κ : Type*} {A : κ → Type*}
@@ -2281,25 +1786,6 @@ open Asymptotics
 open Asymptotics
 open Asymptotics
 open scoped Classical
-theorem qjj {κ : Type*} [DecidableEq κ] {A : κ → Type*} [∀ p, Fintype (A p)]
-    (w : (p : κ) → A p → ℂ) (hw : Summable (qaT w)) :
-    (∑' c : q4 A, ‖qaS w c‖) ≤ Real.exp (∑' p, qaT w p) := by
-  classical
-  have hc := qcZ w hw
-  rw [hc.tsum_sigma]
-  simp_rw [tsum_fintype, qg6]
-  have hs := summable_finsetProd_of_summable_nonneg (qbw w) hw
-  apply hs.tsum_le_of_sum_le
-  intro T
-  calc
-    _ ≤ ∑ s∈(T.biUnion id).powerset, ∏ p∈s, qaT w p :=
-      Finset.sum_le_sum_of_subset_of_nonneg (fun s hs => Finset.mem_powerset.mpr
-        (Finset.subset_biUnion_of_mem id hs))
-        (fun s _ _ => Finset.prod_nonneg fun _ _ => qbw w _)
-    _ = ∏ p∈T.biUnion id, (1+qaT w p) := (Finset.prod_one_add _).symm
-    _ ≤ Real.exp (∑ p∈T.biUnion id, qaT w p) :=
-      Real.prod_one_add_le_exp_sum _ (qbw w)
-    _ ≤ _ := Real.exp_le_exp.mpr (hw.sum_le_tsum _ fun p _ => qbw w p)
 theorem qiO {ι : Type*} {p : ℕ} (hp : 1≤p)
     (z : ι → ℂ) (S : Finset ι) (hS : S.Nonempty) {ε : ℝ} (hε : 0≤ε)
     (hz : ∀ i∈S, ε≤(z i).re) :
@@ -2314,100 +1800,6 @@ theorem qiO {ι : Type*} {p : ℕ} (hp : 1≤p)
   simp only [Complex.mul_re, Complex.neg_re, Complex.ofReal_re, Complex.neg_im,
     Complex.ofReal_im, neg_zero, zero_mul, sub_zero, Complex.re_sum]
   nlinarith
-noncomputable def qcV {ι : Type*} (δ : ℕ) (z : ι → ℂ)
-    (p : Nat.Primes) (S : Finset ι) : ℂ :=
-  ((p:ℂ)-δ)⁻¹*((-1:ℂ)^S.card*qr p z S)
-theorem qhT {ι : Type*} {δ : ℕ} (hδ : δ≤1)
-    (z : ι → ℂ) (p : Nat.Primes) (S : Finset ι) (hS : S.Nonempty)
-    {ε : ℝ} (hε : 0≤ε) (hz : ∀ i∈S, ε≤(z i).re) :
-    ‖qcV δ z p S‖ ≤ 2/(p:ℝ)^(1+ε) := by
-  have hd := qe2 p.property.two_le hδ
-  have he' : ‖(p:ℂ)-δ‖ = (p:ℝ)-δ := by
-    have h := Complex.norm_of_nonneg hd.1.le
-    simpa using h
-  have hp0 : (0:ℝ)<p := by exact_mod_cast p.property.pos
-  calc
-    _ = ((p:ℝ)-δ)⁻¹*‖qr p z S‖ := by
-      simp only [qcV, norm_mul, norm_inv, he', norm_pow, norm_neg,
-        norm_one, one_pow, one_mul]
-    _ ≤ (2*(p:ℝ)⁻¹)*(p:ℝ)^(-ε) :=
-      mul_le_mul hd.2.1 (qiO p.property.one_le z S hS hε hz)
-        (norm_nonneg _) (by positivity)
-    _ = _ := by rw [Real.rpow_neg hp0.le, Real.rpow_add hp0, Real.rpow_one]; field_simp
-theorem qhU {s : ℝ} (hs : 1<s) :
-    (∑' p : Nat.Primes, 1/(p:ℝ)^s) ≤ Real.log (riemannZeta (s:ℂ)).re := by
-  have hsum : Summable (fun n : ℕ => ArithmeticFunction.vonMangoldt n / ((n:ℝ)^s*Real.log n)) :=
-    (Real.summable_one_div_nat_rpow.mpr hs).of_nonneg_of_le
-      (qca s) (qg1 s)
-  have hprime := (Real.summable_one_div_nat_rpow.mpr hs).comp_injective
-    (fun p q : Nat.Primes => Subtype.ext)
-  have he (p : Nat.Primes) :
-      ArithmeticFunction.vonMangoldt (p:ℕ)/((p:ℝ)^s*Real.log (p:ℝ)) = 1/(p:ℝ)^s := by
-    have hl : Real.log (p:ℝ)≠0 := (Real.log_pos (by exact_mod_cast p.property.one_lt)).ne'
-    rw [ArithmeticFunction.vonMangoldt_apply_prime p.property]
-    field_simp
-  rw [log_riemannZeta_eq hs]
-  apply hprime.tsum_le_tsum_of_inj (fun p : Nat.Primes => (p:ℕ)) (fun _ _ => Subtype.ext)
-    (fun n _ => qca s n) (fun p => (he p).symm.le) hsum
-noncomputable def qbq {ι : Type*} (δ : ℕ) (A : ℕ → Finset (Finset ι))
-    (z : ι → ℂ) (p : Nat.Primes) (S : {S // S∈A p}) : ℂ := qcV δ z p S
-theorem qem {ι : Type*} {δ R : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (z : ι → ℂ) {ε : ℝ} (hε : 0≤ε)
-    (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
-    (hR : ∀ p : Nat.Primes, (A p).card≤R) (hz : ∀ i, ε≤(z i).re) (p : Nat.Primes) :
-    qaT (qbq δ A z) p ≤ (2*R)/(p:ℝ)^(1+ε) := by
-  classical
-  have hb : ∀ S : {S // S∈A p}, ‖qbq δ A z p S‖ ≤ 2/(p:ℝ)^(1+ε) :=
-    fun S => qhT hδ z p S (hA p S S.property) hε (fun _ _ => hz _)
-  have hh := Finset.sum_le_sum (s := Finset.univ) (fun S _ => hb S)
-  have hs : ((A p).card:ℝ) ≤ R := by exact_mod_cast hR p
-  simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_coe] at hh
-  exact hh.trans (by calc
-    _ ≤ (R:ℝ)*(2/(p:ℝ)^(1+ε)) := mul_le_mul_of_nonneg_right hs (by positivity)
-    _ = _ := by ring)
-theorem qb5 {ι : Type*} {δ R : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (z : ι → ℂ) {ε : ℝ} (hε : 0<ε)
-    (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
-    (hR : ∀ p : Nat.Primes, (A p).card≤R) (hz : ∀ i, ε≤(z i).re) :
-    Summable (qaT (qbq δ A z)) := by
-  have hs := (Real.summable_one_div_nat_rpow.mpr (by linarith : 1<1+ε)).comp_injective
-    (fun p q : Nat.Primes => Subtype.ext)
-  have hs' : Summable (fun p : Nat.Primes => (2*R)/(p:ℝ)^(1+ε)) := by
-    simpa only [Function.comp_def, mul_one_div] using hs.mul_left (2*R:ℝ)
-  exact hs'.of_nonneg_of_le (qbw _) (qem hδ A z
-    hε.le hA hR hz)
-theorem qjk {ι : Type*} {δ R : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (z : ι → ℂ) {ε : ℝ} (hε : 0<ε)
-    (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
-    (hR : ∀ p : Nat.Primes, (A p).card≤R) (hz : ∀ i, ε≤(z i).re) :
-    HasProd (fun p : Nat.Primes => qbt p δ (A p) z)
-      (∑' c : q4 (fun p : Nat.Primes => {S // S∈A p}),
-        qaS (qbq δ A z) c) := by
-  apply (qlx _ (qb5 hδ A z hε hA hR hz)).congr_fun
-  intro p
-  simp only [qbt, qbq, qcV, ← Finset.mul_sum,
-    ]
-  congr 2
-  exact (Finset.sum_coe_sort (A p) (fun S => (-1:ℂ)^S.card*qr p z S)).symm
-theorem qg7 {ι : Type*} {δ R : ℕ} (hδ : δ≤1)
-    (A : ℕ → Finset (Finset ι)) (z : ι → ℂ) {ε : ℝ} (hε : 0<ε)
-    (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
-    (hR : ∀ p : Nat.Primes, (A p).card≤R) (hz : ∀ i, ε≤(z i).re) :
-    (∑' c : q4 (fun p : Nat.Primes => {S // S∈A p}),
-        ‖qaS (qbq δ A z) c‖) ≤
-      Real.exp ((2*R)*Real.log (riemannZeta ((1+ε:ℝ):ℂ)).re) := by
-  have hsum := qb5 hδ A z hε hA hR hz
-  refine (qjj _ hsum).trans (Real.exp_le_exp.mpr ?_)
-  have hs := (Real.summable_one_div_nat_rpow.mpr (by linarith : 1<1+ε)).comp_injective
-    (fun p q : Nat.Primes => Subtype.ext)
-  have hs' : Summable (fun p : Nat.Primes => (2*R)/(p:ℝ)^(1+ε)) := by
-    simpa only [Function.comp_def, mul_one_div] using hs.mul_left (2*R:ℝ)
-  calc
-    _ ≤ ∑' p : Nat.Primes, (2*R)/(p:ℝ)^(1+ε) :=
-      hsum.tsum_le_tsum (qem hδ A z hε.le hA hR hz) hs'
-    _ = (2*R:ℝ)*(∑' p : Nat.Primes, 1/(p:ℝ)^(1+ε)) := by
-      simp only [← tsum_mul_left, mul_one_div]
-    _ ≤ _ := mul_le_mul_of_nonneg_left (qhU (by linarith)) (by positivity)
 noncomputable def qai {ι : Type*} {A : ℕ → Finset (Finset ι)}
     (c : q4 (fun p : Nat.Primes => {S // S∈A p})) (p : Nat.Primes) : Finset ι := by
   classical
@@ -2486,18 +1878,6 @@ theorem qe5 {ι : Type*} [Fintype ι] {A : ℕ → Finset (Finset ι)}
     qK (qag c) p = qai c p := by
   ext i
   simp [qe4]
-theorem qlW {ι : Type*} [Fintype ι] {A : ℕ → Finset (Finset ι)}
-    (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
-    (c : q4 (fun p : Nat.Primes => {S // S∈A p})) :
-    qaZ (qag c) = c.1 := by
-  classical
-  ext p
-  rw [← qcj _ (fun i => (qc0 c i).ne_zero),
-    qe5]
-  by_cases hp : p∈c.1
-  · simp only [hp, iff_true, qbc c hp]
-    exact hA p _ (c.2 ⟨p,hp⟩).property
-  · simp [hp]
 theorem qmz {ι : Type*} {A : ℕ → Finset (Finset ι)}
     (hA : ∀ p : Nat.Primes, ∀ S∈A p, S.Nonempty)
     {c e : q4 (fun p : Nat.Primes => {S // S∈A p})}
@@ -2648,11 +2028,6 @@ theorem qlB {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i≠j) :
     qC y = ∑ p∈Nat.primesLE y, (1:ℝ)/p := by
   simp only [qC,qaK,one_div]
   exact Finset.sum_subtype_of_mem (fun p : ℕ => (p:ℝ)⁻¹) (fun p hp => (Nat.mem_primesLE.mp hp).2)
-theorem qeG : Monotone qM := by
-  intro m n hmn
-  unfold qM
-  gcongr
-  norm_num
 theorem qct (y : ℕ) : 0≤qC y := by
   unfold qC
   exact Finset.sum_nonneg (fun _ _ => by positivity)

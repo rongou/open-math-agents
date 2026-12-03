@@ -7,7 +7,7 @@ open OMA.S_arxiv_2607_17547
 
 /-! ## Section 1: Theorems 5.1 (Group Cayley tables) & 5.2 (Diagonally cyclic squares) -/
 
-private theorem group_no_dominant :
+theorem group_no_dominant :
     ∀ (G : Type) [Group G] [Fintype G], 1 < Fintype.card G →
       ∀ T : G → G, Function.Bijective T → Function.Bijective (fun x : G => x * T x) →
         ∃ T' : G → G, Function.Bijective T' ∧ Function.Bijective (fun x : G => x * T' x) ∧
@@ -30,7 +30,7 @@ private theorem group_no_dominant :
     have h1 : T x * 1 = T x * g := by rw [mul_one]; exact hx
     exact hg (mul_left_cancel h1).symm
 
-private lemma nat_add_mod_inj {n a b c : ℕ} (ha : a < n) (hb : b < n)
+lemma nam {n a b c : ℕ} (ha : a < n) (hb : b < n)
     (h : (a + c) % n = (b + c) % n) : a = b := by
   have hn : 0 < n := by omega
   have h1 : (a + c) % n = (a + c % n) % n := by rw [Nat.add_mod_mod]
@@ -47,7 +47,7 @@ private lemma nat_add_mod_inj {n a b c : ℕ} (ha : a < n) (hb : b < n)
   · rw [hsub (a + c % n) (by omega) (by omega), Nat.mod_eq_of_lt hb'] at h; omega
   · rw [hsub (a + c % n) (by omega) (by omega), hsub (b + c % n) (by omega) (by omega)] at h; omega
 
-private lemma nat_sub_add_mod {n r d : ℕ} (hr : r < n) (hd : d < n) :
+lemma nsam {n r d : ℕ} (hr : r < n) (hd : d < n) :
     ((r + d) % n + n - r) % n = d := by
   by_cases hlt : r + d < n
   · rw [Nat.mod_eq_of_lt hlt, show r + d + n - r = d + n by omega,
@@ -56,7 +56,7 @@ private lemma nat_sub_add_mod {n r d : ℕ} (hr : r < n) (hd : d < n) :
       Nat.mod_eq_of_lt (by omega : r + d - n < n),
       show r + d - n + n - r = d by omega, Nat.mod_eq_of_lt hd]
 
-private theorem diagcyc_no_dominant :
+theorem diagcyc_no_dominant :
     ∀ (n : ℕ) (hn : 1 < n) (L : Fin n → Fin n → Fin n),
       IsLatinSquare n L → IsDiagonallyCyclic n (Nat.lt_trans Nat.zero_lt_one hn) L →
         ∀ T : Fin n → Fin n, ¬ IsDominantTransversal n L T := by
@@ -109,7 +109,7 @@ private theorem diagcyc_no_dominant :
       intro a
       rw [← Finite.injective_iff_bijective]
       intro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ heq
-      exact Fin.ext (nat_add_mod_inj hr₁ hr₂ (congrArg Fin.val heq))
+      exact Fin.ext (nam hr₁ hr₂ (congrArg Fin.val heq))
     refine ⟨hadd_bij d.val, ?_⟩
     have heq_sym : (fun r : Fin n => L r ⟨(r.val + d.val) % n, Nat.mod_lt _ hn0⟩) =
         (fun r : Fin n => ⟨(r.val + (L ⟨0, hn0⟩ d).val) % n, Nat.mod_lt _ hn0⟩) := by
@@ -129,7 +129,7 @@ private theorem diagcyc_no_dominant :
     refine ⟨r, Fin.ext ?_⟩
     dsimp only [δ]
     rw [congrArg Fin.val hr]
-    exact nat_sub_add_mod r.isLt d.isLt
+    exact nsam r.isLt d.isLt
   have hδ_inj : Function.Injective δ := (Finite.surjective_iff_bijective.mp hδ_surj).1
   let T' : Fin n → Fin n := fun r => next (T (prev r))
   have hT'_trans : IsTransversal n L T' := by
@@ -176,19 +176,19 @@ private theorem diagcyc_no_dominant :
 
 /-! ## Section 2: General Δ-Lemma & Verified Finite Checkers -/
 
-private def mkMod (n : ℕ) (hn : 0 < n) (x : ℤ) : Fin n :=
+def mkMod (n : ℕ) (hn : 0 < n) (x : ℤ) : Fin n :=
   ⟨(x % (n : ℤ)).toNat, by
     have h0 : 0 ≤ x % (n : ℤ) := Int.emod_nonneg x (by omega)
     have hlt : x % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos x (by omega)
     omega⟩
 
-private def deltaInt (n : ℕ) (r c s : Fin n) : ℤ :=
+def dI (n : ℕ) (r c s : Fin n) : ℤ :=
   let v := (s.val + 2 * n - r.val - c.val) % n
   if v ≤ n / 2 then (v : ℤ) else (v : ℤ) - (n : ℤ)
 
-private lemma deltaInt_mod (n : ℕ) (_hn : 0 < n) (r c s : Fin n) :
-    deltaInt n r c s % (n : ℤ) = ((s.val : ℤ) - (r.val : ℤ) - (c.val : ℤ)) % (n : ℤ) := by
-  dsimp only [deltaInt]
+lemma dIm (n : ℕ) (_hn : 0 < n) (r c s : Fin n) :
+    dI n r c s % (n : ℤ) = ((s.val : ℤ) - (r.val : ℤ) - (c.val : ℤ)) % (n : ℤ) := by
+  dsimp only [dI]
   have hr := r.isLt; have hc := c.isLt; have hs := s.isLt
   have hcast : (((s.val + 2 * n - r.val - c.val) % n : ℕ) : ℤ) =
       (((s.val : ℤ) - (r.val : ℤ) - (c.val : ℤ)) + 2 * (n : ℤ)) % (n : ℤ) := by
@@ -202,14 +202,14 @@ private lemma deltaInt_mod (n : ℕ) (_hn : 0 < n) (r c s : Fin n) :
   · rw [hcast, hmod2, Int.emod_emod]
   · rw [Int.sub_emod_right, hcast, hmod2, Int.emod_emod]
 
-private lemma deltaInt_mkMod (n : ℕ) (hn : 10 ≤ n) (r c : Fin n) (d : ℤ)
+lemma deltaInt_mkMod (n : ℕ) (hn : 10 ≤ n) (r c : Fin n) (d : ℤ)
     (hlo : -3 ≤ d) (hhi : d ≤ 3) :
-    deltaInt n r c (mkMod n (by omega) ((r.val : ℤ) + (c.val : ℤ) + d)) = d := by
+    dI n r c (mkMod n (by omega) ((r.val : ℤ) + (c.val : ℤ) + d)) = d := by
   have hn0 : 0 < n := by omega
-  set v := deltaInt n r c (mkMod n hn0 ((r.val : ℤ) + (c.val : ℤ) + d))
+  set v := dI n r c (mkMod n hn0 ((r.val : ℤ) + (c.val : ℤ) + d))
   have hmod : v % (n : ℤ) =
       (((mkMod n hn0 ((r.val : ℤ) + (c.val : ℤ) + d)).val : ℤ) - (r.val : ℤ) - (c.val : ℤ)) % (n : ℤ) :=
-    deltaInt_mod n hn0 r c _
+    dIm n hn0 r c _
   have hmk : ((mkMod n hn0 ((r.val : ℤ) + (c.val : ℤ) + d)).val : ℤ) =
       ((r.val : ℤ) + (c.val : ℤ) + d) % (n : ℤ) := by
     dsimp only [mkMod]
@@ -226,7 +226,7 @@ private lemma deltaInt_mkMod (n : ℕ) (hn : 10 ≤ n) (r c : Fin n) (d : ℤ)
     rw [h2, h1]; ring_nf
   rw [hmod_d] at hmod
   have hrange : -((n : ℤ) / 2) ≤ v ∧ v ≤ (n : ℤ) / 2 := by
-    dsimp only [v, deltaInt]
+    dsimp only [v, dI]
     have hlt : ((mkMod n hn0 ((r.val : ℤ) + (c.val : ℤ) + d)).val + 2 * n - r.val - c.val) % n < n :=
       Nat.mod_lt _ hn0
     split_ifs <;> omega
@@ -239,7 +239,7 @@ private lemma deltaInt_mkMod (n : ℕ) (hn : 10 ≤ n) (r c : Fin n) (d : ℤ)
   rw [hq0, mul_zero] at hq
   omega
 
-private lemma sum_fin_val_int (n m : ℕ) (hnm : n = 2 * m) :
+lemma sum_fin_val_int (n m : ℕ) (hnm : n = 2 * m) :
     (∑ r : Fin n, (r.val : ℤ)) = (m : ℤ) * (2 * (m : ℤ) - 1) := by
   subst hnm
   have hnat : 2 * ∑ r : Fin (2 * m), r.val = 2 * m * (2 * m - 1) := by
@@ -254,10 +254,10 @@ private lemma sum_fin_val_int (n m : ℕ) (hnm : n = 2 * m) :
   · have hsub : ((2 * m - 1 : ℕ) : ℤ) = 2 * (m : ℤ) - 1 := by omega
     rw [hsub] at hcast; linarith
 
-private lemma delta_sum_even (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
+lemma delta_sum_even (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
     (L : Fin n → Fin n → Fin n)
     (T : Fin n → Fin n) (hT : IsTransversal n L T) :
-    (∑ r : Fin n, deltaInt n r (T r) (L r (T r))) % (n : ℤ) = (m : ℤ) := by
+    (∑ r : Fin n, dI n r (T r) (L r (T r))) % (n : ℤ) = (m : ℤ) := by
   have hn0 : 0 < n := by omega
   have hsum_mod : ∀ (s : Finset (Fin n)) (f g : Fin n → ℤ),
       (∀ r ∈ s, f r % (n : ℤ) = g r % (n : ℤ)) →
@@ -272,7 +272,7 @@ private lemma delta_sum_even (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
         ih (fun r hr => hfg r (Finset.mem_insert_of_mem hr)),
         ← Int.add_emod]
   rw [hsum_mod Finset.univ _ (fun r => ((L r (T r)).val : ℤ) - (r.val : ℤ) - ((T r).val : ℤ))
-    (fun r _ => deltaInt_mod n hn0 r (T r) (L r (T r)))]
+    (fun r _ => dIm n hn0 r (T r) (L r (T r)))]
   have h1 : ∑ r : Fin n, (((L r (T r)).val : ℤ) - (r.val : ℤ) - ((T r).val : ℤ)) =
       (∑ r : Fin n, ((L r (T r)).val : ℤ)) -
       (∑ r : Fin n, (r.val : ℤ)) -
@@ -288,19 +288,19 @@ private lemma delta_sum_even (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
     rw [hnm]; push_cast; ring
   rw [heq, Int.add_mul_emod_self_right, Int.emod_eq_of_lt (by omega) (by omega)]
 
-private lemma pinned_of_delta_bounds (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
+lemma pinned_of_delta_bounds (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
     (L : Fin n → Fin n → Fin n)
     (minR maxR : Fin n → ℤ)
-    (hlo : ∀ r c, minR r ≤ deltaInt n r c (L r c))
-    (hhi : ∀ r c, deltaInt n r c (L r c) ≤ maxR r)
+    (hlo : ∀ r c, minR r ≤ dI n r c (L r c))
+    (hhi : ∀ r c, dI n r c (L r c) ≤ maxR r)
     (hsum_max : ∑ r : Fin n, maxR r = (m : ℤ))
     (hsum_min : -(m : ℤ) < ∑ r : Fin n, minR r)
     (r₀ c₀ : Fin n)
-    (huniq : ∀ c : Fin n, deltaInt n r₀ c (L r₀ c) = maxR r₀ → c = c₀) :
+    (huniq : ∀ c : Fin n, dI n r₀ c (L r₀ c) = maxR r₀ → c = c₀) :
     ∀ T : Fin n → Fin n, IsTransversal n L T → T r₀ = c₀ := by
   intro T hT
   have hmod := delta_sum_even n m hnm hm L T hT
-  set S := ∑ r : Fin n, deltaInt n r (T r) (L r (T r))
+  set S := ∑ r : Fin n, dI n r (T r) (L r (T r))
   have hSle : S ≤ (m : ℤ) := by
     rw [← hsum_max]; exact Finset.sum_le_sum (fun r _ => hhi r (T r))
   have hSgt : -(m : ℤ) < S := lt_of_lt_of_le hsum_min (Finset.sum_le_sum (fun r _ => hlo r (T r)))
@@ -309,31 +309,31 @@ private lemma pinned_of_delta_bounds (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
   rw [hmod] at hdiv
   have hq0 : S / (n : ℤ) = 0 := by nlinarith
   have hSeq : S = (m : ℤ) := by nlinarith
-  have hall_max : ∀ r : Fin n, deltaInt n r (T r) (L r (T r)) = maxR r := by
+  have hall_max : ∀ r : Fin n, dI n r (T r) (L r (T r)) = maxR r := by
     intro r
     by_contra hne
-    have hlt : deltaInt n r (T r) (L r (T r)) < maxR r := lt_of_le_of_ne (hhi r (T r)) hne
+    have hlt : dI n r (T r) (L r (T r)) < maxR r := lt_of_le_of_ne (hhi r (T r)) hne
     have hsum_lt : S < ∑ x : Fin n, maxR x :=
       Finset.sum_lt_sum (fun x _ => hhi x (T x)) ⟨r, Finset.mem_univ r, hlt⟩
     rw [hsum_max] at hsum_lt; omega
   exact huniq (T r₀) (hall_max r₀)
 
-private lemma pinned_of_delta_bounds_tight (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
+lemma pinned_of_delta_bounds_tight (n m : ℕ) (hnm : n = 2 * m) (hm : 0 < m)
     (L : Fin n → Fin n → Fin n)
     (minR maxR : Fin n → ℤ)
-    (hlo : ∀ r c, minR r ≤ deltaInt n r c (L r c))
-    (hhi : ∀ r c, deltaInt n r c (L r c) ≤ maxR r)
+    (hlo : ∀ r c, minR r ≤ dI n r c (L r c))
+    (hhi : ∀ r c, dI n r c (L r c) ≤ maxR r)
     (hsum_max : ∑ r : Fin n, maxR r = (m : ℤ))
     (hsum_min : -(m : ℤ) ≤ ∑ r : Fin n, minR r)
     (r₁ r₂ c_bad : Fin n) (hr12 : r₁ ≠ r₂)
-    (hmin1 : ∀ c, deltaInt n r₁ c (L r₁ c) = minR r₁ → c = c_bad)
-    (hmin2 : ∀ c, deltaInt n r₂ c (L r₂ c) = minR r₂ → c = c_bad)
+    (hmin1 : ∀ c, dI n r₁ c (L r₁ c) = minR r₁ → c = c_bad)
+    (hmin2 : ∀ c, dI n r₂ c (L r₂ c) = minR r₂ → c = c_bad)
     (r₀ c₀ : Fin n)
-    (huniq : ∀ c : Fin n, deltaInt n r₀ c (L r₀ c) = maxR r₀ → c = c₀) :
+    (huniq : ∀ c : Fin n, dI n r₀ c (L r₀ c) = maxR r₀ → c = c₀) :
     ∀ T : Fin n → Fin n, IsTransversal n L T → T r₀ = c₀ := by
   intro T hT
   have hmod := delta_sum_even n m hnm hm L T hT
-  set S := ∑ r : Fin n, deltaInt n r (T r) (L r (T r))
+  set S := ∑ r : Fin n, dI n r (T r) (L r (T r))
   have hSle : S ≤ (m : ℤ) := by
     rw [← hsum_max]; exact Finset.sum_le_sum (fun r _ => hhi r (T r))
   have hSge : -(m : ℤ) ≤ S := le_trans hsum_min (Finset.sum_le_sum (fun r _ => hlo r (T r)))
@@ -342,10 +342,10 @@ private lemma pinned_of_delta_bounds_tight (n m : ℕ) (hnm : n = 2 * m) (hm : 0
     have hmin_eq : ∑ r : Fin n, minR r = S := by
       have h1 : ∑ r : Fin n, minR r ≤ S := Finset.sum_le_sum (fun r _ => hlo r (T r))
       omega
-    have hall_min : ∀ r : Fin n, deltaInt n r (T r) (L r (T r)) = minR r := by
+    have hall_min : ∀ r : Fin n, dI n r (T r) (L r (T r)) = minR r := by
       intro r
       by_contra hne
-      have hlt : minR r < deltaInt n r (T r) (L r (T r)) := lt_of_le_of_ne (hlo r (T r)) (Ne.symm hne)
+      have hlt : minR r < dI n r (T r) (L r (T r)) := lt_of_le_of_ne (hlo r (T r)) (Ne.symm hne)
       have hsum_lt : ∑ x : Fin n, minR x < S :=
         Finset.sum_lt_sum (fun x _ => hlo x (T x)) ⟨r, Finset.mem_univ r, hlt⟩
       omega
@@ -358,20 +358,20 @@ private lemma pinned_of_delta_bounds_tight (n m : ℕ) (hnm : n = 2 * m) (hm : 0
   rw [hmod] at hdiv
   have hq0 : S / (n : ℤ) = 0 := by nlinarith
   have hSeq : S = (m : ℤ) := by nlinarith
-  have hall_max : ∀ r : Fin n, deltaInt n r (T r) (L r (T r)) = maxR r := by
+  have hall_max : ∀ r : Fin n, dI n r (T r) (L r (T r)) = maxR r := by
     intro r
     by_contra hne
-    have hlt : deltaInt n r (T r) (L r (T r)) < maxR r := lt_of_le_of_ne (hhi r (T r)) hne
+    have hlt : dI n r (T r) (L r (T r)) < maxR r := lt_of_le_of_ne (hhi r (T r)) hne
     have hsum_lt : S < ∑ x : Fin n, maxR x :=
       Finset.sum_lt_sum (fun x _ => hhi x (T x)) ⟨r, Finset.mem_univ r, hlt⟩
     rw [hsum_max] at hsum_lt; omega
   exact huniq (T r₀) (hall_max r₀)
 
 -- Verified decidable checkers for finite orders (pure kernel decide)
-private def isInjFin (n : ℕ) (f : Fin n → Fin n) : Bool :=
+def isInjFin (n : ℕ) (f : Fin n → Fin n) : Bool :=
   (List.finRange n).all fun i => (List.finRange n).all fun j => !(f i == f j) || (i == j)
 
-private lemma bijective_of_isInjFin {n : ℕ} {f : Fin n → Fin n} (h : isInjFin n f = true) :
+lemma bjx {n : ℕ} {f : Fin n → Fin n} (h : isInjFin n f = true) :
     Function.Bijective f := by
   rw [← Finite.injective_iff_bijective]
   intro i j hij
@@ -381,25 +381,25 @@ private lemma bijective_of_isInjFin {n : ℕ} {f : Fin n → Fin n} (h : isInjFi
   · exact (hne hij).elim
   · exact heq
 
-private def checkLatin (n : ℕ) (L : Fin n → Fin n → Fin n) : Bool :=
+def checkLatin (n : ℕ) (L : Fin n → Fin n → Fin n) : Bool :=
   (List.finRange n).all (fun r => isInjFin n (L r)) &&
   (List.finRange n).all (fun c => isInjFin n (fun r => L r c))
 
-private lemma isLatinSquare_of_check {n : ℕ} {L : Fin n → Fin n → Fin n}
+lemma ilc {n : ℕ} {L : Fin n → Fin n → Fin n}
     (h : checkLatin n L = true) : IsLatinSquare n L := by
   simp only [checkLatin, Bool.and_eq_true, List.all_eq_true] at h
-  exact ⟨fun r => bijective_of_isInjFin (h.1 r (List.mem_finRange r)),
-         fun c => bijective_of_isInjFin (h.2 c (List.mem_finRange c))⟩
+  exact ⟨fun r => bjx (h.1 r (List.mem_finRange r)),
+         fun c => bjx (h.2 c (List.mem_finRange c))⟩
 
-private def checkTrans (n : ℕ) (L : Fin n → Fin n → Fin n) (T : Fin n → Fin n) : Bool :=
+def checkTrans (n : ℕ) (L : Fin n → Fin n → Fin n) (T : Fin n → Fin n) : Bool :=
   isInjFin n T && isInjFin n (fun r => L r (T r))
 
-private lemma isTransversal_of_check {n : ℕ} {L : Fin n → Fin n → Fin n} {T : Fin n → Fin n}
+lemma itc {n : ℕ} {L : Fin n → Fin n → Fin n} {T : Fin n → Fin n}
     (h : checkTrans n L T = true) : IsTransversal n L T := by
   simp only [checkTrans, Bool.and_eq_true] at h
-  exact ⟨bijective_of_isInjFin h.1, bijective_of_isInjFin h.2⟩
+  exact ⟨bjx h.1, bjx h.2⟩
 
-private def noDisjAux (n : ℕ) (L : Fin n → Fin n → Fin n) (T : Fin n → Fin n) :
+def noDisjAux (n : ℕ) (L : Fin n → Fin n → Fin n) (T : Fin n → Fin n) :
     ℕ → ℕ → List (Fin n) → List (Fin n) → Bool
   | 0, _, _, _ => false
   | fuel + 1, r, usedC, usedS =>
@@ -409,7 +409,7 @@ private def noDisjAux (n : ℕ) (L : Fin n → Fin n → Fin n) (T : Fin n → F
         else noDisjAux n L T fuel (r + 1) (c :: usedC) (L ⟨r, hr⟩ c :: usedS)
     else false
 
-private lemma noDisjAux_sound (n : ℕ) (L : Fin n → Fin n → Fin n) (T T' : Fin n → Fin n)
+lemma noDisjAux_sound (n : ℕ) (L : Fin n → Fin n → Fin n) (T T' : Fin n → Fin n)
     (hT' : IsTransversal n L T') (hdisj : ∀ i : Fin n, T i ≠ T' i) :
     ∀ (fuel r : ℕ) (usedC usedS : List (Fin n)),
       n - r = fuel →
@@ -458,7 +458,7 @@ private lemma noDisjAux_sound (n : ℕ) (L : Fin n → Fin n → Fin n) (T T' : 
       · exact ⟨⟨r, hr⟩, by dsimp only; omega, rfl⟩
       · rcases hS s hs' with ⟨i, hir, hi⟩; exact ⟨i, by omega, hi⟩
 
-private lemma dominant_of_noDisj {n : ℕ} {L : Fin n → Fin n → Fin n} {T : Fin n → Fin n}
+lemma dominant_of_noDisj {n : ℕ} {L : Fin n → Fin n → Fin n} {T : Fin n → Fin n}
     (hT : IsTransversal n L T) (hno : noDisjAux n L T n 0 [] [] = true) :
     IsDominantTransversal n L T := by
   refine ⟨hT, fun T' hT' => ?_⟩
@@ -471,10 +471,10 @@ private lemma dominant_of_noDisj {n : ℕ} {L : Fin n → Fin n → Fin n} {T : 
 
 /-! ## Section 3: Small Orders n = 5, 7, 8 -/
 
-private def tblLookup (n : ℕ) (hn : 0 < n) (rows : List (List ℕ)) (r c : Fin n) : Fin n :=
+def tblLookup (n : ℕ) (hn : 0 < n) (rows : List (List ℕ)) (r c : Fin n) : Fin n :=
   ⟨((rows.getD r.val []).getD c.val 0) % n, Nat.mod_lt _ hn⟩
 
-private def L5 : Fin 5 → Fin 5 → Fin 5 :=
+def L5 : Fin 5 → Fin 5 → Fin 5 :=
   tblLookup 5 (by decide)
     [[0,1,2,3,4],
      [1,0,3,4,2],
@@ -482,14 +482,14 @@ private def L5 : Fin 5 → Fin 5 → Fin 5 :=
      [3,4,1,2,0],
      [4,2,0,1,3]]
 
-private def T5 : Fin 5 → Fin 5 := fun r => ⟨([2,0,3,1,4].getD r.val 0) % 5, Nat.mod_lt _ (by decide)⟩
+def T5 : Fin 5 → Fin 5 := fun r => ⟨([2,0,3,1,4].getD r.val 0) % 5, Nat.mod_lt _ (by decide)⟩
 
-private lemma exists_dom_5 :
+lemma exists_dom_5 :
     ∃ L : Fin 5 → Fin 5 → Fin 5, IsLatinSquare 5 L ∧ ∃ T : Fin 5 → Fin 5, IsDominantTransversal 5 L T :=
-  ⟨L5, isLatinSquare_of_check (by decide), T5,
-   dominant_of_noDisj (isTransversal_of_check (by decide)) (by decide)⟩
+  ⟨L5, ilc (by decide), T5,
+   dominant_of_noDisj (itc (by decide)) (by decide)⟩
 
-private def L7 : Fin 7 → Fin 7 → Fin 7 :=
+def L7 : Fin 7 → Fin 7 → Fin 7 :=
   tblLookup 7 (by decide)
     [[1,0,2,6,5,4,3],
      [0,2,1,4,3,6,5],
@@ -499,14 +499,14 @@ private def L7 : Fin 7 → Fin 7 → Fin 7 :=
      [4,6,3,2,0,5,1],
      [3,5,4,0,2,1,6]]
 
-private def T7 : Fin 7 → Fin 7 := fun r => r
+def T7 : Fin 7 → Fin 7 := fun r => r
 
-private lemma exists_dom_7 :
+lemma exists_dom_7 :
     ∃ L : Fin 7 → Fin 7 → Fin 7, IsLatinSquare 7 L ∧ ∃ T : Fin 7 → Fin 7, IsDominantTransversal 7 L T :=
-  ⟨L7, isLatinSquare_of_check (by decide), T7,
-   dominant_of_noDisj (isTransversal_of_check (by decide)) (by decide)⟩
+  ⟨L7, ilc (by decide), T7,
+   dominant_of_noDisj (itc (by decide)) (by decide)⟩
 
-private def L8 : Fin 8 → Fin 8 → Fin 8 :=
+def L8 : Fin 8 → Fin 8 → Fin 8 :=
   tblLookup 8 (by decide)
     [[3,7,6,0,4,5,2,1],
      [7,2,1,4,5,3,6,0],
@@ -517,16 +517,16 @@ private def L8 : Fin 8 → Fin 8 → Fin 8 :=
      [2,6,0,3,7,4,1,5],
      [1,0,5,2,3,6,4,7]]
 
-private def T8 : Fin 8 → Fin 8 := fun r => ⟨([7,0,4,3,6,2,5,1].getD r.val 0) % 8, Nat.mod_lt _ (by decide)⟩
+def T8 : Fin 8 → Fin 8 := fun r => ⟨([7,0,4,3,6,2,5,1].getD r.val 0) % 8, Nat.mod_lt _ (by decide)⟩
 
-private lemma exists_dom_8 :
+lemma exists_dom_8 :
     ∃ L : Fin 8 → Fin 8 → Fin 8, IsLatinSquare 8 L ∧ ∃ T : Fin 8 → Fin 8, IsDominantTransversal 8 L T :=
-  ⟨L8, isLatinSquare_of_check (by decide), T8,
-   dominant_of_noDisj (isTransversal_of_check (by decide)) (by decide)⟩
+  ⟨L8, ilc (by decide), T8,
+   dominant_of_noDisj (itc (by decide)) (by decide)⟩
 
 /-! ## Section 4: Odd Orders n = 4k + 1 (k ≥ 2) via Explicit Block Square M_{4k+1} -/
 
-private def M4k1_nat (k r c : ℕ) : ℕ :=
+def Mkn (k r c : ℕ) : ℕ :=
   let m := 2 * k
   if r < m ∧ c < m then
     if r = m - 1 ∧ c = m - 1 then m - 1
@@ -542,9 +542,9 @@ private def M4k1_nat (k r c : ℕ) : ℕ :=
     if r1 = c1 then m + (r1 + m) % (m + 1)
     else ((c1 + m + 1 - r1) % (m + 1)) - 1
 
-private lemma M4k1_nat_lt {k r c : ℕ} (hk : 2 ≤ k) (hr : r < 4 * k + 1) (hc : c < 4 * k + 1) :
-    M4k1_nat k r c < 4 * k + 1 := by
-  unfold M4k1_nat; dsimp only
+lemma M4k1_nat_lt {k r c : ℕ} (hk : 2 ≤ k) (hr : r < 4 * k + 1) (hc : c < 4 * k + 1) :
+    Mkn k r c < 4 * k + 1 := by
+  unfold Mkn; dsimp only
   have hm1 : 0 < 2 * k - 1 := by omega
   have hm2 : 0 < 2 * k + 1 := by omega
   split_ifs <;> have := Nat.mod_lt (2 * c) hm1 <;> have := Nat.mod_lt (2 * r) hm1 <;>
@@ -552,10 +552,10 @@ private lemma M4k1_nat_lt {k r c : ℕ} (hk : 2 ≤ k) (hr : r < 4 * k + 1) (hc 
     have := Nat.mod_lt (r - 2 * k + c) hm2 <;> have := Nat.mod_lt (r - 2 * k + 2 * k) hm2 <;>
     have := Nat.mod_lt (c - 2 * k + 2 * k + 1 - (r - 2 * k)) hm2 <;> omega
 
-private def M4k1 (k : ℕ) (hk : 2 ≤ k) (r c : Fin (4 * k + 1)) : Fin (4 * k + 1) :=
-  ⟨M4k1_nat k r.val c.val, M4k1_nat_lt hk r.isLt c.isLt⟩
+def M4k1 (k : ℕ) (hk : 2 ≤ k) (r c : Fin (4 * k + 1)) : Fin (4 * k + 1) :=
+  ⟨Mkn k r.val c.val, M4k1_nat_lt hk r.isLt c.isLt⟩
 
-private lemma mod_two_mul_odd_inj {k a b : ℕ} (hk : 2 ≤ k) (ha : a < 2 * k - 1) (hb : b < 2 * k - 1)
+lemma mtm {k a b : ℕ} (hk : 2 ≤ k) (ha : a < 2 * k - 1) (hb : b < 2 * k - 1)
     (h : (2 * a) % (2 * k - 1) = (2 * b) % (2 * k - 1)) : a = b := by
   by_cases ha' : 2 * a < 2 * k - 1 <;> by_cases hb' : 2 * b < 2 * k - 1
   · rw [Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at h; omega
@@ -566,20 +566,20 @@ private lemma mod_two_mul_odd_inj {k a b : ℕ} (hk : 2 ≤ k) (ha : a < 2 * k -
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega : 2 * a - (2 * k - 1) < 2 * k - 1),
       Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega : 2 * b - (2 * k - 1) < 2 * k - 1)] at h; omega
 
-private lemma mod_sub_ge_one {m r1 c1 : ℕ} (hr1 : r1 < m) (hc1 : c1 < m) (hne : r1 ≠ c1) :
+lemma mod_sub_ge_one {m r1 c1 : ℕ} (hr1 : r1 < m) (hc1 : c1 < m) (hne : r1 ≠ c1) :
     1 ≤ (c1 + m - r1) % m := by
   by_cases hlt : c1 < r1
   · rw [Nat.mod_eq_of_lt (by omega : c1 + m - r1 < m)]; omega
   · rw [show c1 + m - r1 = (c1 - r1) + m by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega : c1 - r1 < m)]; omega
 
-private lemma mod_sub_right_inj {m r c₁ c₂ : ℕ} (hr : r < m) (hc₁ : c₁ < m) (hc₂ : c₂ < m)
+lemma mod_sub_right_inj {m r c₁ c₂ : ℕ} (hr : r < m) (hc₁ : c₁ < m) (hc₂ : c₂ < m)
     (h : (c₁ + m - r) % m = (c₂ + m - r) % m) : c₁ = c₂ := by
   have h1 : (c₁ + (m - r)) % m = (c₂ + (m - r)) % m := by
     simpa [Nat.add_sub_assoc (le_of_lt hr)] using h
-  exact nat_add_mod_inj hc₁ hc₂ h1
+  exact nam hc₁ hc₂ h1
 
-private lemma mod_sub_left_inj {m c r₁ r₂ : ℕ} (hc : c < m) (hr₁ : r₁ < m) (hr₂ : r₂ < m)
+lemma mod_sub_left_inj {m c r₁ r₂ : ℕ} (hc : c < m) (hr₁ : r₁ < m) (hr₂ : r₂ < m)
     (h : (c + m - r₁) % m = (c + m - r₂) % m) : r₁ = r₂ := by
   have h1 : ∀ r < m, (c + m - r) % m = if c < r then c + m - r else c - r := by
     intro r hr; split_ifs with hlt
@@ -588,28 +588,28 @@ private lemma mod_sub_left_inj {m c r₁ r₂ : ℕ} (hc : c < m) (hr₁ : r₁ 
   rw [h1 r₁ hr₁, h1 r₂ hr₂] at h
   split_ifs at h <;> omega
 
-private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M4k1 k hk) := by
+lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M4k1 k hk) := by
   have hm1 : 0 < 2 * k - 1 := by omega
   have hm2 : 0 < 2 * k + 1 := by omega
   constructor
   · intro ⟨r, hr⟩
     rw [← Finite.injective_iff_bijective]
     intro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ heq
-    have hv : M4k1_nat k r c₁ = M4k1_nat k r c₂ := congrArg Fin.val heq
+    have hv : Mkn k r c₁ = Mkn k r c₂ := congrArg Fin.val heq
     apply Fin.ext; dsimp only
-    unfold M4k1_nat at hv; dsimp only at hv
+    unfold Mkn at hv; dsimp only at hv
     by_cases hr_m : r < 2 * k
     · by_cases hc1_m : c₁ < 2 * k <;> by_cases hc2_m : c₂ < 2 * k
       · simp only [hr_m, hc1_m, hc2_m, and_self, ↓reduceIte] at hv
         split_ifs at hv
         all_goals
           first
-          | exact mod_two_mul_odd_inj hk (by omega) (by omega) hv
-          | exact nat_add_mod_inj (n := 2 * k - 1) (a := c₁) (b := c₂) (c := r)
+          | exact mtm hk (by omega) (by omega) hv
+          | exact nam (n := 2 * k - 1) (a := c₁) (b := c₂) (c := r)
               (by omega) (by omega) (by simpa [add_comm] using hv)
-          | (have := nat_add_mod_inj (n := 2 * k - 1) (a := c₁) (b := r) (c := r)
+          | (have := nam (n := 2 * k - 1) (a := c₁) (b := r) (c := r)
               (by omega) (by omega) (by rw [show r + r = 2 * r by omega, add_comm c₁ r]; exact hv); omega)
-          | (have := nat_add_mod_inj (n := 2 * k - 1) (a := c₂) (b := r) (c := r)
+          | (have := nam (n := 2 * k - 1) (a := c₂) (b := r) (c := r)
               (by omega) (by omega) (by rw [show r + r = 2 * r by omega, add_comm c₂ r]; exact hv.symm); omega)
           | (have := Nat.mod_lt (2 * c₁) hm1; have := Nat.mod_lt (2 * c₂) hm1;
              have := Nat.mod_lt (2 * r) hm1; have := Nat.mod_lt (r + c₁) hm1;
@@ -625,25 +625,25 @@ private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M
       · simp only [hr_m, hc1_m, hc2_m, and_false, ↓reduceIte] at hv
         have hmod : (c₁ - 2 * k + r) % (2 * k + 1) = (c₂ - 2 * k + r) % (2 * k + 1) := by
           rw [add_comm (c₁ - 2 * k) r, add_comm (c₂ - 2 * k) r]; omega
-        have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+        have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
         omega
     · by_cases hc1_m : c₁ < 2 * k <;> by_cases hc2_m : c₂ < 2 * k
       · simp only [hr_m, hc1_m, hc2_m, false_and, ↓reduceIte] at hv
         have hmod : (c₁ + (r - 2 * k)) % (2 * k + 1) = (c₂ + (r - 2 * k)) % (2 * k + 1) := by
           rw [add_comm c₁, add_comm c₂]; omega
-        exact nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+        exact nam (n := 2 * k + 1) (by omega) (by omega) hmod
       · simp only [hr_m, hc1_m, hc2_m, false_and, ↓reduceIte] at hv
         split_ifs at hv
         · have hmod : (c₁ + (r - 2 * k)) % (2 * k + 1) = (2 * k + (r - 2 * k)) % (2 * k + 1) := by
             rw [add_comm c₁ (r - 2 * k), add_comm (2 * k) (r - 2 * k)]; omega
-          have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+          have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
           omega
         · have := Nat.mod_lt (c₂ - 2 * k + 2 * k + 1 - (r - 2 * k)) hm2; omega
       · simp only [hr_m, hc1_m, hc2_m, false_and, ↓reduceIte] at hv
         split_ifs at hv
         · have hmod : (2 * k + (r - 2 * k)) % (2 * k + 1) = (c₂ + (r - 2 * k)) % (2 * k + 1) := by
             rw [add_comm (2 * k) (r - 2 * k), add_comm c₂ (r - 2 * k)]; omega
-          have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+          have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
           omega
         · have := Nat.mod_lt (c₁ - 2 * k + 2 * k + 1 - (r - 2 * k)) hm2; omega
       · simp only [hr_m, hc1_m, hc2_m, false_and, ↓reduceIte] at hv
@@ -661,20 +661,20 @@ private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M
   · intro ⟨c, hc⟩
     rw [← Finite.injective_iff_bijective]
     intro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ heq
-    have hv : M4k1_nat k r₁ c = M4k1_nat k r₂ c := congrArg Fin.val heq
+    have hv : Mkn k r₁ c = Mkn k r₂ c := congrArg Fin.val heq
     apply Fin.ext; dsimp only
-    unfold M4k1_nat at hv; dsimp only at hv
+    unfold Mkn at hv; dsimp only at hv
     by_cases hc_m : c < 2 * k
     · by_cases hr1_m : r₁ < 2 * k <;> by_cases hr2_m : r₂ < 2 * k
       · simp only [hc_m, hr1_m, hr2_m, and_self, ↓reduceIte] at hv
         split_ifs at hv
         all_goals
           first
-          | exact mod_two_mul_odd_inj hk (by omega) (by omega) hv
-          | exact nat_add_mod_inj (n := 2 * k - 1) (by omega) (by omega) hv
-          | (have := nat_add_mod_inj (n := 2 * k - 1) (a := r₁) (b := c) (c := c)
+          | exact mtm hk (by omega) (by omega) hv
+          | exact nam (n := 2 * k - 1) (by omega) (by omega) hv
+          | (have := nam (n := 2 * k - 1) (a := r₁) (b := c) (c := c)
               (by omega) (by omega) (by rw [show c + c = 2 * c by omega]; exact hv); omega)
-          | (have := nat_add_mod_inj (n := 2 * k - 1) (a := r₂) (b := c) (c := c)
+          | (have := nam (n := 2 * k - 1) (a := r₂) (b := c) (c := c)
               (by omega) (by omega) (by rw [show c + c = 2 * c by omega]; exact hv.symm); omega)
           | (have := Nat.mod_lt (2 * c) hm1; have := Nat.mod_lt (2 * r₁) hm1;
              have := Nat.mod_lt (2 * r₂) hm1; have := Nat.mod_lt (r₁ + c) hm1;
@@ -689,18 +689,18 @@ private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M
         all_goals (have := Nat.mod_lt (2 * c) hm1; have := Nat.mod_lt (2 * r₂) hm1; have := Nat.mod_lt (r₂ + c) hm1; omega)
       · simp only [hc_m, hr1_m, hr2_m, false_and, ↓reduceIte] at hv
         have hmod : (r₁ - 2 * k + c) % (2 * k + 1) = (r₂ - 2 * k + c) % (2 * k + 1) := by omega
-        have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+        have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
         omega
     · by_cases hr1_m : r₁ < 2 * k <;> by_cases hr2_m : r₂ < 2 * k
       · simp only [hc_m, hr1_m, hr2_m, and_false, ↓reduceIte] at hv
         have hmod : (r₁ + (c - 2 * k)) % (2 * k + 1) = (r₂ + (c - 2 * k)) % (2 * k + 1) := by omega
-        exact nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+        exact nam (n := 2 * k + 1) (by omega) (by omega) hmod
       · simp only [hc_m, hr1_m, hr2_m, and_false, ↓reduceIte] at hv
         split_ifs at hv
         · have hmod : (r₁ + (c - 2 * k)) % (2 * k + 1) = (2 * k + (c - 2 * k)) % (2 * k + 1) := by
             have heq' : r₂ - 2 * k + 2 * k = 2 * k + (c - 2 * k) := by omega
             rw [heq'] at hv; omega
-          have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+          have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
           omega
         · have := Nat.mod_lt (c - 2 * k + 2 * k + 1 - (r₂ - 2 * k)) hm2; omega
       · simp only [hc_m, hr1_m, hr2_m, and_false, ↓reduceIte] at hv
@@ -708,7 +708,7 @@ private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M
         · have hmod : (2 * k + (c - 2 * k)) % (2 * k + 1) = (r₂ + (c - 2 * k)) % (2 * k + 1) := by
             have heq' : r₁ - 2 * k + 2 * k = 2 * k + (c - 2 * k) := by omega
             rw [heq'] at hv; omega
-          have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+          have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
           omega
         · have := Nat.mod_lt (c - 2 * k + 2 * k + 1 - (r₁ - 2 * k)) hm2; omega
       · simp only [hc_m, hr1_m, hr2_m, and_false, ↓reduceIte] at hv
@@ -724,14 +724,14 @@ private lemma M4k1_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (4 * k + 1) (M
           have := mod_sub_left_inj (by omega) (by omega) (by omega) hmod
           omega
 
-private def T4k1 (k : ℕ) (hk : 2 ≤ k) (r : Fin (4 * k + 1)) : Fin (4 * k + 1) :=
+def T4k1 (k : ℕ) (hk : 2 ≤ k) (r : Fin (4 * k + 1)) : Fin (4 * k + 1) :=
   ⟨if r.val < 2 * k - 1 then (r.val + 1) % (2 * k - 1) else r.val, by
     have hr := r.isLt
     split_ifs
     · have := Nat.mod_lt (r.val + 1) (by omega : 0 < 2 * k - 1); omega
     · omega⟩
 
-private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
+lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
     ∃ L : Fin (4 * k + 1) → Fin (4 * k + 1) → Fin (4 * k + 1),
       IsLatinSquare (4 * k + 1) L ∧
       ∃ T : Fin (4 * k + 1) → Fin (4 * k + 1), IsDominantTransversal (4 * k + 1) L T := by
@@ -743,7 +743,7 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
       dsimp only [T4k1] at hv
       apply Fin.ext; dsimp only
       split_ifs at hv
-      · exact nat_add_mod_inj (n := 2 * k - 1) (by omega) (by omega) hv
+      · exact nam (n := 2 * k - 1) (by omega) (by omega) hv
       · have := Nat.mod_lt (r₁ + 1) (by omega : 0 < 2 * k - 1); omega
       · have := Nat.mod_lt (r₂ + 1) (by omega : 0 < 2 * k - 1); omega
       · exact hv
@@ -753,12 +753,12 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
       dsimp only [M4k1, T4k1] at hv
       apply Fin.ext; dsimp only
       have hval : ∀ r : ℕ, r < 4 * k + 1 →
-          M4k1_nat k r (if r < 2 * k - 1 then (r + 1) % (2 * k - 1) else r) =
+          Mkn k r (if r < 2 * k - 1 then (r + 1) % (2 * k - 1) else r) =
             if r < 2 * k - 1 then (2 * r + 1) % (2 * k - 1)
             else if r = 2 * k - 1 then 2 * k - 1
             else 2 * k + (r - 2 * k + 2 * k) % (2 * k + 1) := by
         intro r hr
-        unfold M4k1_nat; dsimp only
+        unfold Mkn; dsimp only
         by_cases h1 : r < 2 * k - 1
         · have hmod_lt : (r + 1) % (2 * k - 1) < 2 * k - 1 := Nat.mod_lt _ (by omega)
           have hne_r : r ≠ (r + 1) % (2 * k - 1) := by
@@ -781,8 +781,8 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
           have h1 : ((2 * r₁) % (2 * k - 1) + 1) % (2 * k - 1) = ((2 * r₂) % (2 * k - 1) + 1) % (2 * k - 1) := by
             rw [Nat.mod_add_mod, Nat.mod_add_mod]
             exact hv
-          exact nat_add_mod_inj (Nat.mod_lt _ hm1) (Nat.mod_lt _ hm1) h1
-        exact mod_two_mul_odd_inj hk (by omega) (by omega) hmod
+          exact nam (Nat.mod_lt _ hm1) (Nat.mod_lt _ hm1) h1
+        exact mtm hk (by omega) (by omega) hmod
       · have := Nat.mod_lt (2 * r₁ + 1) hm1; omega
       · have := Nat.mod_lt (2 * r₁ + 1) hm1; omega
       · have := Nat.mod_lt (2 * r₂ + 1) hm1; omega
@@ -791,7 +791,7 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
       · have := Nat.mod_lt (2 * r₂ + 1) hm1; omega
       · omega
       · have hmod : (r₁ - 2 * k + 2 * k) % (2 * k + 1) = (r₂ - 2 * k + 2 * k) % (2 * k + 1) := by omega
-        have := nat_add_mod_inj (n := 2 * k + 1) (by omega) (by omega) hmod
+        have := nam (n := 2 * k + 1) (by omega) (by omega) hmod
         omega
   · intro T' hT'
     let θ : Fin (4 * k + 1) → ZMod 2 := fun x => if x.val < 2 * k then 0 else 1
@@ -800,31 +800,31 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
     have hΔ₂_eq : ∀ r c : Fin (4 * k + 1), Δ₂ r c = if 2 * k ≤ r.val ∧ r = c then 1 else 0 := by
       intro ⟨r, hr⟩ ⟨c, hc⟩
       dsimp only [Δ₂, θ, M4k1]
-      have hsym_lt : M4k1_nat k r c < 2 * k ↔
+      have hsym_lt : Mkn k r c < 2 * k ↔
           (r < 2 * k ∧ c < 2 * k) ∨ (2 * k ≤ r ∧ 2 * k ≤ c ∧ r ≠ c) := by
-        unfold M4k1_nat; dsimp only
+        unfold Mkn; dsimp only
         have hm1 : 0 < 2 * k - 1 := by omega
         have hm2 : 0 < 2 * k + 1 := by omega
         split_ifs
         all_goals (have := Nat.mod_lt (2 * c) hm1; have := Nat.mod_lt (2 * r) hm1; have := Nat.mod_lt (r + c) hm1; have := Nat.mod_lt (c - 2 * k + 2 * k + 1 - (r - 2 * k)) hm2; omega)
       by_cases hr_m : r < 2 * k <;> by_cases hc_m : c < 2 * k
-      · have hs : M4k1_nat k r c < 2 * k := hsym_lt.mpr (Or.inl ⟨hr_m, hc_m⟩)
+      · have hs : Mkn k r c < 2 * k := hsym_lt.mpr (Or.inl ⟨hr_m, hc_m⟩)
         have hnc : ¬ (2 * k ≤ r ∧ (⟨r, hr⟩ : Fin (4 * k + 1)) = ⟨c, hc⟩) := by
           rintro ⟨h1, _⟩; omega
         rw [if_pos hs, if_pos hr_m, if_pos hc_m, if_neg hnc]; decide
-      · have hs : ¬ M4k1_nat k r c < 2 * k := by rw [hsym_lt]; omega
+      · have hs : ¬ Mkn k r c < 2 * k := by rw [hsym_lt]; omega
         have hnc : ¬ (2 * k ≤ r ∧ (⟨r, hr⟩ : Fin (4 * k + 1)) = ⟨c, hc⟩) := by
           rintro ⟨h1, _⟩; omega
         rw [if_neg hs, if_pos hr_m, if_neg hc_m, if_neg hnc]; decide
-      · have hs : ¬ M4k1_nat k r c < 2 * k := by rw [hsym_lt]; omega
+      · have hs : ¬ Mkn k r c < 2 * k := by rw [hsym_lt]; omega
         have hnc : ¬ (2 * k ≤ r ∧ (⟨r, hr⟩ : Fin (4 * k + 1)) = ⟨c, hc⟩) := by
           rintro ⟨_, h⟩; have := congrArg Fin.val h; dsimp only at this; omega
         rw [if_neg hs, if_neg hr_m, if_pos hc_m, if_neg hnc]; decide
       · by_cases hrc : r = c
-        · have hs : ¬ M4k1_nat k r c < 2 * k := by rw [hsym_lt]; omega
+        · have hs : ¬ Mkn k r c < 2 * k := by rw [hsym_lt]; omega
           have hc_yes : 2 * k ≤ r ∧ (⟨r, hr⟩ : Fin (4 * k + 1)) = ⟨c, hc⟩ := ⟨by omega, Fin.ext hrc⟩
           rw [if_neg hs, if_neg hr_m, if_neg hc_m, if_pos hc_yes]; decide
-        · have hs : M4k1_nat k r c < 2 * k := hsym_lt.mpr (Or.inr ⟨by omega, by omega, hrc⟩)
+        · have hs : Mkn k r c < 2 * k := hsym_lt.mpr (Or.inr ⟨by omega, by omega, hrc⟩)
           have hnc : ¬ (2 * k ≤ r ∧ (⟨r, hr⟩ : Fin (4 * k + 1)) = ⟨c, hc⟩) := by
             rintro ⟨_, h⟩; exact hrc (congrArg Fin.val h)
           rw [if_pos hs, if_neg hr_m, if_neg hc_m, if_neg hnc]; decide
@@ -876,10 +876,10 @@ private lemma exists_dom_4k1 {k : ℕ} (hk : 2 ≤ k) :
 
 /-! ## Section 5: Even Orders n ≥ 10 via Families T_{6k}, U_{6k+2}, V_{6k+4} -/
 
-private def mkDeltaSq (n : ℕ) (hn : 0 < n) (d : ℕ → ℕ → ℤ) (r c : Fin n) : Fin n :=
+def mDS (n : ℕ) (hn : 0 < n) (d : ℕ → ℕ → ℤ) (r c : Fin n) : Fin n :=
   mkMod n hn ((r.val : ℤ) + (c.val : ℤ) + d r.val c.val)
 
-private lemma int_add_mod_cases {n : ℕ} (hn : 4 ≤ n) (b : ℕ) (hb : b < n) (d : ℤ)
+lemma iac {n : ℕ} (hn : 4 ≤ n) (b : ℕ) (hb : b < n) (d : ℤ)
     (hd1 : -3 ≤ d) (hd2 : d ≤ 3) :
     ((b : ℤ) + d) % (n : ℤ) =
       if (b : ℤ) + d < 0 then (b : ℤ) + d + (n : ℤ)
@@ -890,13 +890,13 @@ private lemma int_add_mod_cases {n : ℕ} (hn : 4 ≤ n) (b : ℕ) (hb : b < n) 
   · rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]
   · exact Int.emod_eq_of_lt (by omega) (by omega)
 
-private lemma mkDeltaSq_latin {n : ℕ} (hn : 4 ≤ n) (d : ℕ → ℕ → ℤ)
+lemma mkDeltaSq_latin {n : ℕ} (hn : 4 ≤ n) (d : ℕ → ℕ → ℤ)
     (hrow_inj : ∀ a < n, ∀ b₁ < n, ∀ b₂ < n,
       ((b₁ : ℤ) + d a b₁) % (n : ℤ) = ((b₂ : ℤ) + d a b₂) % (n : ℤ) → b₁ = b₂)
     (hcol_inj : ∀ b < n, ∀ a₁ < n, ∀ a₂ < n,
       ((a₁ : ℤ) + d a₁ b) = ((a₂ : ℤ) + d a₂ b) → a₁ = a₂)
     (hcol_rng : ∀ b < n, ∀ a < n, 0 ≤ (a : ℤ) + d a b ∧ (a : ℤ) + d a b < (n : ℤ)) :
-    IsLatinSquare n (mkDeltaSq n (by omega) d) := by
+    IsLatinSquare n (mDS n (by omega) d) := by
   constructor
   · intro ⟨r, hr⟩
     rw [← Finite.injective_iff_bijective]
@@ -936,8 +936,8 @@ private lemma mkDeltaSq_latin {n : ℕ} (hn : 4 ≤ n) (d : ℕ → ℕ → ℤ)
     rw [Int.emod_eq_of_lt hrng1.1 hrng1.2, Int.emod_eq_of_lt hrng2.1 hrng2.2] at hsub
     exact Fin.ext (hcol_inj c hc r₁ hr₁ r₂ hr₂ hsub)
 
--- Reusable row-injectivity lemmas for the standard 3-row block (using int_add_mod_cases!)
-private lemma block3_row0_inj {n b0 : ℕ} (heven : n % 2 = 0) (hb0e : b0 % 2 = 0)
+-- Reusable row-injectivity lemmas for the standard 3-row block (using iac!)
+lemma block3_row0_inj {n b0 : ℕ} (heven : n % 2 = 0) (hb0e : b0 % 2 = 0)
     (hb0lo : 4 ≤ b0) (hb0hi : b0 + 4 ≤ n) :
     ∀ b₁ < n, ∀ b₂ < n,
       let d := fun b : ℕ =>
@@ -946,36 +946,36 @@ private lemma block3_row0_inj {n b0 : ℕ} (heven : n % 2 = 0) (hb0e : b0 % 2 = 
       ((b₁ : ℤ) + d b₁) % (n : ℤ) = ((b₂ : ℤ) + d b₂) % (n : ℤ) → b₁ = b₂ := by
   intro b₁ hb₁ b₂ hb₂ d heq
   have hd : ∀ b, -3 ≤ d b ∧ d b ≤ 3 := fun b => by dsimp only [d]; split_ifs <;> omega
-  rw [int_add_mod_cases (by omega) b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
-      int_add_mod_cases (by omega) b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
+  rw [iac (by omega) b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
+      iac (by omega) b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
   dsimp only [d] at heq
   split_ifs at heq <;> omega
 
-private lemma block3_row1_inj {n b0 : ℕ} (hn : 4 ≤ n) (hb0hi : b0 + 2 ≤ n) :
+lemma block3_row1_inj {n b0 : ℕ} (hn : 4 ≤ n) (hb0hi : b0 + 2 ≤ n) :
     ∀ b₁ < n, ∀ b₂ < n,
       let d := fun b : ℕ =>
         if b = b0 then (1 : ℤ) else if b = b0 + 1 then -1 else 0
       ((b₁ : ℤ) + d b₁) % (n : ℤ) = ((b₂ : ℤ) + d b₂) % (n : ℤ) → b₁ = b₂ := by
   intro b₁ hb₁ b₂ hb₂ d heq
   have hd : ∀ b, -3 ≤ d b ∧ d b ≤ 3 := fun b => by dsimp only [d]; split_ifs <;> omega
-  rw [int_add_mod_cases hn b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
-      int_add_mod_cases hn b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
+  rw [iac hn b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
+      iac hn b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
   dsimp only [d] at heq
   split_ifs at heq <;> omega
 
-private lemma block3_row2_inj {n : ℕ} (heven : n % 2 = 0) (hn : 4 ≤ n) :
+lemma block3_row2_inj {n : ℕ} (heven : n % 2 = 0) (hn : 4 ≤ n) :
     ∀ b₁ < n, ∀ b₂ < n,
       let d := fun b : ℕ => if b % 2 = 0 then (-2 : ℤ) else 0
       ((b₁ : ℤ) + d b₁) % (n : ℤ) = ((b₂ : ℤ) + d b₂) % (n : ℤ) → b₁ = b₂ := by
   intro b₁ hb₁ b₂ hb₂ d heq
   have hd : ∀ b, -3 ≤ d b ∧ d b ≤ 3 := fun b => by dsimp only [d]; split_ifs <;> omega
-  rw [int_add_mod_cases hn b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
-      int_add_mod_cases hn b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
+  rw [iac hn b₁ hb₁ (d b₁) (hd b₁).1 (hd b₁).2,
+      iac hn b₂ hb₂ (d b₂) (hd b₂).1 (hd b₂).2] at heq
   dsimp only [d] at heq
   split_ifs at heq <;> omega
 
 -- Reusable linear-time row-injectivity helper via an explicit left-inverse on [0, n)
-private lemma row_inj_of_inv {n : ℕ} (d : ℕ → ℤ) (inv : ℤ → ℕ)
+lemma rij {n : ℕ} (d : ℕ → ℤ) (inv : ℤ → ℕ)
     (hinv : ∀ b < n, inv (((b : ℤ) + d b) % (n : ℤ)) = b) :
     ∀ b₁ < n, ∀ b₂ < n, ((b₁ : ℤ) + d b₁) % (n : ℤ) = ((b₂ : ℤ) + d b₂) % (n : ℤ) → b₁ = b₂ := by
   intro b₁ hb₁ b₂ hb₂ heq
@@ -983,84 +983,84 @@ private lemma row_inj_of_inv {n : ℕ} (d : ℕ → ℤ) (inv : ℤ → ℕ)
   rwa [hinv b₁ hb₁, hinv b₂ hb₂] at this
 
 
-private lemma ite_lt_of {P : Prop} [Decidable P] {t e m : ℕ}
+lemma ite_lt_of {P : Prop} [Decidable P] {t e m : ℕ}
     (he : ¬ P → e < m) (ht : P → t < m) : (if P then t else e) < m := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_eq_of {α β : Type} {P : Prop} [Decidable P] {t e : α} (f : α → β) {y : β}
+lemma ieo {α β : Type} {P : Prop} [Decidable P] {t e : α} (f : α → β) {y : β}
     (he : ¬ P → f e = y) (ht : P → f t = y) : f (if P then t else e) = y := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_eq_pos {α : Type} {P : Prop} [Decidable P] {t e y : α}
+lemma iep {α : Type} {P : Prop} [Decidable P] {t e y : α}
     (h : P) (ht : t = y) : (if P then t else e) = y := by simp [h, ht]
 
-private lemma ite_eq_neg {α : Type} {P : Prop} [Decidable P] {t e y : α}
+lemma ien {α : Type} {P : Prop} [Decidable P] {t e y : α}
     (h : ¬ P) (he : e = y) : (if P then t else e) = y := by simp [h, he]
 
-private lemma ite_eq_rhs_of {α : Type} {P : Prop} [Decidable P] {x t e : α}
+lemma ier {α : Type} {P : Prop} [Decidable P] {x t e : α}
     (he : ¬ P → x = e) (ht : P → x = t) : x = (if P then t else e) := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_le_of {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_le_of {P : Prop} [Decidable P] {t e a : ℤ}
     (he : ¬ P → a ≤ e) (ht : P → a ≤ t) : a ≤ (if P then t else e) := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_ge_of {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_ge_of {P : Prop} [Decidable P] {t e a : ℤ}
     (he : ¬ P → e ≤ a) (ht : P → t ≤ a) : (if P then t else e) ≤ a := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_le_pos {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_le_pos {P : Prop} [Decidable P] {t e a : ℤ}
     (h : P) (ht : t ≤ a) : (if P then t else e) ≤ a := by simp [h, ht]
 
-private lemma ite_le_neg {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_le_neg {P : Prop} [Decidable P] {t e a : ℤ}
     (h : ¬ P) (he : e ≤ a) : (if P then t else e) ≤ a := by simp [h, he]
 
-private lemma ite_ge_pos {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_ge_pos {P : Prop} [Decidable P] {t e a : ℤ}
     (h : P) (ht : a ≤ t) : a ≤ (if P then t else e) := by simp [h, ht]
 
-private lemma ite_ge_neg {P : Prop} [Decidable P] {t e a : ℤ}
+lemma ite_ge_neg {P : Prop} [Decidable P] {t e a : ℤ}
     (h : ¬ P) (he : a ≤ e) : a ≤ (if P then t else e) := by simp [h, he]
 
-private lemma ite_add_eq_pos {P : Prop} [Decidable P] {a t e y : ℤ}
+lemma ite_add_eq_pos {P : Prop} [Decidable P] {a t e y : ℤ}
     (h : P) (ht : a + t = y) : a + (if P then t else e) = y := by simp [h, ht]
 
-private lemma ite_add_eq_neg {P : Prop} [Decidable P] {a t e y : ℤ}
+lemma ite_add_eq_neg {P : Prop} [Decidable P] {a t e y : ℤ}
     (h : ¬ P) (he : a + e = y) : a + (if P then t else e) = y := by simp [h, he]
 
-private lemma ite_cast_eq_rhs_of {P : Prop} [Decidable P] {x : ℤ} {t e : ℕ}
+lemma icr {P : Prop} [Decidable P] {x : ℤ} {t e : ℕ}
     (he : ¬ P → x = (e : ℤ)) (ht : P → x = (t : ℤ)) : x = ((if P then t else e : ℕ) : ℤ) := by
   by_cases h : P <;> simp [h, ht, he]
 
-private lemma ite_mod_nat_pos {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} (d : ℕ → ℤ) {y : ℤ}
+lemma mnp {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} (d : ℕ → ℤ) {y : ℤ}
     (h : P) (ht : ((a : ℤ) + (t : ℤ) + d t) % n = y) :
     ((a : ℤ) + ((if P then t else e : ℕ) : ℤ) + d (if P then t else e)) % n = y := by
   simp [h, ht]
 
-private lemma ite_mod_nat_neg {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} (d : ℕ → ℤ) {y : ℤ}
+lemma mnn {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} (d : ℕ → ℤ) {y : ℤ}
     (h : ¬ P) (he : ((a : ℤ) + (e : ℤ) + d e) % n = y) :
     ((a : ℤ) + ((if P then t else e : ℕ) : ℤ) + d (if P then t else e)) % n = y := by
   simp [h, he]
 
-private lemma ite_mod_int_pos {P : Prop} [Decidable P] {n x t e y : ℤ}
+lemma mIp {P : Prop} [Decidable P] {n x t e y : ℤ}
     (h : P) (ht : (x + t) % n = y) : (x + (if P then t else e)) % n = y := by
   simp [h, ht]
 
-private lemma ite_mod_int_neg {P : Prop} [Decidable P] {n x t e y : ℤ}
+lemma mIn {P : Prop} [Decidable P] {n x t e y : ℤ}
     (h : ¬ P) (he : (x + e) % n = y) : (x + (if P then t else e)) % n = y := by
   simp [h, he]
 
 
-private lemma ite_mod_nat0_pos {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} {y : ℤ}
+lemma m0p {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} {y : ℤ}
     (h : P) (ht : ((a : ℤ) + (t : ℤ)) % n = y) :
     ((a : ℤ) + ((if P then t else e : ℕ) : ℤ)) % n = y := by
   simp [h, ht]
 
-private lemma ite_mod_nat0_neg {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} {y : ℤ}
+lemma m0n {P : Prop} [Decidable P] {n : ℤ} {a t e : ℕ} {y : ℤ}
     (h : ¬ P) (he : ((a : ℤ) + (e : ℤ)) % n = y) :
     ((a : ℤ) + ((if P then t else e : ℕ) : ℤ)) % n = y := by
   simp [h, he]
 
-private lemma ite_imp_of {α : Type} {P : Prop} [Decidable P] {t e y : α} {Q : Prop}
+lemma ite_imp_of {α : Type} {P : Prop} [Decidable P] {t e y : α} {Q : Prop}
     (he : ¬ P → e = y → Q) (ht : P → t = y → Q) : (if P then t else e) = y → Q := by
   by_cases h : P
   · simp [h]; exact ht h
@@ -1068,7 +1068,7 @@ private lemma ite_imp_of {α : Type} {P : Prop} [Decidable P] {t e y : α} {Q : 
 
 /-! ### Family 1: n = 6k (k ≥ 2) — T_{6k} -/
 
-private def dT (k a b : ℕ) : ℤ :=
+def dT (k a b : ℕ) : ℤ :=
   let n := 6 * k
   if (a = 0 ∧ b = 2) ∨ (a = 1 ∧ b = 0) then 2
   else if (a = 0 ∧ b = 1) ∨ (a = 2 ∧ b = 1) then 1
@@ -1083,10 +1083,10 @@ private def dT (k a b : ℕ) : ℤ :=
   else if 4 ≤ a ∧ a ≤ 3 * k - 3 ∧ a % 3 = 2 ∧ b = n - 2 * a + 5 then -1
   else 0
 
-private def LT (k : ℕ) (hk : 2 ≤ k) : Fin (6 * k) → Fin (6 * k) → Fin (6 * k) :=
-  mkDeltaSq (6 * k) (by omega) (dT k)
+def LT (k : ℕ) (hk : 2 ≤ k) : Fin (6 * k) → Fin (6 * k) → Fin (6 * k) :=
+  mDS (6 * k) (by omega) (dT k)
 
-private def colT_nat (k a : ℕ) : ℕ :=
+def cTn (k a : ℕ) : ℕ :=
   let n := 6 * k
   if a = 0 then 4
   else if a ≤ 3 then a - 1
@@ -1099,7 +1099,7 @@ private def colT_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then 2 * n - 2 * a + 6
   else 2 * n - 2 * a + 9
 
-private def invColT (k c : ℕ) : ℕ :=
+def iCT (k c : ℕ) : ℕ :=
   let n := 6 * k
   if c = 4 then 0
   else if c ≤ 2 then c + 1
@@ -1112,7 +1112,7 @@ private def invColT (k c : ℕ) : ℕ :=
   else if c % 6 = 4 then (2 * n + 6 - c) / 2
   else (2 * n + 9 - c) / 2
 
-private def symT_nat (k a : ℕ) : ℕ :=
+def sTn (k a : ℕ) : ℕ :=
   let n := 6 * k
   if a = 0 then 7
   else if a ≤ 3 then a + 2
@@ -1131,7 +1131,7 @@ private def symT_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then n - a + 6
   else n - a + 9
 
-private def invSymT (k s : ℕ) : ℕ :=
+def iST (k s : ℕ) : ℕ :=
   let n := 6 * k
   if s = 0 then 5
   else if s = 1 then 6
@@ -1152,64 +1152,64 @@ private def invSymT (k s : ℕ) : ℕ :=
   else if s % 3 = 0 then n + 5 - s
   else n + 7 - s
 
-private def colT (k : ℕ) (hk : 2 ≤ k) (a : Fin (6 * k)) : Fin (6 * k) :=
-  ⟨colT_nat k a.val, by
-    have ha := a.isLt; unfold colT_nat; dsimp only
+def colT (k : ℕ) (hk : 2 ≤ k) (a : Fin (6 * k)) : Fin (6 * k) :=
+  ⟨cTn k a.val, by
+    have ha := a.isLt; unfold cTn; dsimp only
     (repeat (refine ite_lt_of (fun _ => ?_) (fun _ => ?_))); all_goals omega⟩
 
-private lemma dT_bounds (k a b : ℕ) : -3 ≤ dT k a b ∧ dT k a b ≤ 3 := by
+lemma dTb (k a b : ℕ) : -3 ≤ dT k a b ∧ dT k a b ≤ 3 := by
   unfold dT; dsimp only; repeat (first | omega | split)
 
-private lemma dT_hi {k a b : ℕ} (hk : 2 ≤ k) (ha : 3 * k - 3 < a) : dT k a b = 0 := by
+lemma dT_hi {k a b : ℕ} (hk : 2 ≤ k) (ha : 3 * k - 3 < a) : dT k a b = 0 := by
   unfold dT; dsimp only
-  (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega)))
+  (repeat (first | (apply iep; omega) | (apply ien; omega)))
   rfl
 
-private lemma LT_row_inj {k : ℕ} (hk : 2 ≤ k) :
+lemma LT_row_inj {k : ℕ} (hk : 2 ≤ k) :
     ∀ a < 6 * k, ∀ b₁ < 6 * k, ∀ b₂ < 6 * k,
       ((b₁ : ℤ) + dT k a b₁) % ((6 * k : ℕ) : ℤ) = ((b₂ : ℤ) + dT k a b₂) % ((6 * k : ℕ) : ℤ) → b₁ = b₂ := by
   intro a ha b₁ hb₁ b₂ hb₂ heq
   have hstep0 : ∀ b, dT k 0 b = if b = 2 then 2 else if b = 1 then 1 else if 1 < b ∧ b % 3 = 1 then 3 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep1 : ∀ b, dT k 1 b = if b = 0 then 2 else if b = 1 ∨ b = 2 then -1 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep2 : ∀ b, dT k 2 b = if b = 1 then 1 else if b = 2 then -1 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep3 : ∀ b, dT k 3 b = if b = 1 then -1 else if b = 0 then -2 else if 1 < b ∧ b % 3 = 1 then -3 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   by_cases ha0 : a = 0
   · subst ha0
     let inv0 : ℤ → ℕ := fun y =>
       if y = 2 then 1 else if y = 4 then 2 else if y = 1 then 6 * k - 2
       else if 7 ≤ y ∧ y % 3 = 1 then (y - 3).toNat else y.toNat
-    refine row_inj_of_inv (n := 6 * k) (dT k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+    refine rij (n := 6 * k) (dT k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
     have hmod : ((b : ℤ) + dT k 0 b) % ((6 * k : ℕ) : ℤ) =
         if b = 2 then 4 else if b = 1 then 2
         else if b = 6 * k - 2 then 1
         else if 1 < b ∧ b % 3 = 1 then (b : ℤ) + 3 else (b : ℤ) := by
-      rw [int_add_mod_cases (by omega) b hb (dT k 0 b) (dT_bounds k 0 b).1 (dT_bounds k 0 b).2, hstep0 b]
+      rw [iac (by omega) b hb (dT k 0 b) (dTb k 0 b).1 (dTb k 0 b).2, hstep0 b]
       split_ifs <;> omega
     rw [hmod]
-    repeat (refine ite_eq_of inv0 (fun _ => ?_) (fun _ => ?_))
-    all_goals (dsimp only [inv0]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+    repeat (refine ieo inv0 (fun _ => ?_) (fun _ => ?_))
+    all_goals (dsimp only [inv0]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
   · by_cases ha1 : a = 1
     · subst ha1
-      rw [int_add_mod_cases (by omega) b₁ hb₁ _ (dT_bounds k 1 b₁).1 (dT_bounds k 1 b₁).2,
-          int_add_mod_cases (by omega) b₂ hb₂ _ (dT_bounds k 1 b₂).1 (dT_bounds k 1 b₂).2,
+      rw [iac (by omega) b₁ hb₁ _ (dTb k 1 b₁).1 (dTb k 1 b₁).2,
+          iac (by omega) b₂ hb₂ _ (dTb k 1 b₂).1 (dTb k 1 b₂).2,
           hstep1 b₁, hstep1 b₂] at heq
       split_ifs at heq <;> omega
     · by_cases ha2 : a = 2
       · subst ha2
-        rw [int_add_mod_cases (by omega) b₁ hb₁ _ (dT_bounds k 2 b₁).1 (dT_bounds k 2 b₁).2,
-            int_add_mod_cases (by omega) b₂ hb₂ _ (dT_bounds k 2 b₂).1 (dT_bounds k 2 b₂).2,
+        rw [iac (by omega) b₁ hb₁ _ (dTb k 2 b₁).1 (dTb k 2 b₁).2,
+            iac (by omega) b₂ hb₂ _ (dTb k 2 b₂).1 (dTb k 2 b₂).2,
             hstep2 b₁, hstep2 b₂] at heq
         split_ifs at heq <;> omega
       · by_cases ha3 : a = 3
@@ -1217,43 +1217,43 @@ private lemma LT_row_inj {k : ℕ} (hk : 2 ≤ k) :
           let inv3 : ℤ → ℕ := fun y =>
             if y = 6 * k - 2 then 0 else if y = 0 then 1
             else if 1 ≤ y ∧ y ≤ 6 * k - 5 ∧ y % 3 = 1 then (y + 3).toNat else y.toNat
-          refine row_inj_of_inv (n := 6 * k) (dT k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+          refine rij (n := 6 * k) (dT k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
           have hmod : ((b : ℤ) + dT k 3 b) % ((6 * k : ℕ) : ℤ) =
               if b = 1 then 0 else if b = 0 then ((6 * k : ℕ) : ℤ) - 2
               else if 1 < b ∧ b % 3 = 1 then (b : ℤ) - 3 else (b : ℤ) := by
-            rw [int_add_mod_cases (by omega) b hb (dT k 3 b) (dT_bounds k 3 b).1 (dT_bounds k 3 b).2, hstep3 b]
+            rw [iac (by omega) b hb (dT k 3 b) (dTb k 3 b).1 (dTb k 3 b).2, hstep3 b]
             split_ifs <;> omega
           rw [hmod]
-          repeat (refine ite_eq_of inv3 (fun _ => ?_) (fun _ => ?_))
-          all_goals (dsimp only [inv3]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+          repeat (refine ieo inv3 (fun _ => ?_) (fun _ => ?_))
+          all_goals (dsimp only [inv3]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
         · by_cases hamid : 4 ≤ a ∧ a ≤ 3 * k - 3
           · by_cases hmod0 : a % 3 = 0
             · have hstep : ∀ b, dT k a b = if b % 2 = 0 then -2 else 0 := fun b => by
-                repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
               rw [hstep b₁, hstep b₂] at heq
               exact block3_row2_inj (n := 6 * k) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
             · by_cases hmod1 : a % 3 = 1
               · have hstep : ∀ b, dT k a b =
                     if b % 2 = 0 ∧ b ≠ 6 * k - 2 * a + 2 then 2
                     else if b = 6 * k - 2 * a + 2 ∨ b = 6 * k - 2 * a + 3 then 1 else 0 := fun b => by
-                  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                  all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                  all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
                 rw [hstep b₁, hstep b₂] at heq
                 exact block3_row0_inj (n := 6 * k) (b0 := 6 * k - 2 * a + 2)
                   (by omega) (by omega) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
               · have hstep : ∀ b, dT k a b =
                     if b = 6 * k - 2 * a + 4 then 1
                     else if b = 6 * k - 2 * a + 5 then -1 else 0 := fun b => by
-                  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                  all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                  all_goals (unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
                 rw [hstep b₁, hstep b₂] at heq
                 exact block3_row1_inj (n := 6 * k) (b0 := 6 * k - 2 * a + 4)
                   (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
           · rw [dT_hi hk (by omega), dT_hi hk (by omega), add_zero, add_zero,
               Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega)] at heq; omega
 
-private lemma LT_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (ha2 : a ≤ 3 * k - 3)
+lemma LT_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (ha2 : a ≤ 3 * k - 3)
     (har : a = r0 ∨ a = r0 + 1 ∨ a = r0 + 2) :
     (a : ℤ) + dT k a b =
       if a = r0 then
@@ -1266,11 +1266,11 @@ private lemma LT_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (h
         else (r0 : ℤ) + 1
       else
         if b % 2 = 0 then (r0 : ℤ) else (r0 : ℤ) + 2 := by
-  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-  all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+  all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
   all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
 
-private lemma LT_col_inj {k : ℕ} (hk : 2 ≤ k) :
+lemma LT_col_inj {k : ℕ} (hk : 2 ≤ k) :
     ∀ b < 6 * k, ∀ a₁ < 6 * k, ∀ a₂ < 6 * k,
       ((a₁ : ℤ) + dT k a₁ b) = ((a₂ : ℤ) + dT k a₂ b) → a₁ = a₂ := by
   intro b hb a₁ ha₁ a₂ ha₂ heq
@@ -1304,8 +1304,8 @@ private lemma LT_col_inj {k : ℕ} (hk : 2 ≤ k) :
         else if a = 2 then (if b = 1 then 3 else if b = 2 then 1 else 2)
         else (if b = 1 then 2 else if b = 0 then 1 else if 1 < b ∧ b % 3 = 1 then 0 else 3) := by
       intro a ha
-      repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-      all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+      repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+      all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
       all_goals (unfold dT; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
     rw [hhead a₁ hle1, hhead a₂ hle2] at heq
     interval_cases a₁ <;> interval_cases a₂
@@ -1323,114 +1323,114 @@ private lemma LT_col_inj {k : ℕ} (hk : 2 ≤ k) :
     · have hgt2 : 3 * k - 3 < a₂ := by omega
       rw [h1.2.2 (by omega), h2.2.2 hgt2] at heq; omega
 
-private lemma LT_col_rng {k : ℕ} (hk : 2 ≤ k) :
+lemma LT_col_rng {k : ℕ} (hk : 2 ≤ k) :
     ∀ b < 6 * k, ∀ a < 6 * k, 0 ≤ (a : ℤ) + dT k a b ∧ (a : ℤ) + dT k a b < ((6 * k : ℕ) : ℤ) := by
   intro b hb a ha; unfold dT; dsimp only; repeat (first | omega | split)
 
-private lemma LT_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (6 * k) (LT k hk) :=
+lemma LT_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (6 * k) (LT k hk) :=
   mkDeltaSq_latin (by omega) (dT k) (LT_row_inj hk) (LT_col_inj hk) (LT_col_rng hk)
 
-private lemma colT_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k, invColT k (colT_nat k a) = a := by
+lemma colT_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k, iCT k (cTn k a) = a := by
   intro a ha
-  unfold colT_nat; dsimp only
-  repeat (refine ite_eq_of (invColT k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (unfold invColT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+  unfold cTn; dsimp only
+  repeat (refine ieo (iCT k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (unfold iCT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma symT_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k, invSymT k (symT_nat k a) = a := by
+lemma symT_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k, iST k (sTn k a) = a := by
   intro a ha
   by_cases ha1 : a = 3 * k + 5
   · subst ha1
-    unfold symT_nat; dsimp only
-    repeat (refine ite_eq_of (invSymT k) (fun _ => ?_) (fun _ => ?_))
-    all_goals (first | omega | (unfold invSymT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega))
+    unfold sTn; dsimp only
+    repeat (refine ieo (iST k) (fun _ => ?_) (fun _ => ?_))
+    all_goals (first | omega | (unfold iST; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega))
   · by_cases ha2 : a = 6 * k - 3
     · subst ha2
-      unfold symT_nat; dsimp only
-      repeat (refine ite_eq_of (invSymT k) (fun _ => ?_) (fun _ => ?_))
-      all_goals (first | omega | (unfold invSymT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega))
-    · unfold symT_nat; dsimp only
-      repeat (refine ite_eq_of (invSymT k) (fun _ => ?_) (fun _ => ?_))
-      all_goals (unfold invSymT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+      unfold sTn; dsimp only
+      repeat (refine ieo (iST k) (fun _ => ?_) (fun _ => ?_))
+      all_goals (first | omega | (unfold iST; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega))
+    · unfold sTn; dsimp only
+      repeat (refine ieo (iST k) (fun _ => ?_) (fun _ => ?_))
+      all_goals (unfold iST; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma symT_eq_lo1a {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha : a ≤ 3) :
-    (((a : ℤ) + (colT_nat k a : ℤ) + dT k a (colT_nat k a)) % ((6 * k : ℕ) : ℤ)) = (symT_nat k a : ℤ) := by
+lemma symT_eq_lo1a {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha : a ≤ 3) :
+    (((a : ℤ) + (cTn k a : ℤ) + dT k a (cTn k a)) % ((6 * k : ℕ) : ℤ)) = (sTn k a : ℤ) := by
   interval_cases a
-  · have hc : colT_nat k 0 = 4 := rfl
-    have hs : symT_nat k 0 = 7 := rfl
-    have hd : dT k 0 4 = 3 := by unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+  · have hc : cTn k 0 = 4 := rfl
+    have hs : sTn k 0 = 7 := rfl
+    have hd : dT k 0 4 = 3 := by unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
     rw [hc, hs, hd, Int.emod_eq_of_lt (by omega) (by omega)]; omega
-  · have hc : colT_nat k 1 = 0 := rfl
-    have hs : symT_nat k 1 = 3 := rfl
+  · have hc : cTn k 1 = 0 := rfl
+    have hs : sTn k 1 = 3 := rfl
     have hd : dT k 1 0 = 2 := rfl
     rw [hc, hs, hd, Int.emod_eq_of_lt (by omega) (by omega)]; omega
-  · have hc : colT_nat k 2 = 1 := rfl
-    have hs : symT_nat k 2 = 4 := rfl
-    have hd : dT k 2 1 = 1 := by unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+  · have hc : cTn k 2 = 1 := rfl
+    have hs : sTn k 2 = 4 := rfl
+    have hd : dT k 2 1 = 1 := by unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
     rw [hc, hs, hd, Int.emod_eq_of_lt (by omega) (by omega)]; omega
-  · have hc : colT_nat k 3 = 2 := rfl
-    have hs : symT_nat k 3 = 5 := rfl
-    have hd : dT k 3 2 = 0 := by unfold dT; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+  · have hc : cTn k 3 = 2 := rfl
+    have hs : sTn k 3 = 5 := rfl
+    have hd : dT k 3 2 = 0 := by unfold dT; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
     rw [hc, hs, hd, Int.emod_eq_of_lt (by omega) (by omega)]; omega
 
-private lemma symT_eq_lo1b {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 4 ≤ a) (ha2 : a ≤ 6) :
-    (((a : ℤ) + (colT_nat k a : ℤ) + dT k a (colT_nat k a)) % ((6 * k : ℕ) : ℤ)) = (symT_nat k a : ℤ) := by
-  unfold symT_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symT_eq_lo1b {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 4 ≤ a) (ha2 : a ≤ 6) :
+    (((a : ℤ) + (cTn k a : ℤ) + dT k a (cTn k a)) % ((6 * k : ℕ) : ℤ)) = (sTn k a : ℤ) := by
+  unfold sTn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colT_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dT k a); omega) | (apply ite_mod_nat_neg (dT k a); omega)));
+    | (unfold cTn; dsimp only;
+       (repeat (first | (apply mnp (dT k a); omega) | (apply mnn (dT k a); omega)));
        unfold dT; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega)
 
-private lemma symT_eq_lo2 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 6 < a) (ha2 : a ≤ 3 * k - 3) :
-    (((a : ℤ) + (colT_nat k a : ℤ) + dT k a (colT_nat k a)) % ((6 * k : ℕ) : ℤ)) = (symT_nat k a : ℤ) := by
-  unfold symT_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symT_eq_lo2 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 6 < a) (ha2 : a ≤ 3 * k - 3) :
+    (((a : ℤ) + (cTn k a : ℤ) + dT k a (cTn k a)) % ((6 * k : ℕ) : ℤ)) = (sTn k a : ℤ) := by
+  unfold sTn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colT_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dT k a); omega) | (apply ite_mod_nat_neg (dT k a); omega)));
+    | (unfold cTn; dsimp only;
+       (repeat (first | (apply mnp (dT k a); omega) | (apply mnn (dT k a); omega)));
        unfold dT; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
 
-private lemma symT_eq_hi {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 3 * k - 3 < a) (ha2 : a < 6 * k) :
-    (((a : ℤ) + (colT_nat k a : ℤ) + dT k a (colT_nat k a)) % ((6 * k : ℕ) : ℤ)) = (symT_nat k a : ℤ) := by
+lemma symT_eq_hi {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 3 * k - 3 < a) (ha2 : a < 6 * k) :
+    (((a : ℤ) + (cTn k a : ℤ) + dT k a (cTn k a)) % ((6 * k : ℕ) : ℤ)) = (sTn k a : ℤ) := by
   rw [dT_hi (by omega) ha1, add_zero]
-  unfold symT_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  unfold sTn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colT_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat0_pos; omega) | (apply ite_mod_nat0_neg; omega)));
+    | (unfold cTn; dsimp only;
+       (repeat (first | (apply m0p; omega) | (apply m0n; omega)));
        first
        | (rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
        | (rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega))
 
-private lemma colT_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k) (LT k hk) (colT k hk) := by
+lemma colT_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k) (LT k hk) (colT k hk) := by
   by_cases hk2 : k = 2
   · subst hk2
-    exact isTransversal_of_check (by decide : checkTrans (6 * 2) (LT 2 (Nat.le_refl 2)) (colT 2 (Nat.le_refl 2)) = true)
+    exact itc (by decide : checkTrans (6 * 2) (LT 2 (Nat.le_refl 2)) (colT 2 (Nat.le_refl 2)) = true)
   · have hk3 : 3 ≤ k := by omega
     constructor
     · rw [← Finite.injective_iff_bijective]
       intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
       have hv := congrArg Fin.val heq
       dsimp only [colT] at hv
-      have := congrArg (invColT k) hv
+      have := congrArg (iCT k) hv
       rw [colT_linv hk3 a₁ ha₁, colT_linv hk3 a₂ ha₂] at this
       exact Fin.ext this
     · rw [← Finite.injective_iff_bijective]
-      have hsym_eq : ∀ a : Fin (6 * k), (LT k hk a (colT k hk a)).val = symT_nat k a.val := by
+      have hsym_eq : ∀ a : Fin (6 * k), (LT k hk a (colT k hk a)).val = sTn k a.val := by
         intro ⟨a, ha⟩
-        dsimp only [LT, mkDeltaSq, mkMod, colT]
-        have heq_z : (((a : ℤ) + (colT_nat k a : ℤ) + dT k a (colT_nat k a)) % ((6 * k : ℕ) : ℤ)) =
-            (symT_nat k a : ℤ) := by
+        dsimp only [LT, mDS, mkMod, colT]
+        have heq_z : (((a : ℤ) + (cTn k a : ℤ) + dT k a (cTn k a)) % ((6 * k : ℕ) : ℤ)) =
+            (sTn k a : ℤ) := by
           by_cases h1a : a ≤ 3
           · exact symT_eq_lo1a hk3 a h1a
           · by_cases h1b : a ≤ 6
@@ -1442,10 +1442,10 @@ private lemma colT_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k) (LT k 
       intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
       have hv := congrArg Fin.val heq
       rw [hsym_eq ⟨a₁, ha₁⟩, hsym_eq ⟨a₂, ha₂⟩] at hv
-      have := congrArg (invSymT k) hv
+      have := congrArg (iST k) hv
       rw [symT_linv hk3 a₁ ha₁, symT_linv hk3 a₂ ha₂] at this
       exact Fin.ext this
-private lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
+lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
     ∃ L : Fin (6 * k) → Fin (6 * k) → Fin (6 * k),
       IsLatinSquare (6 * k) L ∧
       ∃ T : Fin (6 * k) → Fin (6 * k), IsDominantTransversal (6 * k) L T := by
@@ -1467,8 +1467,8 @@ private lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
     else if 4 ≤ r.val ∧ r.val ≤ 3 * k - 3 ∧ r.val % 3 = 1 then 2
     else if 4 ≤ r.val ∧ r.val ≤ 3 * k - 3 ∧ r.val % 3 = 2 then 1
     else 0
-  have hdelta : ∀ r c : Fin (6 * k), deltaInt (6 * k) r c (LT k hk r c) = dT k r.val c.val := fun r c =>
-    deltaInt_mkMod (6 * k) (by omega) r c (dT k r.val c.val) (dT_bounds k r.val c.val).1 (dT_bounds k r.val c.val).2
+  have hdelta : ∀ r c : Fin (6 * k), dI (6 * k) r c (LT k hk r c) = dT k r.val c.val := fun r c =>
+    deltaInt_mkMod (6 * k) (by omega) r c (dT k r.val c.val) (dTb k r.val c.val).1 (dTb k r.val c.val).2
   have hsum_range_3 : ∀ m : ℕ, ∀ f : ℕ → ℤ,
       (∀ i < m, f (3 * i + 4) + f (3 * i + 5) + f (3 * i + 6) = f 4 + f 5 + f 6) →
       ∑ j ∈ Finset.range (3 * m), f (j + 4) = (m : ℤ) * (f 4 + f 5 + f 6) := by
@@ -1518,18 +1518,18 @@ private lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
     change ∑ r : Fin (6 * k), gm r.val = _
     by_cases hk2 : k = 2
     · subst hk2; decide
-    · have hg4 : gm 4 = 2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg5 : gm 5 = 1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg4 : gm 4 = 2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg5 : gm 5 = 1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 3 := rfl
       have hg1 : gm 1 = 2 := rfl
       have hg2 : gm 2 = 1 := rfl
-      have hg3 : gm 3 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+      have hg3 : gm 3 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg4, hg5, hg6]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6]; omega
   have hsum_min : -((3 * k : ℕ) : ℤ) < ∑ r : Fin (6 * k), minR r := by
     let gm : ℕ → ℤ := fun a =>
@@ -1539,18 +1539,18 @@ private lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
     change -((3 * k : ℕ) : ℤ) < ∑ r : Fin (6 * k), gm r.val
     by_cases hk2 : k = 2
     · subst hk2; decide
-    · have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg5 : gm 5 = -1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = -2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg5 : gm 5 = -1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = -2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 0 := rfl
       have hg1 : gm 1 = -1 := rfl
       have hg2 : gm 2 = -1 := rfl
       have hg3 : gm 3 = -3 := rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg4, hg5, hg6]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6]; omega
   have hT'pin : T' r₀ = c₀ := pinned_of_delta_bounds (6 * k) (3 * k) (by omega) (by omega)
     (LT k hk) minR maxR
@@ -1574,7 +1574,7 @@ private lemma exists_dom_6k {k : ℕ} (hk : 2 ≤ k) :
   rw [hT'pin]; apply Fin.ext; rfl
 /-! ### Family 2: n = 6k + 2 (k ≥ 2) — U_{6k+2} -/
 
-private def dU (k a b : ℕ) : ℤ :=
+def dU (k a b : ℕ) : ℤ :=
   let n := 6 * k + 2
   if (a = 1 ∧ b = 3) ∨ (a = 2 ∧ b = 5) ∨ (a = 3 ∧ b = 4) then 1
   else if (a = 1 ∧ b = 4) ∨ (a = 2 ∧ b = 4) ∨ (a = 3 ∧ b = 5) ∨ (a = 4 ∧ b = 3) ∨ (a = 4 ∧ b = 4) then -1
@@ -1590,10 +1590,10 @@ private def dU (k a b : ℕ) : ℤ :=
   else if 5 ≤ a ∧ a ≤ 3 * k - 2 ∧ a % 3 = 1 ∧ b % 2 = 0 then -2
   else 0
 
-private def LU (k : ℕ) (hk : 2 ≤ k) : Fin (6 * k + 2) → Fin (6 * k + 2) → Fin (6 * k + 2) :=
-  mkDeltaSq (6 * k + 2) (by omega) (dU k)
+def LU (k : ℕ) (hk : 2 ≤ k) : Fin (6 * k + 2) → Fin (6 * k + 2) → Fin (6 * k + 2) :=
+  mDS (6 * k + 2) (by omega) (dU k)
 
-private def colU_nat (k a : ℕ) : ℕ :=
+def cUn (k a : ℕ) : ℕ :=
   let n := 6 * k + 2
   if a = 0 then 1
   else if a = 1 then 3
@@ -1613,7 +1613,7 @@ private def colU_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then 2 * n - 2 * a + 10
   else 2 * n - 2 * a + 1
 
-private def invColU (k c : ℕ) : ℕ :=
+def iCU (k c : ℕ) : ℕ :=
   let n := 6 * k + 2
   if c = 0 then 3 * k + 4
   else if c = 1 then 0
@@ -1633,7 +1633,7 @@ private def invColU (k c : ℕ) : ℕ :=
   else if c % 6 = 0 then (2 * n + 10 - c) / 2
   else (2 * n + 1 - c) / 2
 
-private def symU_nat (k a : ℕ) : ℕ :=
+def sUn (k a : ℕ) : ℕ :=
   let n := 6 * k + 2
   if a = 0 then 4
   else if a = 1 then 5
@@ -1659,7 +1659,7 @@ private def symU_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then n - a + 10
   else n - a + 1
 
-private def invSymU (k s : ℕ) : ℕ :=
+def iSU (k s : ℕ) : ℕ :=
   let n := 6 * k + 2
   if s = 0 then 8
   else if s = 1 then 6
@@ -1685,53 +1685,53 @@ private def invSymU (k s : ℕ) : ℕ :=
   else if s % 3 = 0 then n + 7 - s
   else n + 9 - s
 
-private def colU (k : ℕ) (hk : 2 ≤ k) (a : Fin (6 * k + 2)) : Fin (6 * k + 2) :=
-  ⟨colU_nat k a.val, by
-    have ha := a.isLt; unfold colU_nat; dsimp only
+def colU (k : ℕ) (hk : 2 ≤ k) (a : Fin (6 * k + 2)) : Fin (6 * k + 2) :=
+  ⟨cUn k a.val, by
+    have ha := a.isLt; unfold cUn; dsimp only
     (repeat (refine ite_lt_of (fun _ => ?_) (fun _ => ?_))); all_goals omega⟩
 
-private lemma dU_bounds (k a b : ℕ) : -3 ≤ dU k a b ∧ dU k a b ≤ 3 := by
+lemma dUb (k a b : ℕ) : -3 ≤ dU k a b ∧ dU k a b ≤ 3 := by
   unfold dU; dsimp only; repeat (first | omega | split)
 
-private lemma dU_hi {k a b : ℕ} (hk : 2 ≤ k) (ha : 3 * k - 2 < a) : dU k a b = 0 := by
+lemma dU_hi {k a b : ℕ} (hk : 2 ≤ k) (ha : 3 * k - 2 < a) : dU k a b = 0 := by
   unfold dU; dsimp only
-  (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega)))
+  (repeat (first | (apply iep; omega) | (apply ien; omega)))
   rfl
 
-private lemma LU_row_inj_02 {k : ℕ} (hk : 2 ≤ k) :
+lemma LU_row_inj_02 {k : ℕ} (hk : 2 ≤ k) :
     ∀ a ≤ 2, ∀ b₁ < 6 * k + 2, ∀ b₂ < 6 * k + 2,
       ((b₁ : ℤ) + dU k a b₁) % ((6 * k + 2 : ℕ) : ℤ) = ((b₂ : ℤ) + dU k a b₂) % ((6 * k + 2 : ℕ) : ℤ) → b₁ = b₂ := by
   intro a ha b₁ hb₁ b₂ hb₂ heq
   have hstep0 : ∀ b, dU k 0 b = if b = 4 then 2 else if (3 < b ∧ b % 3 = 0) ∨ b = 1 then 3 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep1 : ∀ b, dU k 1 b = if b = 3 then 1 else if b = 4 then -1 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep2 : ∀ b, dU k 2 b = if b = 5 then 1 else if b = 4 then -1 else if b = 3 then 2 else if b ≠ 4 ∧ b % 2 = 0 then 2 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   by_cases ha0 : a = 0
   · subst ha0
     let inv0 : ℤ → ℕ := fun y =>
       if y = 4 then 1 else if y = 6 then 4 else if y = 1 then 6 * k
       else if 9 ≤ y ∧ y % 3 = 0 then (y - 3).toNat else y.toNat
-    refine row_inj_of_inv (n := 6 * k + 2) (dU k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+    refine rij (n := 6 * k + 2) (dU k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
     have hmod : ((b : ℤ) + dU k 0 b) % ((6 * k + 2 : ℕ) : ℤ) =
         if b = 4 then 6 else if b = 1 then 4 else if b = 6 * k then 1
         else if 3 < b ∧ b % 3 = 0 then (b : ℤ) + 3 else (b : ℤ) := by
-      rw [int_add_mod_cases (by omega) b hb (dU k 0 b) (dU_bounds k 0 b).1 (dU_bounds k 0 b).2, hstep0 b]
+      rw [iac (by omega) b hb (dU k 0 b) (dUb k 0 b).1 (dUb k 0 b).2, hstep0 b]
       split_ifs <;> omega
     rw [hmod]
-    repeat (refine ite_eq_of inv0 (fun _ => ?_) (fun _ => ?_))
-    all_goals (dsimp only [inv0]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+    repeat (refine ieo inv0 (fun _ => ?_) (fun _ => ?_))
+    all_goals (dsimp only [inv0]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
   · by_cases ha1 : a = 1
     · subst ha1
-      rw [int_add_mod_cases (by omega) b₁ hb₁ _ (dU_bounds k 1 b₁).1 (dU_bounds k 1 b₁).2,
-          int_add_mod_cases (by omega) b₂ hb₂ _ (dU_bounds k 1 b₂).1 (dU_bounds k 1 b₂).2,
+      rw [iac (by omega) b₁ hb₁ _ (dUb k 1 b₁).1 (dUb k 1 b₁).2,
+          iac (by omega) b₂ hb₂ _ (dUb k 1 b₂).1 (dUb k 1 b₂).2,
           hstep1 b₁, hstep1 b₂] at heq
       split_ifs at heq <;> omega
     · have ha2 : a = 2 := by omega
@@ -1739,18 +1739,18 @@ private lemma LU_row_inj_02 {k : ℕ} (hk : 2 ≤ k) :
       let inv2 : ℤ → ℕ := fun y =>
         if y = 5 then 3 else if y = 3 then 4 else if y = 6 then 5
         else if y = 0 then 6 * k else if y % 2 = 0 then (y - 2).toNat else y.toNat
-      refine row_inj_of_inv (n := 6 * k + 2) (dU k 2) inv2 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+      refine rij (n := 6 * k + 2) (dU k 2) inv2 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
       have hmod : ((b : ℤ) + dU k 2 b) % ((6 * k + 2 : ℕ) : ℤ) =
           if b = 5 then 6 else if b = 4 then 3 else if b = 3 then 5
           else if b = 6 * k then 0
           else if b % 2 = 0 then (b : ℤ) + 2 else (b : ℤ) := by
-        rw [int_add_mod_cases (by omega) b hb (dU k 2 b) (dU_bounds k 2 b).1 (dU_bounds k 2 b).2, hstep2 b]
+        rw [iac (by omega) b hb (dU k 2 b) (dUb k 2 b).1 (dUb k 2 b).2, hstep2 b]
         split_ifs <;> omega
       rw [hmod]
-      repeat (refine ite_eq_of inv2 (fun _ => ?_) (fun _ => ?_))
-      all_goals (dsimp only [inv2]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+      repeat (refine ieo inv2 (fun _ => ?_) (fun _ => ?_))
+      all_goals (dsimp only [inv2]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma LU_row_inj {k : ℕ} (hk : 2 ≤ k) :
+lemma LU_row_inj {k : ℕ} (hk : 2 ≤ k) :
     ∀ a < 6 * k + 2, ∀ b₁ < 6 * k + 2, ∀ b₂ < 6 * k + 2,
       ((b₁ : ℤ) + dU k a b₁) % ((6 * k + 2 : ℕ) : ℤ) = ((b₂ : ℤ) + dU k a b₂) % ((6 * k + 2 : ℕ) : ℤ) → b₁ = b₂ := by
   intro a ha b₁ hb₁ b₂ hb₂ heq
@@ -1758,69 +1758,69 @@ private lemma LU_row_inj {k : ℕ} (hk : 2 ≤ k) :
   · exact LU_row_inj_02 hk a ha02 b₁ hb₁ b₂ hb₂ heq
   · have hstep3 : ∀ b, dU k 3 b = if b = 4 then 1 else if b = 5 then -1 else if (3 < b ∧ b % 3 = 0) ∨ b = 1 then -3 else if b = 3 then -2 else 0 := by
       intro b
-      repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-      all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+      repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+      all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
     have hstep4 : ∀ b, dU k 4 b = if b = 3 ∨ b = 4 then -1 else if b ≠ 4 ∧ b % 2 = 0 then -2 else 0 := by
       intro b
-      repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-      all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+      repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+      all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
     by_cases ha3 : a = 3
     · subst ha3
       let inv3 : ℤ → ℕ := fun y =>
         if y = 6 * k then 1 else if y = 1 then 3 else if y = 5 then 4 else if y = 4 then 5
         else if 3 ≤ y ∧ y ≤ 6 * k - 3 ∧ y % 3 = 0 then (y + 3).toNat else y.toNat
-      refine row_inj_of_inv (n := 6 * k + 2) (dU k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+      refine rij (n := 6 * k + 2) (dU k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
       have hmod : ((b : ℤ) + dU k 3 b) % ((6 * k + 2 : ℕ) : ℤ) =
           if b = 4 then 5 else if b = 5 then 4 else if b = 1 then ((6 * k : ℕ) : ℤ)
           else if b = 3 then 1
           else if 3 < b ∧ b % 3 = 0 then (b : ℤ) - 3 else (b : ℤ) := by
-        rw [int_add_mod_cases (by omega) b hb (dU k 3 b) (dU_bounds k 3 b).1 (dU_bounds k 3 b).2, hstep3 b]
+        rw [iac (by omega) b hb (dU k 3 b) (dUb k 3 b).1 (dUb k 3 b).2, hstep3 b]
         split_ifs <;> omega
       rw [hmod]
-      repeat (refine ite_eq_of inv3 (fun _ => ?_) (fun _ => ?_))
-      all_goals (dsimp only [inv3]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+      repeat (refine ieo inv3 (fun _ => ?_) (fun _ => ?_))
+      all_goals (dsimp only [inv3]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
     · by_cases ha4 : a = 4
       · subst ha4
         let inv4 : ℤ → ℕ := fun y =>
           if y = 2 then 3 else if y = 3 then 4 else if y = 6 * k then 0
           else if y % 2 = 0 then (y + 2).toNat else y.toNat
-        refine row_inj_of_inv (n := 6 * k + 2) (dU k 4) inv4 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+        refine rij (n := 6 * k + 2) (dU k 4) inv4 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
         have hmod : ((b : ℤ) + dU k 4 b) % ((6 * k + 2 : ℕ) : ℤ) =
             if b = 3 then 2 else if b = 4 then 3 else if b = 0 then ((6 * k : ℕ) : ℤ)
             else if b % 2 = 0 then (b : ℤ) - 2 else (b : ℤ) := by
-          rw [int_add_mod_cases (by omega) b hb (dU k 4 b) (dU_bounds k 4 b).1 (dU_bounds k 4 b).2, hstep4 b]
+          rw [iac (by omega) b hb (dU k 4 b) (dUb k 4 b).1 (dUb k 4 b).2, hstep4 b]
           split_ifs <;> omega
         rw [hmod]
-        repeat (refine ite_eq_of inv4 (fun _ => ?_) (fun _ => ?_))
-        all_goals (dsimp only [inv4]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+        repeat (refine ieo inv4 (fun _ => ?_) (fun _ => ?_))
+        all_goals (dsimp only [inv4]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
       · by_cases hamid : 5 ≤ a ∧ a ≤ 3 * k - 2
         · by_cases hmod1 : a % 3 = 1
           · have hstep : ∀ b, dU k a b = if b % 2 = 0 then -2 else 0 := fun b => by
-              repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-              all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+              repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+              all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
             rw [hstep b₁, hstep b₂] at heq
             exact block3_row2_inj (n := 6 * k + 2) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
           · by_cases hmod2 : a % 3 = 2
             · have hstep : ∀ b, dU k a b =
                   if b % 2 = 0 ∧ b ≠ 6 * k + 2 - 2 * a + 4 then 2
                   else if b = 6 * k + 2 - 2 * a + 4 ∨ b = 6 * k + 2 - 2 * a + 5 then 1 else 0 := fun b => by
-                repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
               rw [hstep b₁, hstep b₂] at heq
               exact block3_row0_inj (n := 6 * k + 2) (b0 := 6 * k + 2 - 2 * a + 4)
                 (by omega) (by omega) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
             · have hstep : ∀ b, dU k a b =
                   if b = 6 * k + 2 - 2 * a + 6 then 1
                   else if b = 6 * k + 2 - 2 * a + 7 then -1 else 0 := fun b => by
-                repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                all_goals (unfold dU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
               rw [hstep b₁, hstep b₂] at heq
               exact block3_row1_inj (n := 6 * k + 2) (b0 := 6 * k + 2 - 2 * a + 6)
                 (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
         · rw [dU_hi hk (by omega), dU_hi hk (by omega), add_zero, add_zero,
             Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega)] at heq; omega
 
-private lemma LU_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 2) (ha1 : 5 ≤ a) (ha2 : a ≤ 3 * k - 2)
+lemma LU_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 2) (ha1 : 5 ≤ a) (ha2 : a ≤ 3 * k - 2)
     (har : a = r0 ∨ a = r0 + 1 ∨ a = r0 + 2) :
     (a : ℤ) + dU k a b =
       if a = r0 then
@@ -1833,11 +1833,11 @@ private lemma LU_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 2) (ha1 : 5 ≤ a) (h
         else (r0 : ℤ) + 1
       else
         if b % 2 = 0 then (r0 : ℤ) else (r0 : ℤ) + 2 := by
-  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-  all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+  all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
   all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
 
-private lemma LU_col_head {k b a₁ a₂ : ℕ} (hle1 : a₁ ≤ 4) (hle2 : a₂ ≤ 4)
+lemma LU_col_head {k b a₁ a₂ : ℕ} (hle1 : a₁ ≤ 4) (hle2 : a₂ ≤ 4)
     (heq : (a₁ : ℤ) + dU k a₁ b = (a₂ : ℤ) + dU k a₂ b) : a₁ = a₂ := by
   have hhead : ∀ (a : ℕ), a ≤ 4 → (a : ℤ) + dU k a b =
       if a = 0 then (if b = 4 then 2 else if (3 < b ∧ b % 3 = 0) ∨ b = 1 then 3 else 0)
@@ -1846,15 +1846,15 @@ private lemma LU_col_head {k b a₁ a₂ : ℕ} (hle1 : a₁ ≤ 4) (hle2 : a₂
       else if a = 3 then (if b = 4 then 4 else if b = 5 then 2 else if (3 < b ∧ b % 3 = 0) ∨ b = 1 then 0 else if b = 3 then 1 else 3)
       else (if b = 3 ∨ b = 4 then 3 else if b ≠ 4 ∧ b % 2 = 0 then 2 else 4) := by
     intro a ha
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
     all_goals (unfold dU; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
   rw [hhead a₁ hle1, hhead a₂ hle2] at heq
   interval_cases a₁ <;> interval_cases a₂
   all_goals (try rfl)
   all_goals (simp at heq; split_ifs at heq <;> omega)
 
-private lemma LU_col_inj {k : ℕ} (hk : 2 ≤ k) :
+lemma LU_col_inj {k : ℕ} (hk : 2 ≤ k) :
     ∀ b < 6 * k + 2, ∀ a₁ < 6 * k + 2, ∀ a₂ < 6 * k + 2,
       ((a₁ : ℤ) + dU k a₁ b) = ((a₂ : ℤ) + dU k a₂ b) → a₁ = a₂ := by
   intro b hb a₁ ha₁ a₂ ha₂ heq
@@ -1894,113 +1894,113 @@ private lemma LU_col_inj {k : ℕ} (hk : 2 ≤ k) :
     · have hgt2 : 3 * k - 2 < a₂ := by omega
       rw [h1.2.2 (by omega), h2.2.2 hgt2] at heq; omega
 
-private lemma LU_col_rng {k : ℕ} (hk : 2 ≤ k) :
+lemma LU_col_rng {k : ℕ} (hk : 2 ≤ k) :
     ∀ b < 6 * k + 2, ∀ a < 6 * k + 2, 0 ≤ (a : ℤ) + dU k a b ∧ (a : ℤ) + dU k a b < ((6 * k + 2 : ℕ) : ℤ) := by
   intro b hb a ha; unfold dU; dsimp only; repeat (first | omega | split)
 
-private lemma LU_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (6 * k + 2) (LU k hk) :=
+lemma LU_latin {k : ℕ} (hk : 2 ≤ k) : IsLatinSquare (6 * k + 2) (LU k hk) :=
   mkDeltaSq_latin (by omega) (dU k) (LU_row_inj hk) (LU_col_inj hk) (LU_col_rng hk)
 
-private lemma colU_linv {k : ℕ} (hk4 : 4 ≤ k) : ∀ a < 6 * k + 2, invColU k (colU_nat k a) = a := by
+lemma colU_linv {k : ℕ} (hk4 : 4 ≤ k) : ∀ a < 6 * k + 2, iCU k (cUn k a) = a := by
   intro a ha
-  unfold colU_nat; dsimp only
-  repeat (refine ite_eq_of (invColU k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (unfold invColU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+  unfold cUn; dsimp only
+  repeat (refine ieo (iCU k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (unfold iCU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma symU_linv_lo {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha : a ≤ 3 * k + 6) :
-    invSymU k (symU_nat k a) = a := by
-  unfold symU_nat; dsimp only
-  repeat (refine ite_eq_of (invSymU k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (first | omega | (unfold invSymU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega))
+lemma symU_linv_lo {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha : a ≤ 3 * k + 6) :
+    iSU k (sUn k a) = a := by
+  unfold sUn; dsimp only
+  repeat (refine ieo (iSU k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (first | omega | (unfold iSU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega))
 
-private lemma symU_linv_hi {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k + 6 < a) (ha2 : a < 6 * k + 2) :
-    invSymU k (symU_nat k a) = a := by
-  unfold symU_nat; dsimp only
-  repeat (refine ite_eq_of (invSymU k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (first | omega | (unfold invSymU; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega))
+lemma symU_linv_hi {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k + 6 < a) (ha2 : a < 6 * k + 2) :
+    iSU k (sUn k a) = a := by
+  unfold sUn; dsimp only
+  repeat (refine ieo (iSU k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (first | omega | (unfold iSU; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega))
 
-private lemma symU_linv {k : ℕ} (hk4 : 4 ≤ k) : ∀ a < 6 * k + 2, invSymU k (symU_nat k a) = a := by
+lemma symU_linv {k : ℕ} (hk4 : 4 ≤ k) : ∀ a < 6 * k + 2, iSU k (sUn k a) = a := by
   intro a ha
   by_cases hle : a ≤ 3 * k + 6
   · exact symU_linv_lo hk4 a hle
   · exact symU_linv_hi hk4 a (by omega) ha
 
-private lemma symU_eq_lo1 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha : a ≤ 8) :
-    (((a : ℤ) + (colU_nat k a : ℤ) + dU k a (colU_nat k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (symU_nat k a : ℤ) := by
-  unfold symU_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symU_eq_lo1 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha : a ≤ 8) :
+    (((a : ℤ) + (cUn k a : ℤ) + dU k a (cUn k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (sUn k a : ℤ) := by
+  unfold sUn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colU_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dU k a); omega) | (apply ite_mod_nat_neg (dU k a); omega)));
+    | (unfold cUn; dsimp only;
+       (repeat (first | (apply mnp (dU k a); omega) | (apply mnn (dU k a); omega)));
        unfold dU; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        first
        | (rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
        | (rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega))
 
-private lemma symU_eq_lo2 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 8 < a) (ha2 : a ≤ 3 * k - 2) :
-    (((a : ℤ) + (colU_nat k a : ℤ) + dU k a (colU_nat k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (symU_nat k a : ℤ) := by
-  unfold symU_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symU_eq_lo2 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 8 < a) (ha2 : a ≤ 3 * k - 2) :
+    (((a : ℤ) + (cUn k a : ℤ) + dU k a (cUn k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (sUn k a : ℤ) := by
+  unfold sUn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colU_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dU k a); omega) | (apply ite_mod_nat_neg (dU k a); omega)));
+    | (unfold cUn; dsimp only;
+       (repeat (first | (apply mnp (dU k a); omega) | (apply mnn (dU k a); omega)));
        unfold dU; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
 
-private lemma symU_eq_hi1 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k - 2 < a) (ha2 : a ≤ 3 * k + 6) :
-    (((a : ℤ) + (colU_nat k a : ℤ) + dU k a (colU_nat k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (symU_nat k a : ℤ) := by
+lemma symU_eq_hi1 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k - 2 < a) (ha2 : a ≤ 3 * k + 6) :
+    (((a : ℤ) + (cUn k a : ℤ) + dU k a (cUn k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (sUn k a : ℤ) := by
   rw [dU_hi (by omega) ha1, add_zero]
-  unfold symU_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  unfold sUn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colU_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat0_pos; omega) | (apply ite_mod_nat0_neg; omega)));
+    | (unfold cUn; dsimp only;
+       (repeat (first | (apply m0p; omega) | (apply m0n; omega)));
        first
        | (rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
        | (rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega))
 
-private lemma symU_eq_hi2 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k + 6 < a) (ha2 : a < 6 * k + 2) :
-    (((a : ℤ) + (colU_nat k a : ℤ) + dU k a (colU_nat k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (symU_nat k a : ℤ) := by
+lemma symU_eq_hi2 {k : ℕ} (hk4 : 4 ≤ k) (a : ℕ) (ha1 : 3 * k + 6 < a) (ha2 : a < 6 * k + 2) :
+    (((a : ℤ) + (cUn k a : ℤ) + dU k a (cUn k a)) % ((6 * k + 2 : ℕ) : ℤ)) = (sUn k a : ℤ) := by
   rw [dU_hi (by omega) (by omega), add_zero]
-  unfold symU_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  unfold sUn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colU_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat0_pos; omega) | (apply ite_mod_nat0_neg; omega)));
+    | (unfold cUn; dsimp only;
+       (repeat (first | (apply m0p; omega) | (apply m0n; omega)));
        rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega)
 
-private lemma colU_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k + 2) (LU k hk) (colU k hk) := by
+lemma colU_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k + 2) (LU k hk) (colU k hk) := by
   by_cases hk2 : k = 2
   · subst hk2
-    exact isTransversal_of_check (by decide : checkTrans (6 * 2 + 2) (LU 2 (Nat.le_refl 2)) (colU 2 (Nat.le_refl 2)) = true)
+    exact itc (by decide : checkTrans (6 * 2 + 2) (LU 2 (Nat.le_refl 2)) (colU 2 (Nat.le_refl 2)) = true)
   · by_cases hk3 : k = 3
     · subst hk3
-      exact isTransversal_of_check (by decide : checkTrans (6 * 3 + 2) (LU 3 (Nat.le_succ 2)) (colU 3 (Nat.le_succ 2)) = true)
+      exact itc (by decide : checkTrans (6 * 3 + 2) (LU 3 (Nat.le_succ 2)) (colU 3 (Nat.le_succ 2)) = true)
     · have hk4 : 4 ≤ k := by omega
       constructor
       · rw [← Finite.injective_iff_bijective]
         intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
         have hv := congrArg Fin.val heq
         dsimp only [colU] at hv
-        have := congrArg (invColU k) hv
+        have := congrArg (iCU k) hv
         rw [colU_linv hk4 a₁ ha₁, colU_linv hk4 a₂ ha₂] at this
         exact Fin.ext this
       · rw [← Finite.injective_iff_bijective]
-        have hsym_eq : ∀ a : Fin (6 * k + 2), (LU k hk a (colU k hk a)).val = symU_nat k a.val := by
+        have hsym_eq : ∀ a : Fin (6 * k + 2), (LU k hk a (colU k hk a)).val = sUn k a.val := by
           intro ⟨a, ha⟩
-          dsimp only [LU, mkDeltaSq, mkMod, colU]
-          have heq_z : (((a : ℤ) + (colU_nat k a : ℤ) + dU k a (colU_nat k a)) % ((6 * k + 2 : ℕ) : ℤ)) =
-              (symU_nat k a : ℤ) := by
+          dsimp only [LU, mDS, mkMod, colU]
+          have heq_z : (((a : ℤ) + (cUn k a : ℤ) + dU k a (cUn k a)) % ((6 * k + 2 : ℕ) : ℤ)) =
+              (sUn k a : ℤ) := by
             by_cases h1 : a ≤ 8
             · exact symU_eq_lo1 hk4 a h1
             · by_cases h2 : a ≤ 3 * k - 2
@@ -2012,10 +2012,10 @@ private lemma colU_trans {k : ℕ} (hk : 2 ≤ k) : IsTransversal (6 * k + 2) (L
         intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
         have hv := congrArg Fin.val heq
         rw [hsym_eq ⟨a₁, ha₁⟩, hsym_eq ⟨a₂, ha₂⟩] at hv
-        have := congrArg (invSymU k) hv
+        have := congrArg (iSU k) hv
         rw [symU_linv hk4 a₁ ha₁, symU_linv hk4 a₂ ha₂] at this
         exact Fin.ext this
-private lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
+lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
     ∃ L : Fin (6 * k + 2) → Fin (6 * k + 2) → Fin (6 * k + 2),
       IsLatinSquare (6 * k + 2) L ∧
       ∃ T : Fin (6 * k + 2) → Fin (6 * k + 2), IsDominantTransversal (6 * k + 2) L T := by
@@ -2039,8 +2039,8 @@ private lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
     else if 5 ≤ r.val ∧ r.val ≤ 3 * k - 2 ∧ r.val % 3 = 2 then 2
     else if 5 ≤ r.val ∧ r.val ≤ 3 * k - 2 ∧ r.val % 3 = 0 then 1
     else 0
-  have hdelta : ∀ r c : Fin (6 * k + 2), deltaInt (6 * k + 2) r c (LU k hk r c) = dU k r.val c.val := fun r c =>
-    deltaInt_mkMod (6 * k + 2) (by omega) r c (dU k r.val c.val) (dU_bounds k r.val c.val).1 (dU_bounds k r.val c.val).2
+  have hdelta : ∀ r c : Fin (6 * k + 2), dI (6 * k + 2) r c (LU k hk r c) = dU k r.val c.val := fun r c =>
+    deltaInt_mkMod (6 * k + 2) (by omega) r c (dU k r.val c.val) (dUb k r.val c.val).1 (dUb k r.val c.val).2
   have hsum_range_3 : ∀ m : ℕ, ∀ f : ℕ → ℤ,
       (∀ i < m, f (3 * i + 5) + f (3 * i + 6) + f (3 * i + 7) = f 5 + f 6 + f 7) →
       ∑ j ∈ Finset.range (3 * m), f (j + 5) = (m : ℤ) * (f 5 + f 6 + f 7) := by
@@ -2090,19 +2090,19 @@ private lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
     change ∑ r : Fin (6 * k + 2), gm r.val = _
     by_cases hk2 : k = 2
     · subst hk2; decide
-    · have hg5 : gm 5 = 2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = 1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg7 : gm 7 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg5 : gm 5 = 2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = 1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg7 : gm 7 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 3 := rfl
       have hg1 : gm 1 = 1 := rfl
       have hg2 : gm 2 = 2 := rfl
       have hg3 : gm 3 = 1 := rfl
-      have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+      have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg5, hg6, hg7]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6, hg7]; omega
   have hsum_min : -((3 * k + 1 : ℕ) : ℤ) ≤ ∑ r : Fin (6 * k + 2), minR r := by
     let gm : ℕ → ℤ := fun a =>
@@ -2113,19 +2113,19 @@ private lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
     change -((3 * k + 1 : ℕ) : ℤ) ≤ ∑ r : Fin (6 * k + 2), gm r.val
     by_cases hk2 : k = 2
     · subst hk2; decide
-    · have hg5 : gm 5 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = -1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg7 : gm 7 = -2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg5 : gm 5 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = -1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg7 : gm 7 = -2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 0 := rfl
       have hg1 : gm 1 = -1 := rfl
       have hg2 : gm 2 = -1 := rfl
       have hg3 : gm 3 = -3 := rfl
       have hg4 : gm 4 = -2 := rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg5, hg6, hg7]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6, hg7]; omega
   have hT'pin : T' r₀ = c₀ := pinned_of_delta_bounds_tight (6 * k + 2) (3 * k + 1) (by omega) (by omega)
     (LU k hk) minR maxR
@@ -2163,7 +2163,7 @@ private lemma exists_dom_6k2 {k : ℕ} (hk : 2 ≤ k) :
   rw [hT'pin]; apply Fin.ext; rfl
 /-! ### Family 3: n = 6k + 4 (k ≥ 1) — V_{6k+4} -/
 
-private def dV (k a b : ℕ) : ℤ :=
+def dV (k a b : ℕ) : ℤ :=
   let n := 6 * k + 4
   if (a = 1 ∧ b = 1) ∨ (a = 1 ∧ b = 2) then -1
   else if (a = 3 ∧ b = 0) ∨ (a = 3 ∧ b = 2) then -2
@@ -2178,10 +2178,10 @@ private def dV (k a b : ℕ) : ℤ :=
   else if 4 ≤ a ∧ a ≤ 3 * k ∧ a % 3 = 2 ∧ b = n - 2 * a + 5 then -1
   else 0
 
-private def LV (k : ℕ) (hk : 1 ≤ k) : Fin (6 * k + 4) → Fin (6 * k + 4) → Fin (6 * k + 4) :=
-  mkDeltaSq (6 * k + 4) (by omega) (dV k)
+def LV (k : ℕ) (hk : 1 ≤ k) : Fin (6 * k + 4) → Fin (6 * k + 4) → Fin (6 * k + 4) :=
+  mDS (6 * k + 4) (by omega) (dV k)
 
-private def colV_nat (k a : ℕ) : ℕ :=
+def cVn (k a : ℕ) : ℕ :=
   let n := 6 * k + 4
   if a = 0 then 2
   else if a = 1 then 0
@@ -2198,7 +2198,7 @@ private def colV_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then 2 * n - 2 * a + 3
   else 2 * n - 2 * a + 9
 
-private def invColV (k c : ℕ) : ℕ :=
+def iCV (k c : ℕ) : ℕ :=
   let n := 6 * k + 4
   if c = 0 then 1
   else if c = 1 then 3
@@ -2215,7 +2215,7 @@ private def invColV (k c : ℕ) : ℕ :=
   else if c % 6 = 3 then (2 * n + 3 - c) / 2
   else (2 * n + 9 - c) / 2
 
-private def symV_nat (k a : ℕ) : ℕ :=
+def sVn (k a : ℕ) : ℕ :=
   let n := 6 * k + 4
   if a = 0 then 5
   else if a = 1 then 3
@@ -2236,7 +2236,7 @@ private def symV_nat (k a : ℕ) : ℕ :=
   else if a % 3 = 1 then n - a + 3
   else n - a + 9
 
-private def invSymV (k s : ℕ) : ℕ :=
+def iSV (k s : ℕ) : ℕ :=
   let n := 6 * k + 4
   if s = 0 then 5
   else if s = 1 then 6
@@ -2257,59 +2257,59 @@ private def invSymV (k s : ℕ) : ℕ :=
   else if s % 3 = 1 then n + 5 - s
   else n + 7 - s
 
-private def colV (k : ℕ) (hk : 1 ≤ k) (a : Fin (6 * k + 4)) : Fin (6 * k + 4) :=
-  ⟨colV_nat k a.val, by
-    have ha := a.isLt; unfold colV_nat; dsimp only
+def colV (k : ℕ) (hk : 1 ≤ k) (a : Fin (6 * k + 4)) : Fin (6 * k + 4) :=
+  ⟨cVn k a.val, by
+    have ha := a.isLt; unfold cVn; dsimp only
     (repeat (refine ite_lt_of (fun _ => ?_) (fun _ => ?_))); all_goals omega⟩
 
-private lemma dV_bounds (k a b : ℕ) : -3 ≤ dV k a b ∧ dV k a b ≤ 3 := by
+lemma dVb (k a b : ℕ) : -3 ≤ dV k a b ∧ dV k a b ≤ 3 := by
   unfold dV; dsimp only; repeat (first | omega | split)
 
-private lemma dV_hi {k a b : ℕ} (hk : 1 ≤ k) (ha : 3 * k < a) : dV k a b = 0 := by
+lemma dV_hi {k a b : ℕ} (hk : 1 ≤ k) (ha : 3 * k < a) : dV k a b = 0 := by
   unfold dV; dsimp only
-  (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega)))
+  (repeat (first | (apply iep; omega) | (apply ien; omega)))
   rfl
 
-private lemma LV_row_inj {k : ℕ} (hk : 1 ≤ k) :
+lemma LV_row_inj {k : ℕ} (hk : 1 ≤ k) :
     ∀ a < 6 * k + 4, ∀ b₁ < 6 * k + 4, ∀ b₂ < 6 * k + 4,
       ((b₁ : ℤ) + dV k a b₁) % ((6 * k + 4 : ℕ) : ℤ) = ((b₂ : ℤ) + dV k a b₂) % ((6 * k + 4 : ℕ) : ℤ) → b₁ = b₂ := by
   intro a ha b₁ hb₁ b₂ hb₂ heq
   have hstep0 : ∀ b, dV k 0 b = if b = 1 then 1 else if b % 3 = 2 then 3 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep1 : ∀ b, dV k 1 b = if b = 1 ∨ b = 2 then -1 else if b = 0 then 2 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   have hstep3 : ∀ b, dV k 3 b = if b = 0 ∨ b = 2 then -2 else if 2 < b ∧ b % 3 = 2 then -3 else 0 := by
     intro b
-    repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-    all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+    repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+    all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
   by_cases ha0 : a = 0
   · subst ha0
     let inv0 : ℤ → ℕ := fun y =>
       if y = 2 then 1 else if y = 1 then 6 * k + 2
       else if 5 ≤ y ∧ y % 3 = 2 then (y - 3).toNat else y.toNat
-    refine row_inj_of_inv (n := 6 * k + 4) (dV k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+    refine rij (n := 6 * k + 4) (dV k 0) inv0 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
     have hmod : ((b : ℤ) + dV k 0 b) % ((6 * k + 4 : ℕ) : ℤ) =
         if b = 1 then 2 else if b = 6 * k + 2 then 1
         else if b % 3 = 2 then (b : ℤ) + 3 else (b : ℤ) := by
-      rw [int_add_mod_cases (by omega) b hb (dV k 0 b) (dV_bounds k 0 b).1 (dV_bounds k 0 b).2, hstep0 b]
+      rw [iac (by omega) b hb (dV k 0 b) (dVb k 0 b).1 (dVb k 0 b).2, hstep0 b]
       split_ifs <;> omega
     rw [hmod]
-    repeat (refine ite_eq_of inv0 (fun _ => ?_) (fun _ => ?_))
-    all_goals (dsimp only [inv0]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+    repeat (refine ieo inv0 (fun _ => ?_) (fun _ => ?_))
+    all_goals (dsimp only [inv0]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
   · by_cases ha1 : a = 1
     · subst ha1
-      rw [int_add_mod_cases (by omega) b₁ hb₁ _ (dV_bounds k 1 b₁).1 (dV_bounds k 1 b₁).2,
-          int_add_mod_cases (by omega) b₂ hb₂ _ (dV_bounds k 1 b₂).1 (dV_bounds k 1 b₂).2,
+      rw [iac (by omega) b₁ hb₁ _ (dVb k 1 b₁).1 (dVb k 1 b₁).2,
+          iac (by omega) b₂ hb₂ _ (dVb k 1 b₂).1 (dVb k 1 b₂).2,
           hstep1 b₁, hstep1 b₂] at heq
       split_ifs at heq <;> omega
     · by_cases ha2 : a = 2
       · subst ha2
         have h0 : ∀ b, dV k 2 b = 0 := fun b => by
-          unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+          unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
         rw [h0 b₁, h0 b₂, add_zero, add_zero, Int.emod_eq_of_lt (by omega) (by omega),
           Int.emod_eq_of_lt (by omega) (by omega)] at heq; omega
       · by_cases ha3 : a = 3
@@ -2317,45 +2317,45 @@ private lemma LV_row_inj {k : ℕ} (hk : 1 ≤ k) :
           let inv3 : ℤ → ℕ := fun y =>
             if y = 6 * k + 2 then 0 else if y = 0 then 2
             else if 2 ≤ y ∧ y ≤ 6 * k - 1 ∧ y % 3 = 2 then (y + 3).toNat else y.toNat
-          refine row_inj_of_inv (n := 6 * k + 4) (dV k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
+          refine rij (n := 6 * k + 4) (dV k 3) inv3 (fun b hb => ?_) b₁ hb₁ b₂ hb₂ heq
           have hmod : ((b : ℤ) + dV k 3 b) % ((6 * k + 4 : ℕ) : ℤ) =
               if b = 0 then ((6 * k + 2 : ℕ) : ℤ) else if b = 2 then 0
               else if 2 < b ∧ b % 3 = 2 then (b : ℤ) - 3 else (b : ℤ) := by
-            rw [int_add_mod_cases (by omega) b hb (dV k 3 b) (dV_bounds k 3 b).1 (dV_bounds k 3 b).2, hstep3 b]
+            rw [iac (by omega) b hb (dV k 3 b) (dVb k 3 b).1 (dVb k 3 b).2, hstep3 b]
             split_ifs <;> omega
           rw [hmod]
-          repeat (refine ite_eq_of inv3 (fun _ => ?_) (fun _ => ?_))
-          all_goals (dsimp only [inv3]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+          repeat (refine ieo inv3 (fun _ => ?_) (fun _ => ?_))
+          all_goals (dsimp only [inv3]; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
         · by_cases hamid : 4 ≤ a ∧ a ≤ 3 * k
           · by_cases hmod0 : a % 3 = 0
             · have hstep : ∀ b, dV k a b = if b % 2 = 0 then -2 else 0 := fun b => by
-                repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
               rw [hstep b₁, hstep b₂] at heq
               exact block3_row2_inj (n := 6 * k + 4) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
             · by_cases hmod1 : a % 3 = 1
               · have hstep : ∀ b, dV k a b =
                     if b % 2 = 0 ∧ b ≠ 6 * k + 4 - 2 * a + 2 then 2
                     else if b = 6 * k + 4 - 2 * a + 2 ∨ b = 6 * k + 4 - 2 * a + 3 then 1 else 0 := fun b => by
-                  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                  all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                  all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
                 rw [hstep b₁, hstep b₂] at heq
                 exact block3_row0_inj (n := 6 * k + 4) (b0 := 6 * k + 4 - 2 * a + 2)
                   (by omega) (by omega) (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
               · have hstep : ∀ b, dV k a b =
                     if b = 6 * k + 4 - 2 * a + 4 then 1
                     else if b = 6 * k + 4 - 2 * a + 5 then -1 else 0 := fun b => by
-                  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-                  all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+                  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+                  all_goals (unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
                 rw [hstep b₁, hstep b₂] at heq
                 exact block3_row1_inj (n := 6 * k + 4) (b0 := 6 * k + 4 - 2 * a + 4)
                   (by omega) (by omega) b₁ hb₁ b₂ hb₂ heq
           · have h0 : ∀ b, dV k a b = 0 := fun b => by
-              unfold dV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+              unfold dV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
             rw [h0 b₁, h0 b₂, add_zero, add_zero, Int.emod_eq_of_lt (by omega) (by omega),
               Int.emod_eq_of_lt (by omega) (by omega)] at heq; omega
 
-private lemma LV_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (ha2 : a ≤ 3 * k)
+lemma LV_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (ha2 : a ≤ 3 * k)
     (har : a = r0 ∨ a = r0 + 1 ∨ a = r0 + 2) :
     (a : ℤ) + dV k a b =
       if a = r0 then
@@ -2368,11 +2368,11 @@ private lemma LV_col_blk3 {k b r0 a : ℕ} (hr0 : r0 % 3 = 1) (ha1 : 4 ≤ a) (h
         else (r0 : ℤ) + 1
       else
         if b % 2 = 0 then (r0 : ℤ) else (r0 : ℤ) + 2 := by
-  repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-  all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+  all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
   all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
 
-private lemma LV_col_inj {k : ℕ} (hk : 1 ≤ k) :
+lemma LV_col_inj {k : ℕ} (hk : 1 ≤ k) :
     ∀ b < 6 * k + 4, ∀ a₁ < 6 * k + 4, ∀ a₂ < 6 * k + 4,
       ((a₁ : ℤ) + dV k a₁ b) = ((a₂ : ℤ) + dV k a₂ b) → a₁ = a₂ := by
   intro b hb a₁ ha₁ a₂ ha₂ heq
@@ -2406,8 +2406,8 @@ private lemma LV_col_inj {k : ℕ} (hk : 1 ≤ k) :
         else if a = 2 then 2
         else (if b = 0 ∨ b = 2 then 1 else if 2 < b ∧ b % 3 = 2 then 0 else 3) := by
       intro a ha
-      repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
-      all_goals repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+      repeat (refine ier (fun _ => ?_) (fun _ => ?_))
+      all_goals repeat (refine ier (fun _ => ?_) (fun _ => ?_))
       all_goals (unfold dV; dsimp only; (repeat (first | (apply ite_add_eq_pos; omega) | (apply ite_add_eq_neg; omega))); omega)
     rw [hhead a₁ hle1, hhead a₂ hle2] at heq
     interval_cases a₁ <;> interval_cases a₂
@@ -2425,89 +2425,89 @@ private lemma LV_col_inj {k : ℕ} (hk : 1 ≤ k) :
     · have hgt2 : 3 * k < a₂ := by omega
       rw [h1.2.2 (by omega), h2.2.2 hgt2] at heq; omega
 
-private lemma LV_col_rng {k : ℕ} (_hk : 1 ≤ k) :
+lemma LV_col_rng {k : ℕ} (_hk : 1 ≤ k) :
     ∀ b < 6 * k + 4, ∀ a < 6 * k + 4, 0 ≤ (a : ℤ) + dV k a b ∧ (a : ℤ) + dV k a b < ((6 * k + 4 : ℕ) : ℤ) := by
   intro b hb a ha; unfold dV; dsimp only; repeat (first | omega | split)
 
-private lemma LV_latin {k : ℕ} (hk : 1 ≤ k) : IsLatinSquare (6 * k + 4) (LV k hk) :=
+lemma LV_latin {k : ℕ} (hk : 1 ≤ k) : IsLatinSquare (6 * k + 4) (LV k hk) :=
   mkDeltaSq_latin (by omega) (dV k) (LV_row_inj hk) (LV_col_inj hk) (LV_col_rng hk)
 
-private lemma colV_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k + 4, invColV k (colV_nat k a) = a := by
+lemma colV_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k + 4, iCV k (cVn k a) = a := by
   intro a ha
-  unfold colV_nat; dsimp only
-  repeat (refine ite_eq_of (invColV k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (unfold invColV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+  unfold cVn; dsimp only
+  repeat (refine ieo (iCV k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (unfold iCV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma symV_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k + 4, invSymV k (symV_nat k a) = a := by
+lemma symV_linv {k : ℕ} (hk3 : 3 ≤ k) : ∀ a < 6 * k + 4, iSV k (sVn k a) = a := by
   intro a ha
-  unfold symV_nat; dsimp only
-  repeat (refine ite_eq_of (invSymV k) (fun _ => ?_) (fun _ => ?_))
-  all_goals (unfold invSymV; dsimp only; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); omega)
+  unfold sVn; dsimp only
+  repeat (refine ieo (iSV k) (fun _ => ?_) (fun _ => ?_))
+  all_goals (unfold iSV; dsimp only; (repeat (first | (apply iep; omega) | (apply ien; omega))); omega)
 
-private lemma symV_eq_lo1 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha : a ≤ 6) :
-    (((a : ℤ) + (colV_nat k a : ℤ) + dV k a (colV_nat k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (symV_nat k a : ℤ) := by
-  unfold symV_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symV_eq_lo1 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha : a ≤ 6) :
+    (((a : ℤ) + (cVn k a : ℤ) + dV k a (cVn k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (sVn k a : ℤ) := by
+  unfold sVn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colV_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dV k a); omega) | (apply ite_mod_nat_neg (dV k a); omega)));
+    | (unfold cVn; dsimp only;
+       (repeat (first | (apply mnp (dV k a); omega) | (apply mnn (dV k a); omega)));
        unfold dV; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        first
        | (rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
        | (rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega))
 
-private lemma symV_eq_lo2 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 6 < a) (ha2 : a ≤ 3 * k) :
-    (((a : ℤ) + (colV_nat k a : ℤ) + dV k a (colV_nat k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (symV_nat k a : ℤ) := by
-  unfold symV_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+lemma symV_eq_lo2 {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 6 < a) (ha2 : a ≤ 3 * k) :
+    (((a : ℤ) + (cVn k a : ℤ) + dV k a (cVn k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (sVn k a : ℤ) := by
+  unfold sVn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colV_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat_pos (dV k a); omega) | (apply ite_mod_nat_neg (dV k a); omega)));
+    | (unfold cVn; dsimp only;
+       (repeat (first | (apply mnp (dV k a); omega) | (apply mnn (dV k a); omega)));
        unfold dV; dsimp only;
-       (repeat (first | (apply ite_mod_int_pos; omega) | (apply ite_mod_int_neg; omega)));
+       (repeat (first | (apply mIp; omega) | (apply mIn; omega)));
        rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
 
-private lemma symV_eq_hi {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 3 * k < a) (ha2 : a < 6 * k + 4) :
-    (((a : ℤ) + (colV_nat k a : ℤ) + dV k a (colV_nat k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (symV_nat k a : ℤ) := by
+lemma symV_eq_hi {k : ℕ} (hk3 : 3 ≤ k) (a : ℕ) (ha1 : 3 * k < a) (ha2 : a < 6 * k + 4) :
+    (((a : ℤ) + (cVn k a : ℤ) + dV k a (cVn k a)) % ((6 * k + 4 : ℕ) : ℤ)) = (sVn k a : ℤ) := by
   rw [dV_hi (by omega) ha1, add_zero]
-  unfold symV_nat; dsimp only
-  repeat (refine ite_cast_eq_rhs_of (fun _ => ?_) (fun _ => ?_))
+  unfold sVn; dsimp only
+  repeat (refine icr (fun _ => ?_) (fun _ => ?_))
   all_goals
     first
     | omega
-    | (unfold colV_nat; dsimp only;
-       (repeat (first | (apply ite_mod_nat0_pos; omega) | (apply ite_mod_nat0_neg; omega)));
+    | (unfold cVn; dsimp only;
+       (repeat (first | (apply m0p; omega) | (apply m0n; omega)));
        first
        | (rw [Int.emod_eq_of_lt (by omega) (by omega)]; omega)
        | (rw [← Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)]; omega))
 
-private lemma colV_trans {k : ℕ} (hk : 1 ≤ k) : IsTransversal (6 * k + 4) (LV k hk) (colV k hk) := by
+lemma colV_trans {k : ℕ} (hk : 1 ≤ k) : IsTransversal (6 * k + 4) (LV k hk) (colV k hk) := by
   by_cases hk1 : k = 1
   · subst hk1
-    exact isTransversal_of_check (by decide : checkTrans (6 * 1 + 4) (LV 1 (Nat.le_refl 1)) (colV 1 (Nat.le_refl 1)) = true)
+    exact itc (by decide : checkTrans (6 * 1 + 4) (LV 1 (Nat.le_refl 1)) (colV 1 (Nat.le_refl 1)) = true)
   · by_cases hk2 : k = 2
     · subst hk2
-      exact isTransversal_of_check (by decide : checkTrans (6 * 2 + 4) (LV 2 (Nat.le_succ 1)) (colV 2 (Nat.le_succ 1)) = true)
+      exact itc (by decide : checkTrans (6 * 2 + 4) (LV 2 (Nat.le_succ 1)) (colV 2 (Nat.le_succ 1)) = true)
     · have hk3 : 3 ≤ k := by omega
       constructor
       · rw [← Finite.injective_iff_bijective]
         intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
         have hv := congrArg Fin.val heq
         dsimp only [colV] at hv
-        have := congrArg (invColV k) hv
+        have := congrArg (iCV k) hv
         rw [colV_linv hk3 a₁ ha₁, colV_linv hk3 a₂ ha₂] at this
         exact Fin.ext this
       · rw [← Finite.injective_iff_bijective]
-        have hsym_eq : ∀ a : Fin (6 * k + 4), (LV k hk a (colV k hk a)).val = symV_nat k a.val := by
+        have hsym_eq : ∀ a : Fin (6 * k + 4), (LV k hk a (colV k hk a)).val = sVn k a.val := by
           intro ⟨a, ha⟩
-          dsimp only [LV, mkDeltaSq, mkMod, colV]
-          have heq_z : (((a : ℤ) + (colV_nat k a : ℤ) + dV k a (colV_nat k a)) % ((6 * k + 4 : ℕ) : ℤ)) =
-              (symV_nat k a : ℤ) := by
+          dsimp only [LV, mDS, mkMod, colV]
+          have heq_z : (((a : ℤ) + (cVn k a : ℤ) + dV k a (cVn k a)) % ((6 * k + 4 : ℕ) : ℤ)) =
+              (sVn k a : ℤ) := by
             by_cases h1 : a ≤ 6
             · exact symV_eq_lo1 hk3 a h1
             · by_cases h2 : a ≤ 3 * k
@@ -2517,10 +2517,10 @@ private lemma colV_trans {k : ℕ} (hk : 1 ≤ k) : IsTransversal (6 * k + 4) (L
         intro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
         have hv := congrArg Fin.val heq
         rw [hsym_eq ⟨a₁, ha₁⟩, hsym_eq ⟨a₂, ha₂⟩] at hv
-        have := congrArg (invSymV k) hv
+        have := congrArg (iSV k) hv
         rw [symV_linv hk3 a₁ ha₁, symV_linv hk3 a₂ ha₂] at this
         exact Fin.ext this
-private lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
+lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
     ∃ L : Fin (6 * k + 4) → Fin (6 * k + 4) → Fin (6 * k + 4),
       IsLatinSquare (6 * k + 4) L ∧
       ∃ T : Fin (6 * k + 4) → Fin (6 * k + 4), IsDominantTransversal (6 * k + 4) L T := by
@@ -2541,8 +2541,8 @@ private lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
     else if 4 ≤ r.val ∧ r.val ≤ 3 * k ∧ r.val % 3 = 1 then 2
     else if 4 ≤ r.val ∧ r.val ≤ 3 * k ∧ r.val % 3 = 2 then 1
     else 0
-  have hdelta : ∀ r c : Fin (6 * k + 4), deltaInt (6 * k + 4) r c (LV k hk r c) = dV k r.val c.val := fun r c =>
-    deltaInt_mkMod (6 * k + 4) (by omega) r c (dV k r.val c.val) (dV_bounds k r.val c.val).1 (dV_bounds k r.val c.val).2
+  have hdelta : ∀ r c : Fin (6 * k + 4), dI (6 * k + 4) r c (LV k hk r c) = dV k r.val c.val := fun r c =>
+    deltaInt_mkMod (6 * k + 4) (by omega) r c (dV k r.val c.val) (dVb k r.val c.val).1 (dVb k r.val c.val).2
   have hsum_range_3 : ∀ m : ℕ, ∀ f : ℕ → ℤ,
       (∀ i < m, f (3 * i + 4) + f (3 * i + 5) + f (3 * i + 6) = f 4 + f 5 + f 6) →
       ∑ j ∈ Finset.range (3 * m), f (j + 4) = (m : ℤ) * (f 4 + f 5 + f 6) := by
@@ -2592,18 +2592,18 @@ private lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
     change ∑ r : Fin (6 * k + 4), gm r.val = _
     by_cases hk1 : k = 1
     · subst hk1; decide
-    · have hg4 : gm 4 = 2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg5 : gm 5 = 1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg4 : gm 4 = 2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg5 : gm 5 = 1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 3 := rfl
       have hg1 : gm 1 = 2 := rfl
-      have hg2 : gm 2 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg3 : gm 3 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+      have hg2 : gm 2 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg3 : gm 3 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg4, hg5, hg6]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6]; omega
   have hsum_min : -((3 * k + 2 : ℕ) : ℤ) < ∑ r : Fin (6 * k + 4), minR r := by
     let gm : ℕ → ℤ := fun a =>
@@ -2613,18 +2613,18 @@ private lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
     change -((3 * k + 2 : ℕ) : ℤ) < ∑ r : Fin (6 * k + 4), gm r.val
     by_cases hk1 : k = 1
     · subst hk1; decide
-    · have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg5 : gm 5 = -1 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
-      have hg6 : gm 6 = -2 := by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl
+    · have hg4 : gm 4 = 0 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg5 : gm 5 = -1 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
+      have hg6 : gm 6 = -2 := by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl
       have hg0 : gm 0 = 0 := rfl
       have hg1 : gm 1 = -1 := rfl
       have hg2 : gm 2 = 0 := rfl
       have hg3 : gm 3 = -3 := rfl
       rw [hsum_fn gm
-        (fun a ha => by dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl)
+        (fun a ha => by dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl)
         (fun a h1 h2 => by
           rw [hg4, hg5, hg6]
-          (repeat (refine ite_eq_rhs_of (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply ite_eq_pos; omega) | (apply ite_eq_neg; omega))); rfl))]
+          (repeat (refine ier (fun _ => ?_) (fun _ => ?_))); all_goals (dsimp only [gm]; (repeat (first | (apply iep; omega) | (apply ien; omega))); rfl))]
       rw [hg0, hg1, hg2, hg3, hg4, hg5, hg6]; omega
   have hT'pin : T' r₀ = c₀ := pinned_of_delta_bounds (6 * k + 4) (3 * k + 2) (by omega) (by omega)
     (LV k hk) minR maxR
@@ -2648,7 +2648,7 @@ private lemma exists_dom_6k4 {k : ℕ} (hk : 1 ≤ k) :
   rw [hT'pin]; apply Fin.ext; rfl
 /-! ## Section 6: Main Theorem Proof -/
 
-private theorem main_proof :
+theorem main_proof :
     (∀ n : ℕ, (n = 5 ∨ n = 7 ∨ (8 ≤ n ∧ n % 4 ≠ 3)) →
       ∃ L : Fin n → Fin n → Fin n, IsLatinSquare n L ∧
         ∃ T : Fin n → Fin n, IsDominantTransversal n L T) ∧

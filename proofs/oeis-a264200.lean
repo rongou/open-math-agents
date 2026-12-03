@@ -6,6 +6,12 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
+/-!
+# oeis-a264200
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 namespace OpenMath.RationalSetSums
 
 open Matrix
@@ -122,44 +128,6 @@ private theorem state2_recurrence (n : ℕ) :
   | succ n ih =>
     have h := congrArg (fun v => matrix2 *ᵥ v) ih
     simpa only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, ← state2_step,
-      Nat.add_assoc, Nat.add_comm 1, Nat.reduceAdd] using h
-
-private def state3 (n : ℕ) : Fin 8 → ℤ :=
-  ![sumVal 3 n, sizeVal 3 n, lowSum 3 n 1, lowSum 3 n 2, lowSum 3 n 3, lowSize 3 n 1, lowSize 3 n 2, lowSize 3 n 3]
-
-private def matrix3 : Matrix (Fin 8) (Fin 8) ℤ :=
-  !![3, 3, 0, 0, 1, 0, 0, 0;
-    0, 3, 0, 0, 0, 0, 0, 3;
-    0, 0, 0, 0, 1, 0, 0, 0;
-    0, 0, 3, 0, 1, 3, 0, 0;
-    0, 0, 0, 3, 1, 0, 3, 0;
-    0, 0, 0, 0, 0, 0, 0, 3;
-    0, 0, 0, 0, 0, 3, 0, 3;
-    0, 0, 0, 0, 0, 0, 3, 3]
-
-private theorem state3_step (n : ℕ) : state3 (n + 1) = matrix3 *ᵥ state3 n := by
-  obtain ⟨hS, hC⟩ := totals_step 3 n
-  have hzero := below_zero (b := 3) (by decide) n
-  have hzS : lowSum 3 n 0 = 0 := by simp [lowSum, hzero]
-  have hzC : lowSize 3 n 0 = 0 := by simp [lowSize, hzero]
-  have h1 := lows_step (b := 3) (k := 1) (by decide) (by decide) n
-  have h2 := lows_step (b := 3) (k := 2) (by decide) (by decide) n
-  have h3 := lows_step (b := 3) (k := 3) (by decide) (by decide) n
-  norm_num [hzS, hzC] at h1 h2 h3
-  funext i
-  fin_cases i <;> simp [state3, matrix3, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
-  all_goals
-    first
-    | exact hS
-    | linarith only [hS, hC, h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
-
-private theorem state3_recurrence (n : ℕ) :
-    state3 (n + 6) = (4 : ℤ) • state3 (n + 5) + (9 : ℤ) • state3 (n + 4) + (18 : ℤ) • state3 (n + 3) - (81 : ℤ) • state3 (n + 2) - (162 : ℤ) • state3 (n + 1) - (243 : ℤ) • state3 n := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    have h := congrArg (fun v => matrix3 *ᵥ v) ih
-    simpa only [Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, ← state3_step,
       Nat.add_assoc, Nat.add_comm 1, Nat.reduceAdd] using h
 
 theorem conjecture2 (n : ℕ) (hn : 4 ≤ n) :
